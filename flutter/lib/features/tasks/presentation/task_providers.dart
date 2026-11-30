@@ -13,6 +13,16 @@ final approvalsApiProvider = Provider<ApprovalsApi>((ref) {
   return ApprovalsApi(client: ref.watch(apiClientProvider));
 });
 
+final taskTableRevisionProvider =
+    NotifierProvider<TaskTableRevision, int>(TaskTableRevision.new);
+
+class TaskTableRevision extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void markChanged() => state++;
+}
+
 /// 任务详情按 ID 缓存；写后显式失效再重取，不用本地猜测拼造最终状态。
 final taskDetailProvider = FutureProvider.family<TaskRecord, String>((ref, id) async {
   ref.watch(accountEpochProvider);

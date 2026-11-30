@@ -43,6 +43,7 @@ class TaskRecord {
     this.editableFields = const {},
     this.route,
     this.participants = const [],
+    this.assigneeAvailability = const [],
     this.canHandover = false,
     this.handoverSources = const [],
     this.updatedAt,
@@ -87,6 +88,10 @@ class TaskRecord {
   final Set<String> editableFields;
   final TaskRoute? route;
   final List<TaskParticipant> participants;
+
+  /// Only an authorized reopen context receives this list; an empty list means availability was not
+  /// checked, never that every historical owner is invalid.
+  final List<AssigneeAvailability> assigneeAvailability;
   final bool canHandover;
   final List<String> handoverSources;
   final DateTime? updatedAt;
@@ -173,6 +178,17 @@ class TaskRecord {
         }
       }
     }
+    final assigneeAvailability = <AssigneeAvailability>[];
+    final rawAvailability = json['assigneeAvailability'];
+    if (rawAvailability is List) {
+      for (final raw in rawAvailability) {
+        if (raw is Map) {
+          assigneeAvailability.add(
+            AssigneeAvailability.fromJson(Map<String, Object?>.from(raw)),
+          );
+        }
+      }
+    }
     final rawRoute = json['route'];
     final rawPendingSchedule = json['pendingSchedule'];
     return TaskRecord(
@@ -215,6 +231,7 @@ class TaskRecord {
       editableFields: Set<String>.from(_stringList(json['editableFields'])),
       route: rawRoute is Map ? TaskRoute.fromJson(Map<String, Object?>.from(rawRoute)) : null,
       participants: participants,
+      assigneeAvailability: assigneeAvailability,
       canHandover: json['canHandover'] == true,
       handoverSources: _stringList(json['handoverSources']),
       updatedAt: _instant(json['updatedAt']),
@@ -303,6 +320,32 @@ class TaskParticipant {
 
   factory TaskParticipant.fromJson(Map<String, Object?> json) =>
       TaskParticipant(id: _string(json['id']) ?? '', displayName: _string(json['displayName']) ?? '');
+}
+
+/// Authorized reopen-context availability for one current historical owner.
+class AssigneeAvailability {
+  const AssigneeAvailability({
+    required this.id,
+    required this.available,
+    this.reason = 'active',
+    this.reasonText = '',
+    this.displayName,
+  });
+
+  final String id;
+  final bool available;
+  final String reason;
+  final String reasonText;
+  final String? displayName;
+
+  factory AssigneeAvailability.fromJson(Map<String, Object?> json) =>
+      AssigneeAvailability(
+        id: _string(json['id']) ?? '',
+        available: json['available'] == true,
+        reason: _string(json['reason']) ?? 'active',
+        reasonText: _string(json['reasonText']) ?? '',
+        displayName: _string(json['displayName']),
+      );
 }
 
 /// 服务端审核路由预览：预览不是凭证，提交时服务端重算。

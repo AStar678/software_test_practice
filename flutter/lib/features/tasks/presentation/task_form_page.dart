@@ -470,6 +470,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
           );
       keys.complete(scope);
       if (!mounted) return;
+      ref.read(taskTableRevisionProvider.notifier).markChanged();
       ref.invalidate(taskDetailProvider(task.id));
       ref.invalidate(homeDataProvider);
       Navigator.of(context).pop(true);
@@ -553,6 +554,9 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
         );
         if (!mounted || !_current) return;
         keys.complete('task:change:${_existing!.id}');
+      }
+      if (!_isCreate) {
+        ref.read(taskTableRevisionProvider.notifier).markChanged();
       }
       ref.invalidate(taskDetailProvider(result.taskId));
       if (!mounted || !_current) return;

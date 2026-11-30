@@ -121,6 +121,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('详情分别标注原创建人、当前管理人和有序执行负责人', (tester) async {
+    final backend = FakeBackend();
+    backend.on(
+      'GET',
+      '/tasks/t1',
+      (_) => FakeResponse({
+        ...pendingTask(),
+        'pending': false,
+        'frozen': false,
+        'pendingKind': null,
+        'pendingRequestId': null,
+        'pendingSchedule': null,
+        'executionState': 'doing',
+        'originalCreatorId': 'c1',
+        'businessOwnerId': 'm1',
+        'assigneeIds': ['a1', 'u1'],
+        'participants': [
+          {'id': 'c1', 'displayName': '原始创建者'},
+          {'id': 'm1', 'displayName': '接管人'},
+          {'id': 'a1', 'displayName': '执行甲'},
+          {'id': 'u1', 'displayName': '亚里士多德'},
+        ],
+      }, etag: '"5"'),
+    );
+    backend.on('GET', '/tasks/t1/comments', (_) => FakeResponse({
+      'items': [],
+      'total': 0,
+      'nextOffset': null,
+    }));
+    await pumpDetail(tester, backend);
+
+    expect(find.text('原创建人'), findsOneWidget);
+    expect(find.text('当前管理人'), findsOneWidget);
+    expect(find.text('负责人'), findsOneWidget);
+    expect(find.textContaining('原始创建者'), findsOneWidget);
+    expect(find.text('接管人'), findsOneWidget);
+    expect(find.textContaining('1. 执行甲'), findsOneWidget);
+    expect(find.textContaining('2. 亚里士多德'), findsOneWidget);
+    expect(find.textContaining('未知'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('全天任务截止按结束日显示，不拼开始时间', (tester) async {
     final backend = detailBackend(allDay: true);
     await pumpDetail(tester, backend);

@@ -32,6 +32,7 @@ class _TaskReopenPageState extends ConsumerState<TaskReopenPage> {
   final _reasonController = TextEditingController();
   List<PersonSummary> _candidates = const [];
   List<PersonSummary> _assignees = const [];
+  Map<String, AssigneeAvailability> _availability = const {};
   CompanyDate? _startDate;
   CompanyDate? _dueDate;
   TimeOfDay _startTime = const TimeOfDay(hour: 9, minute: 0);
@@ -80,6 +81,9 @@ class _TaskReopenPageState extends ConsumerState<TaskReopenPage> {
       final names = {
         for (final person in task.participants) person.id: person.displayName,
       };
+      final availability = {
+        for (final item in task.assigneeAvailability) item.id: item,
+      };
       final businessDate = ref.read(workspaceClockProvider).businessDate;
       final now = ref.read(workspaceClockProvider).now().toUtc();
       final keepSchedule =
@@ -89,6 +93,7 @@ class _TaskReopenPageState extends ConsumerState<TaskReopenPage> {
       setState(() {
         _task = task;
         _candidates = candidates;
+        _availability = availability;
         _assignees = [
           for (final id in task.assigneeIds)
             known[id] ??
@@ -115,6 +120,21 @@ class _TaskReopenPageState extends ConsumerState<TaskReopenPage> {
     }
   }
 
+  /// Server-checked unavailable historical owners that are still selected. An absent availability
+  /// entry is never treated as "departed", so a failed/partial lookup cannot raise a false warning.
+  List<MapEntry<PersonSummary, AssigneeAvailability>> get _invalidSelection => [
+    for (final person in _assignees)
+      if (_availability[person.id] case final AssigneeAvailability item
+          when !item.available)
+        MapEntry(person, item),
+  ];
+
+  Map<String, String> get _invalidReasons => {
+    for (final entry in _invalidSelection)
+      entry.key.id:
+          entry.value.reasonText.isEmpty ? '已不可用，请移除或更换' : entry.value.reasonText,
+  };
+
   Future<void> _save() async {
     if (!_current || _saving) return;
     final task = _task;
@@ -123,6 +143,12 @@ class _TaskReopenPageState extends ConsumerState<TaskReopenPage> {
     if (task == null || start == null || due == null) return;
     if (_reasonController.text.trim().isEmpty) {
       setState(() => _error = '请填写重开原因');
+      return;
+    }
+    final invalid = _invalidSelection;
+    if (invalid.isNotEmpty) {
+      final names = invalid.map((entry) => entry.key.displayName).join('、');
+      setState(() => _error = '请先移除或更换不可继续选择的负责人：$names');
       return;
     }
     if (_assignees.isEmpty) {
@@ -173,6 +199,7 @@ class _TaskReopenPageState extends ConsumerState<TaskReopenPage> {
           );
       if (!mounted || !_current) return;
       keys.complete('task:reopen:${task.id}');
+      ref.read(taskTableRevisionProvider.notifier).markChanged();
       final message = await taskMutationMessage(result, approvals);
       if (!mounted || !_current) return;
       ref.invalidate(taskDetailProvider(task.id));
@@ -302,14 +329,32 @@ class _TaskReopenPageState extends ConsumerState<TaskReopenPage> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    '负责人（可替换已停用人员）',
+                    '负责人（已离职或不可用的人员须移除或更换）',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   AssigneePicker(
                     selected: _assignees,
                     candidates: _candidates,
+                    invalidReasons: _invalidReasons,
                     onChanged: (next) => setState(() => _assignees = next),
                   ),
+                  if (_invalidSelection.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: PandoraColors.overdue.withValues(alpha: .08),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '以下历史负责人已不可继续选择，请移除或更换后才能提交：'
+                        '${_invalidSelection.map((entry) => entry.key.displayName).join('、')}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: PandoraColors.overdue,
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   ReviewerPreviewPanel(
                     payload: {

@@ -3,7 +3,7 @@ import 'schedule_confirmation.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,6 +33,7 @@ import '../domain/task_calendar.dart';
 
 const double _minWeekHeight = 72;
 const double _maxWeekHeight = 220;
+const double _minPinchReferenceSpan = 40;
 
 /// 周高决定轨道容量：更高的周行容纳更多任务条，`+N` 随之减少。
 double _weekBarHeight(double weekHeight) =>
@@ -100,9 +101,14 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
   double _weekHeight = 86;
   final Map<int, Offset> _pointers = {};
   bool _pinching = false;
-  double _pinchStartDistance = 0;
+  double _pinchStartSpan = 0;
   double _pinchStartHeight = 86;
-  (CompanyDate, double)? _pinchAnchor;
+  _PinchAnchor? _pinchAnchor;
+  Offset? _pinchFocal;
+  bool _pinchCompensationScheduled = false;
+  bool _pinchFinalPending = false;
+  double? _pinchStartRowHeight;
+  int _pinchStaleFrames = 0;
   DateTime? _suppressTapUntil;
   final Map<String, GlobalKey> _dayKeys = {};
   TaskCalendarSelection? _dragSelection;
@@ -183,6 +189,10 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
     _pointers.clear();
     _pinching = false;
     _pinchAnchor = null;
+    _pinchFocal = null;
+    _pinchFinalPending = false;
+    _pinchStartRowHeight = null;
+    _pinchStaleFrames = 0;
     _anchor = ref.read(businessDateProvider);
     _resetMonths(_anchor);
     _restoring = true;
@@ -546,6 +556,11 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
           controller: _scroll,
           physics: _pinching ? const NeverScrollableScrollPhysics() : null,
           itemExtent: _monthExtent,
+          // 缩放期间周高/月块高度骤变会把锚点月块推到构建范围外，
+          // 扩大缓存让同一月块始终可测量，避免以顶部日期猜测锚点。
+          scrollCacheExtent: _pinching
+              ? ScrollCacheExtent.pixels(_monthExtent * 2)
+              : null,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
           itemCount: _months.length,
           itemBuilder: (context, index) {
@@ -1174,49 +1189,243 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
       return;
     }
     if (!_pinching || _pointers.length < 2) return;
-    final distance = _pointerDistance;
-    if (_pinchStartDistance <= 0 || distance <= 0) return;
-    final next = (_pinchStartHeight * distance / _pinchStartDistance).clamp(
-      _minWeekHeight,
-      _maxWeekHeight,
-    );
-    if ((next - _weekHeight).abs() < .5 || !_current) return;
-    final oldExtent = _monthExtent;
-    final anchor = _pinchAnchor;
-    final oldOffset = _scroll.hasClients ? _scroll.offset : 0.0;
-    final index = anchor == null
-        ? -1
-        : _months.indexWhere((month) => _key(month) == _key(anchor.$1));
-    final within = index >= 0 ? oldOffset - index * oldExtent : 0.0;
-    setState(() => _weekHeight = next);
-    final newExtent = _monthExtent;
-    final target = index >= 0
-        ? index * newExtent + within * (newExtent / oldExtent)
-        : oldOffset;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_current || !_pinching || !_scroll.hasClients) return;
-      _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
-    });
+    _applyPinchGeometry();
   }
 
-  double get _pointerDistance {
+  double get _pointerVerticalSpan {
     if (_pointers.length < 2) return 0;
     final values = _pointers.values.take(2).toList();
-    final vertical = (values[0].dy - values[1].dy).abs();
-    return vertical >= 12 ? vertical : (values[0] - values[1]).distance;
+    return (values[0].dy - values[1].dy).abs();
+  }
+
+  RenderBox? _viewportBox() {
+    final box = _viewportKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached) return null;
+    return box;
+  }
+
+  Offset? _pointerCenterGlobal() {
+    if (_pointers.length < 2) return null;
+    final values = _pointers.values.take(2).toList();
+    return (values[0] + values[1]) / 2;
   }
 
   void _beginPinch() {
-    final distance = _pointerDistance;
-    if (distance <= 0) return;
-    _pinchStartDistance = distance;
+    final viewport = _viewportBox();
+    final center = _pointerCenterGlobal();
+    if (viewport == null || center == null) return;
+    _pinchStartSpan = _pointerVerticalSpan;
     _pinchStartHeight = _weekHeight;
-    _pinchAnchor = _position();
+    _pinchFocal = viewport.globalToLocal(center);
+    _pinchAnchor = _pinchAnchorAt(_pinchFocal!);
+    _pinchStartRowHeight = _pinchAnchor == null
+        ? null
+        : _measurePinchAnchor(_pinchAnchor!)?.rowHeight;
+    _pinchFinalPending = false;
+    _pinchStaleFrames = 0;
     _cancelActiveDrag();
     setState(() => _pinching = true);
   }
 
+  /// 手势起点：把双指中心落到月块内容上。周行内优先锁定该周及归一化周内位置；
+  /// 落在月标题、周标题或卡片间距等固定布局时，锁定相对该月首周行顶的偏移
+  /// （可为负），固定头部不参与周高比例。
+  _PinchAnchor? _pinchAnchorAt(Offset focal) {
+    final viewport = _viewportBox();
+    if (viewport == null) return null;
+    final viewportTop = viewport.localToGlobal(Offset.zero).dy;
+    String? hit;
+    for (final entry in _dayKeys.entries) {
+      final box = entry.value.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached) continue;
+      final top = box.localToGlobal(Offset.zero).dy - viewportTop;
+      if (focal.dy < top || focal.dy >= top + box.size.height) continue;
+      if (hit == null || entry.key.compareTo(hit) < 0) hit = entry.key;
+    }
+    final day = hit == null ? null : CompanyDate.tryParse(hit);
+    if (day != null) {
+      final box = _dayKeys[hit!]?.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached || box.size.height <= 0) {
+        return null;
+      }
+      final top = box.localToGlobal(Offset.zero).dy - viewportTop;
+      return _PinchAnchor.week(
+        monthKey: _key(day.firstDayOfMonth),
+        weekStart: day.mondayOfWeek.iso,
+        fraction: ((focal.dy - top) / box.size.height).clamp(0.0, 1.0),
+      );
+    }
+    final blocks = <String, ({double top, double rowHeight, CompanyDate month})>{};
+    for (final month in _months) {
+      final box = _dayKeys[month.firstDayOfMonth.iso]
+          ?.currentContext
+          ?.findRenderObject();
+      if (box is! RenderBox || !box.attached || box.size.height <= 0) continue;
+      blocks[_key(month)] = (
+        top: box.localToGlobal(Offset.zero).dy - viewportTop,
+        rowHeight: box.size.height,
+        month: month,
+      );
+    }
+    if (blocks.isEmpty) return null;
+    // 六周网格中可能整周没有当月日期（例如二月末尾的行），日格未注册单元格 key；
+    // 这些行仍属于该月块，按“首周行顶 + 周序号 × 周高”锁定同一周。
+    for (final block in blocks.values) {
+      final offset = focal.dy - block.top;
+      if (offset < 0 ||
+          offset >= MonthLayout.fixedWeekCount * block.rowHeight) {
+        continue;
+      }
+      final weekIndex = (offset / block.rowHeight).floor().clamp(
+        0,
+        MonthLayout.fixedWeekCount - 1,
+      );
+      final weekStart = CompanyCalendarGrid.gridStart(block.month.firstDayOfMonth)
+          .addDays(weekIndex * 7);
+      return _PinchAnchor.week(
+        monthKey: _key(block.month),
+        weekStart: weekStart.iso,
+        fraction:
+            ((offset - weekIndex * block.rowHeight) / block.rowHeight).clamp(
+              0.0,
+              1.0,
+            ),
+      );
+    }
+    final below = blocks.entries
+        .where((entry) => entry.value.top > focal.dy + .5)
+        .toList()
+      ..sort((a, b) => a.value.top.compareTo(b.value.top));
+    if (below.isNotEmpty) {
+      return _PinchAnchor.fixed(
+        monthKey: below.first.key,
+        fixedOffset: focal.dy - below.first.value.top,
+      );
+    }
+    final last = blocks.entries.reduce(
+      (a, b) => a.value.top >= b.value.top ? a : b,
+    );
+    return _PinchAnchor.fixed(
+      monthKey: last.key,
+      fixedOffset: focal.dy - last.value.top,
+    );
+  }
+
+  /// 同一内容点（周行顶或月块首周行顶）在当前布局中的视口纵坐标与当前周行高。
+  /// 按「月块 + 周起始日」定位，滚动窗口增删月份不会让锚点失效。
+  ({double top, double rowHeight})? _measurePinchAnchor(_PinchAnchor anchor) {
+    final viewport = _viewportBox();
+    if (viewport == null) return null;
+    final month = _months
+        .where((candidate) => _key(candidate) == anchor.monthKey)
+        .firstOrNull;
+    if (month == null) return null;
+    final box = _dayKeys[month.firstDayOfMonth.iso]
+        ?.currentContext
+        ?.findRenderObject();
+    if (box is! RenderBox || !box.attached) return null;
+    final top =
+        box.localToGlobal(Offset.zero).dy -
+        viewport.localToGlobal(Offset.zero).dy;
+    final rowHeight = box.size.height;
+    if (rowHeight <= 0) return null;
+    if (!anchor.isWeek) return (top: top, rowHeight: rowHeight);
+    final weekStart = CompanyDate.tryParse(anchor.weekStart!);
+    if (weekStart == null) return null;
+    final gridStart = CompanyCalendarGrid.gridStart(month.firstDayOfMonth);
+    final weekIndex = weekStart.differenceInDays(gridStart) ~/ 7;
+    if (weekIndex < 0 || weekIndex >= 6) return null;
+    return (top: top + weekIndex * rowHeight, rowHeight: rowHeight);
+  }
+
+  /// 应用最新手势几何：连续的纵向间距决定周高，最新双指中心决定视口目标；
+  /// 两者都在下一帧布局完成后由同一次补偿折算成滚动位置。
+  void _applyPinchGeometry() {
+    if (!_pinching) return;
+    final viewport = _viewportBox();
+    final center = _pointerCenterGlobal();
+    if (viewport == null || center == null) return;
+    _pinchFocal = viewport.globalToLocal(center);
+    _pinchStaleFrames = 0;
+    final spanChange = _pointerVerticalSpan - _pinchStartSpan;
+    final referenceSpan = _pinchStartSpan < _minPinchReferenceSpan
+        ? _minPinchReferenceSpan
+        : _pinchStartSpan;
+    final next = (_pinchStartHeight * (1 + spanChange / referenceSpan)).clamp(
+      _minWeekHeight,
+      _maxWeekHeight,
+    );
+    if ((next - _weekHeight).abs() >= .01 && _current) {
+      setState(() => _weekHeight = next);
+    }
+    if (_pinchAnchor != null) _schedulePinchCompensation();
+  }
+
+  /// 同一帧最多安排一次补偿；回调总是读取最新的锚点、布局与中心。
+  void _schedulePinchCompensation() {
+    if (_pinchCompensationScheduled) return;
+    _pinchCompensationScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pinchCompensationScheduled = false;
+      _compensatePinch();
+    });
+  }
+
+  void _compensatePinch() {
+    if (!_pinching && !_pinchFinalPending) return;
+    final anchor = _pinchAnchor;
+    final focal = _pinchFocal;
+    if (_current && _scroll.hasClients && anchor != null && focal != null) {
+      final measured = _measurePinchAnchor(anchor);
+      if (measured != null && !_layoutReflectsWeekHeight(measured.rowHeight)) {
+        // itemExtent 改变后的首帧可能仍是旧子项布局：等下一帧再用最新几何补偿，
+        // 避免以旧布局或 NaN 位置推算滚动目标。同帧仍只保留一次补偿。
+        if (_pinchStaleFrames < 2) {
+          _pinchStaleFrames += 1;
+          _schedulePinchCompensation();
+          return;
+        }
+        _pinchStaleFrames = 0;
+      } else if (measured != null && measured.top.isFinite) {
+        // 周内锚点：同一归一化周内位置跟随中心；固定布局锚点：首周行顶跟随中心。
+        final desired = anchor.isWeek
+            ? focal.dy - anchor.fraction * measured.rowHeight
+            : focal.dy - anchor.fixedOffset!;
+        final position = _scroll.position;
+        final target = (_scroll.offset + (measured.top - desired)).clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
+        );
+        if ((target - _scroll.offset).abs() > .01) _scroll.jumpTo(target);
+        _pinchStaleFrames = 0;
+      }
+    }
+    if (!_pinching) _clearPinchTracking();
+  }
+
+  /// 周行高随周高线性变化：布局子项尚未应用最新周高时先不补偿。
+  bool _layoutReflectsWeekHeight(double rowHeight) {
+    if (!rowHeight.isFinite) return false;
+    final startRowHeight = _pinchStartRowHeight;
+    if (startRowHeight == null) return true;
+    final expected =
+        startRowHeight + (_weekHeight - _pinchStartHeight) * _scale;
+    return (rowHeight - expected).abs() <= 1;
+  }
+
+  void _clearPinchTracking() {
+    _pinchFinalPending = false;
+    _pinchAnchor = null;
+    _pinchFocal = null;
+    _pinchStartRowHeight = null;
+    _pinchStaleFrames = 0;
+  }
+
   void _onMonthPointerUp(PointerUpEvent event) {
+    if (_pinching && _pointers.containsKey(event.pointer)) {
+      _pointers[event.pointer] = event.position;
+      if (_pointers.length >= 2) _applyPinchGeometry();
+    }
     _pointers.remove(event.pointer);
     if (_weekHold?.pointerId == event.pointer) {
       _weekHold = null;
@@ -1227,6 +1436,7 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
   }
 
   void _onMonthPointerCancel(PointerCancelEvent event) {
+    if (_pinching && _pointers.length >= 2) _applyPinchGeometry();
     _pointers.remove(event.pointer);
     if (_dragSelection?.pointerId == event.pointer || _weekHold?.pointerId == event.pointer) {
       _cancelActiveDrag();
@@ -1273,16 +1483,17 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
 
   void _endPinch() {
     if (!_pinching) return;
-    final anchor = _pinchAnchor;
     _pinching = false;
-    _pinchAnchor = null;
     _suppressTapUntil = DateTime.now().add(const Duration(milliseconds: 250));
     setState(() {});
     unawaited(_saveWeekHeight());
-    if (anchor == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_current) unawaited(_restorePosition(anchor.$1, anchor.$2));
-    });
+    if (_pinchAnchor == null || _pinchFocal == null) {
+      _clearPinchTracking();
+      return;
+    }
+    // 释放不回到顶部日期：让已排队的补偿帧带最终几何应用一次后停止补偿。
+    _pinchFinalPending = true;
+    _schedulePinchCompensation();
   }
 
   Future<void> _saveWeekHeight() async {
@@ -2222,6 +2433,29 @@ class _MonthBlock extends StatelessWidget {
     final parsed = int.tryParse(hex, radix: 16);
     return parsed == null ? PandoraColors.petal : Color(0xFF000000 | parsed);
   }
+}
+
+/// 双指缩放手势开始时的内容锚点：同一月块中的周行（含归一化周内位置），
+/// 或月块固定头部相对首周行顶的偏移（可为负，固定头部不随周高缩放）。
+class _PinchAnchor {
+  const _PinchAnchor.week({
+    required this.monthKey,
+    required this.weekStart,
+    required this.fraction,
+  }) : fixedOffset = null;
+
+  const _PinchAnchor.fixed({
+    required this.monthKey,
+    required this.fixedOffset,
+  }) : weekStart = null,
+       fraction = 0;
+
+  final String monthKey;
+  final String? weekStart;
+  final double fraction;
+  final double? fixedOffset;
+
+  bool get isWeek => weekStart != null;
 }
 
 class _AxisDragData {

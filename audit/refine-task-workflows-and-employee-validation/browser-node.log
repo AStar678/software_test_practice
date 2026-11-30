@@ -1,0 +1,42 @@
+PASS administrator console opens
+PASS history search finds the seeded task
+PASS history detail opens
+PASS history renders no internal status, action, field or value codes
+PASS history shows readable version status and execution state
+PASS all-day history keeps both stored dates
+PASS timed history keeps both stored timestamps
+PASS missing or empty schedule separators are not rendered
+PASS an unresolved person reference shows a Chinese placeholder
+PASS real description, review comment and reason text are preserved verbatim
+PASS history exposes names, not internal person ids
+PASS an unknown structured history value uses a Chinese placeholder
+PASS a free-text description keeps the same literal verbatim
+PASS timed history uses the company timezone in the default browser zone
+PASS timed history keeps the company dates in another browser timezone
+PASS all-day history keeps its stored dates in another browser timezone
+PASS legacy employee edit dialog opens
+PASS editing another field ignores the unchanged legacy name and phone
+PASS the legacy name and login key are not rewritten
+PASS an invalid changed name is reported at the field
+PASS an invalid field keeps the dialog open without a write
+PASS an invalid changed phone is reported at its own field
+PASS onboarding dialog opens
+PASS onboarding reports an invalid name at the field
+PASS onboarding reports an invalid phone at the field
+PASS the admin name rule counts supplementary-plane Han characters as one 字
+PASS no uncaught admin browser exception occurred
+PASS employee login form ready
+PASS employee session opens
+PASS task form entry is available
+PASS task form loads
+PASS the relation filter offers 我管理
+PASS managed filter loads the managed-only task
+PASS the managed-only task appears with a readable management tag
+PASS the managed-only task is absent from 我负责
+PASS 我负责 does not show the managed-only task
+PASS 全部 shows the managed-only task
+PASS 全部 keeps the managed task
+PASS name search composes with the managed filter
+PASS return from the form is available
+PASS return restores the calendar page
+PASS no uncaught browser exception occurred

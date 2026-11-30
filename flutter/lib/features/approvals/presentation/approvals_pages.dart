@@ -204,33 +204,109 @@ class _ApprovalTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        title: Text(
-          request.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 4,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              StatusBadge(label: request.kindLabel, color: PandoraColors.open),
-              StatusBadge(label: request.statusLabel, color: _statusColor),
-              if (request.applicableDeadline != null && request.isPending)
-                Text(
-                  '截止 ${request.applicableDeadline!.toLocal()}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: PandoraColors.muted,
-                  ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 申请类型先于任务名称出现，打开详情前即可确认在审什么。
+                    _ApplicationTypeChip(label: request.kindLabel),
+                    const SizedBox(height: 8),
+                    Text(
+                      request.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        StatusBadge(
+                          label: request.statusLabel,
+                          color: _statusColor,
+                        ),
+                        if (request.applicableDeadline != null &&
+                            request.isPending)
+                          Text(
+                            '截止 ${request.applicableDeadline!.toLocal()}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: PandoraColors.muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(Icons.chevron_right),
+              ),
             ],
           ),
         ),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onTap,
+      ),
+    );
+  }
+}
+
+/// 申请类型标识：列表和详情共用，用填充色和粗体与审核状态徽标区分。
+class _ApplicationTypeChip extends StatelessWidget {
+  const _ApplicationTypeChip({required this.label, this.large = false});
+
+  final String label;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: large ? 14 : 9,
+        vertical: large ? 7 : 4,
+      ),
+      decoration: BoxDecoration(
+        color: PandoraColors.petal,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: PandoraColors.brand.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.description_outlined,
+            size: large ? 18 : 14,
+            color: PandoraColors.brand,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '申请类型',
+            style: TextStyle(
+              fontSize: large ? 12 : 11,
+              fontWeight: FontWeight.w500,
+              color: PandoraColors.muted,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            key: const ValueKey('approval-application-type-label'),
+            style: TextStyle(
+              fontSize: large ? 16 : 13,
+              fontWeight: FontWeight.w700,
+              color: PandoraColors.brand,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -355,9 +431,10 @@ class _ApprovalDetailPageState extends ConsumerState<ApprovalDetailPage> {
             comment: comment,
           );
       keys.complete('approval:${request.requestId}');
+      if (!mounted) return;
+      ref.read(taskTableRevisionProvider.notifier).markChanged();
       ref.invalidate(taskDetailProvider(request.taskId));
       ref.invalidate(homeDataProvider);
-      if (!mounted) return;
       setState(() => _deciding = false);
       showSnack(
         context,
@@ -385,11 +462,211 @@ class _ApprovalDetailPageState extends ConsumerState<ApprovalDetailPage> {
     }
   }
 
+  /// 审核人按申请类型看到不同的对比区：创建直接呈现提议，完成先讲业务结果，
+  /// 其余类型只列服务端返回的实际变化字段。
+  List<Widget> _audienceSections(
+    ApprovalRequest request,
+    CompanyTimeZone zone,
+    String? userId,
+  ) {
+    final sections = <Widget>[];
+    if (request.kind == 'complete') {
+      sections.add(_CompletionOutcome(request: request));
+    }
+    if (request.isReviewer(userId)) {
+      sections.addAll(_reviewerSections(request, zone));
+    } else if (request.applicantId == userId) {
+      sections.addAll(_applicantSections(request, zone));
+    }
+    return sections;
+  }
+
+  List<Widget> _reviewerSections(
+    ApprovalRequest request,
+    CompanyTimeZone zone,
+  ) {
+    final sections = <Widget>[];
+    if (request.kind == 'create') {
+      // 新建申请没有旧版，直接展示获授权的提议；不显示空对比。
+      return _proposalSection(
+        request,
+        zone,
+        heading: '本次新建提议',
+        emptyMessage: '本次提议暂不可查看。',
+      );
+    }
+    if (request.kind == 'complete') {
+      if (request.diff.isNotEmpty) {
+        sections.addAll(_diffSection(request));
+      } else if (_hasBaseVersion(request) && request.baseVersion == null) {
+        sections.addAll(const [
+          SizedBox(height: 10),
+          Text(
+            '原有效版本不可查看，暂不展示字段变化。',
+            style: TextStyle(color: PandoraColors.muted),
+          ),
+        ]);
+      } else {
+        sections.addAll(const [
+          SizedBox(height: 10),
+          Text(
+            '本次完成申请没有字段级差异，业务结果以上方说明为准。',
+            style: TextStyle(color: PandoraColors.muted),
+          ),
+        ]);
+      }
+      sections.addAll(_completionNoteSection(request));
+    } else if (request.diff.isNotEmpty) {
+      sections.addAll(_diffSection(request));
+    } else if (!_hasBaseVersion(request)) {
+      sections.addAll(
+        _proposalSection(
+          request,
+          zone,
+          heading: '本次提议（无旧版可对比）',
+          emptyMessage: '本次提议暂不可查看。',
+        ),
+      );
+    } else if (request.baseVersion == null) {
+      sections.addAll(const [
+        SizedBox(height: 10),
+        Text(
+          '原有效版本不可查看，暂不展示字段变化。',
+          style: TextStyle(color: PandoraColors.muted),
+        ),
+      ]);
+    } else {
+      sections.addAll([
+        const SizedBox(height: 10),
+        Text(
+          _emptyDiffExplanation(request.kind),
+          style: const TextStyle(color: PandoraColors.muted),
+        ),
+      ]);
+    }
+    if (request.baseVersion != null) {
+      sections.add(const SizedBox(height: 8));
+      sections.add(
+        _VersionExpansion(
+          title: '展开原有效版本',
+          version: request.baseVersion!,
+          request: request,
+          zone: zone,
+        ),
+      );
+    }
+    if (request.baseVersion != null && request.proposedVersion != null) {
+      sections.add(
+        _VersionExpansion(
+          title: '展开本次完整提议',
+          version: request.proposedVersion!,
+          request: request,
+          zone: zone,
+        ),
+      );
+    }
+    return sections;
+  }
+
+  List<Widget> _applicantSections(
+    ApprovalRequest request,
+    CompanyTimeZone zone,
+  ) {
+    final sections = <Widget>[
+      const SizedBox(height: 10),
+      Text('本次提交内容', style: Theme.of(context).textTheme.titleSmall),
+      const SizedBox(height: 6),
+    ];
+    if (request.proposedVersion == null) {
+      sections.add(
+        const Text('无提议内容', style: TextStyle(color: PandoraColors.muted)),
+      );
+    } else {
+      sections.add(
+        _VersionDetails(
+          version: request.proposedVersion!,
+          request: request,
+          zone: zone,
+        ),
+      );
+    }
+    if (request.kind == 'complete') {
+      sections.addAll(_completionNoteSection(request));
+    }
+    return sections;
+  }
+
+  List<Widget> _proposalSection(
+    ApprovalRequest request,
+    CompanyTimeZone zone, {
+    required String heading,
+    required String emptyMessage,
+  }) {
+    final sections = <Widget>[
+      const SizedBox(height: 10),
+      Text(heading, style: const TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 6),
+    ];
+    if (request.proposedVersion == null) {
+      sections.add(
+        Text(emptyMessage, style: const TextStyle(color: PandoraColors.muted)),
+      );
+    } else {
+      sections.add(
+        _VersionDetails(
+          version: request.proposedVersion!,
+          request: request,
+          zone: zone,
+        ),
+      );
+    }
+    return sections;
+  }
+
+  List<Widget> _diffSection(ApprovalRequest request) => [
+    const SizedBox(height: 10),
+    const Text('逐字段原上新下', style: TextStyle(fontWeight: FontWeight.w600)),
+    const SizedBox(height: 6),
+    for (final diff in request.diff) _DiffRow(diff: diff, request: request),
+  ];
+
+  /// 完成说明只认服务端带 kind=complete 的记录；缺失时如实提示，不伪造对比。
+  List<Widget> _completionNoteSection(ApprovalRequest request) {
+    final note = request.completionNote;
+    return [
+      const SizedBox(height: 12),
+      Text('完成说明', style: Theme.of(context).textTheme.titleSmall),
+      const SizedBox(height: 4),
+      Text(
+        note ?? '提交人未提供完成说明。',
+        key: const ValueKey('approval-completion-note'),
+        style: note == null
+            ? const TextStyle(color: PandoraColors.muted)
+            : null,
+      ),
+    ];
+  }
+
+  String _emptyDiffExplanation(String kind) => switch (kind) {
+    'change' => '本次修改申请没有可比较的字段变化，任务资料保持不变。',
+    'reschedule' => '本次排期调整申请没有可比较的排期变化。',
+    'progress' => '本次进展更新申请没有可比较的字段变化。',
+    'reopen' => '本次重开申请没有可比较的字段变化。',
+    'handover' => '本次任务交接申请没有可比较的字段变化。',
+    _ => '本次申请没有可比较的字段变化。',
+  };
+
   @override
   Widget build(BuildContext context) {
     final zone = ref.watch(companyTimeZoneProvider);
     final request = _request;
     final me = ref.watch(currentUserProvider);
+    // 完成说明已在专用区展示时，不再在通用记录里重复；旁观者仍看到授权记录。
+    final completionNoteShown =
+        request != null &&
+        request.kind == 'complete' &&
+        request.completionNote != null &&
+        (request.isReviewer(me?.id) || request.applicantId == me?.id);
     return PandoraPage(
       title: '申请详情',
       showBack: true,
@@ -402,19 +679,30 @@ class _ApprovalDetailPageState extends ConsumerState<ApprovalDetailPage> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _ApplicationTypeChip(
+                    label: request.kindLabel,
+                    large: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                // 任务名称单独展示，避免与申请类型或审核状态混为一谈。
                 Text(
                   request.title,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                Row(
                   children: [
-                    StatusBadge(
-                      label: request.kindLabel,
-                      color: PandoraColors.open,
+                    const Text(
+                      '审核状态',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: PandoraColors.muted,
+                      ),
                     ),
+                    const SizedBox(width: 6),
                     StatusBadge(
                       label: request.statusLabel,
                       color: request.isPending
@@ -448,75 +736,7 @@ class _ApprovalDetailPageState extends ConsumerState<ApprovalDetailPage> {
                 if (request.applicantId == me?.id &&
                     request.exemptionReason != null)
                   _MetaRow(label: '免审原因', value: request.exemptionReason!),
-                if (request.isReviewer(me?.id)) ...[
-                  const SizedBox(height: 8),
-                  const Text(
-                    '逐字段原上新下',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 6),
-                  if (request.diff.isNotEmpty)
-                    for (final diff in request.diff)
-                      _DiffRow(diff: diff, request: request)
-                  else if (!_hasBaseVersion(request)) ...[
-                    // 新建申请没有有效旧版：直接呈现提议，不显示空对比。
-                    Text(
-                      request.proposedVersion == null
-                          ? '本次提议暂不可查看。'
-                          : '本次提议（无旧版可对比）',
-                      style: const TextStyle(color: PandoraColors.muted),
-                    ),
-                    if (request.proposedVersion != null) ...[
-                      const SizedBox(height: 6),
-                      _VersionDetails(
-                        version: request.proposedVersion!,
-                        request: request,
-                        zone: zone,
-                      ),
-                    ],
-                  ] else if (request.baseVersion == null)
-                    const Text(
-                      '原有效版本不可查看，暂不展示字段变化。',
-                      style: TextStyle(color: PandoraColors.muted),
-                    )
-                  else
-                    const Text(
-                      '该申请有原有效版本，但没有可比较的字段变化。',
-                      style: TextStyle(color: PandoraColors.muted),
-                    ),
-                  if (request.baseVersion != null) ...[
-                    const SizedBox(height: 8),
-                    _VersionExpansion(
-                      title: '展开原有效版本',
-                      version: request.baseVersion!,
-                      request: request,
-                      zone: zone,
-                    ),
-                  ],
-                  if (request.baseVersion != null &&
-                      request.proposedVersion != null)
-                    _VersionExpansion(
-                      title: '展开本次完整提议',
-                      version: request.proposedVersion!,
-                      request: request,
-                      zone: zone,
-                    ),
-                ] else if (request.applicantId == me?.id) ...[
-                  const SizedBox(height: 8),
-                  Text('本次提交内容', style: Theme.of(context).textTheme.titleSmall),
-                  const SizedBox(height: 6),
-                  if (request.proposedVersion == null)
-                    const Text(
-                      '无提议内容',
-                      style: TextStyle(color: PandoraColors.muted),
-                    )
-                  else
-                    _VersionDetails(
-                      version: request.proposedVersion!,
-                      request: request,
-                      zone: zone,
-                    ),
-                ],
+                ..._audienceSections(request, zone, me?.id),
                 if (request.comment != null &&
                     request.comment!.trim().isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -621,19 +841,23 @@ class _ApprovalDetailPageState extends ConsumerState<ApprovalDetailPage> {
                     style: TextStyle(color: PandoraColors.muted, fontSize: 12),
                   ),
                 const SizedBox(height: 16),
-                if (request.records.isNotEmpty) ...[
+                if (request.records.any(
+                  (record) =>
+                      !(completionNoteShown && record.kind == 'complete'),
+                )) ...[
                   Text('申请记录', style: Theme.of(context).textTheme.titleSmall),
                   for (final record in request.records)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        record.body,
-                        style: const TextStyle(
-                          color: PandoraColors.muted,
-                          fontSize: 12,
+                    if (!(completionNoteShown && record.kind == 'complete'))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          record.body,
+                          style: const TextStyle(
+                            color: PandoraColors.muted,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
-                    ),
                 ],
               ],
             ),
@@ -670,6 +894,46 @@ class _MetaRow extends StatelessWidget {
             ),
           ),
           Expanded(child: Text(value)),
+        ],
+      ),
+    );
+  }
+}
+
+/// 完成申请的业务结果：无论有没有字段差异，都先说明通过后的任务状态。
+class _CompletionOutcome extends StatelessWidget {
+  const _CompletionOutcome({required this.request});
+
+  final ApprovalRequest request;
+
+  String get _outcome => switch (request.status) {
+    'approved' || 'direct' => '该申请已通过，任务已标记为已完成并生效。',
+    'pending' => '批准后，任务将标记为已完成并生效。',
+    _ => '该申请未生效，任务不会因此标记为已完成。',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: PandoraColors.mint,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: PandoraColors.completed.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '业务结果',
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+          ),
+          const SizedBox(height: 4),
+          Text(_outcome, key: const ValueKey('approval-completion-outcome')),
         ],
       ),
     );

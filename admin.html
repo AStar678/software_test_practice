@@ -251,8 +251,8 @@
 
 <dialog id="employeeDialog">
   <h2 id="employeeDialogTitle">员工资料</h2><input type="hidden" id="employeeId">
-  <label for="fDisplayName">姓名</label><input id="fDisplayName">
-  <label for="fPhone">登录手机号</label><input id="fPhone" inputmode="tel" autocomplete="off">
+  <label for="fDisplayName">姓名</label><input id="fDisplayName" aria-describedby="fDisplayNameError"><div class="error" id="fDisplayNameError" role="alert"></div>
+  <label for="fPhone">登录手机号</label><input id="fPhone" inputmode="tel" autocomplete="off" aria-describedby="fPhoneError"><div class="error" id="fPhoneError" role="alert"></div>
   <label for="fIdCard">身份证号</label><input id="fIdCard" maxlength="18" autocomplete="off" placeholder="18位身份证号">
   <p class="muted" id="fIdCardHint"></p>
   <label for="fHireDate">入职日期</label><input id="fHireDate" type="date">
@@ -262,8 +262,8 @@
 
 <dialog id="onboardingDialog">
   <h2>办理入职</h2>
-  <label for="oDisplayName">姓名</label><input id="oDisplayName">
-  <label for="oPhone">登录手机号</label><input id="oPhone" inputmode="tel" autocomplete="off">
+  <label for="oDisplayName">姓名</label><input id="oDisplayName" aria-describedby="oDisplayNameError"><div class="error" id="oDisplayNameError" role="alert"></div>
+  <label for="oPhone">登录手机号</label><input id="oPhone" inputmode="tel" autocomplete="off" aria-describedby="oPhoneError"><div class="error" id="oPhoneError" role="alert"></div>
   <label for="oIdCard">身份证号</label><input id="oIdCard" maxlength="18" autocomplete="off" placeholder="18位身份证号">
   <label for="oHireDate">真实入职日期</label><input id="oHireDate" type="date">
   <label for="oPlacement">组织身份</label>
@@ -415,6 +415,34 @@ const fail = (error) => {
   return showMessageDialog({title:'操作未完成',message:safeAdminMessage(error),confirmText:'知道了',tone:'error'});
 };
 const ok = (message) => { clearTimeout(state.okTimer);$('consoleOk').textContent = message || '';if(message)state.okTimer=setTimeout(()=>ok(''),4000); };
+
+/* Same business format as the server: Han characters and ASCII letters only; exactly eleven digits. */
+const EMPLOYEE_NAME_PATTERN = /^[\p{Script=Han}A-Za-z]+$/u;
+const EMPLOYEE_PHONE_PATTERN = /^[0-9]{11}$/;
+function employeeNameFieldError(value) {
+  const text = String(value == null ? '' : value).trim();
+  if (!text) return '请填写姓名';
+  // The business limit counts characters, not UTF-16 units, so supplementary-plane Han
+  // characters (two code units in JavaScript) must count as one 字 just like the server.
+  if (Array.from(text).length > 100) return '姓名最多100字';
+  if (!EMPLOYEE_NAME_PATTERN.test(text)) return '姓名只能包含汉字和英文字母';
+  return '';
+}
+function employeePhoneFieldError(value) {
+  const text = String(value == null ? '' : value).trim();
+  if (!text) return '请填写登录手机号';
+  if (!EMPLOYEE_PHONE_PATTERN.test(text)) return '登录手机号须为11位数字，不能包含区号、空格、字母或分隔符';
+  return '';
+}
+function setFieldFeedback(inputId, errorId, message) {
+  const input = $(inputId), box = $(errorId);
+  if (input) input.setAttribute('aria-invalid', message ? 'true' : 'false');
+  if (box) box.textContent = message || '';
+}
+function clearEmployeeFieldErrors(prefix) {
+  setFieldFeedback(prefix + 'DisplayName', prefix + 'DisplayNameError', '');
+  setFieldFeedback(prefix + 'Phone', prefix + 'PhoneError', '');
+}
 
 function login() {
   $('loginError').textContent = '';
@@ -652,19 +680,99 @@ const ENTRY_LABELS = {
   request_submitted: '提交申请', request_decided: '审核决定', reviewer_reassigned: '改派审核人',
   route_blocked: '路线阻断', no_reviewer: '无需审核', version_created: '创建版本', version_applied: '版本生效',
   field_change: '字段变更', assignee_order: '负责人顺序', handover: '交接生效', handover_requested: '申请交接',
-  reopen: '重开新轮次', completion_returned: '完成退回', offboarding_handover: '离职执行交接'
+  reopen: '重开新轮次', completion_returned: '完成退回', offboarding_handover: '离职执行交接',
+  deleted: '删除任务'
 };
 const FIELD_LABELS = {
-  title: '标题', description: '说明', acceptanceCriteria: '完成标准', priority: '紧急度', allDay: '全天',
-  startAt: '开始时刻', dueAt: '截止时刻', startDate: '开始日期', dueDate: '截止日期', assigneeIds: '负责人',
+  title: '标题', description: '说明', acceptanceCriteria: '完成标准', priority: '紧急程度', allDay: '全天',
+  startAt: '开始时间', dueAt: '截止时间', startDate: '开始日期', dueDate: '截止日期', assigneeIds: '负责人',
   parentTaskId: '上级任务', tagId: '标签', tagIds: '标签', status: '申请状态', versionId: '版本', executionRound: '执行轮次',
-  exemptionReason: '免审原因', reviewerId: '审核人', executionState: '执行状态'
+  exemptionReason: '免审原因', reviewerId: '审核人', executionState: '执行状态', progressNote: '当前进展',
+  deletedBy: '删除人', deleteReason: '删除原因', deletedAt: '删除时间'
 };
 const STATE_LABELS = { todo: '待办', doing: '进行中', done: '已完成' };
-const REQUEST_LABELS = { pending: '待审核', approved: '已通过', rejected: '已拒绝', withdrawn: '已撤回', direct: '无需审核' };
-const KIND_LABELS = { create: '创建', change: '修改', progress: '进展', complete: '完成', reopen: '重开', handover: '交接' };
-const formatTime = (value) => value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '—';
-const personName = (people, id) => (id && people && people[id]) || id || '—';
+const REQUEST_LABELS = { pending: '待审核', approved: '已通过', rejected: '已拒绝', withdrawn: '已撤回', direct: '无需审核', expired: '已失效' };
+const VERSION_STATUS_LABELS = { proposed: '待审核', applied: '已生效', rejected: '已拒绝', withdrawn: '已撤回', expired: '已失效' };
+const KIND_LABELS = { create: '创建', change: '修改', progress: '进展', complete: '完成', reopen: '重开', handover: '交接', reschedule: '排期' };
+const PRIORITY_LABELS = { urgent: '紧急', high: '高', medium: '中', low: '低' };
+const SOURCE_LABELS = {
+  'business-owner': '当前业务责任方', 'original-creator': '原创建人',
+  route_refresh: '按当前责任关系刷新', employee_offboarding: '员工离职交接',
+  'task-pin': '表单置顶', approval: '审核生效', created: '首次创建'
+};
+const NO_VALUE = '—';
+const UNKNOWN_PERSON = '未知人员';
+const UNAVAILABLE_SCHEDULE = '排期不可用';
+const UNKNOWN_STRUCTURED_VALUE = '未知字段值';
+// The console always renders historical times in the server's authoritative company zone, never the
+// browser's local zone. The organization row returned by the admin structure endpoint owns that value;
+// the fixed zone is only a defensive fallback before the console has loaded it.
+const companyTimeZone = () => {
+  const zone = state.structure && state.structure.organization && state.structure.organization.timeZone;
+  return zone ? String(zone) : 'Asia/Shanghai';
+};
+const formatTime = (value, zone) => value
+  ? new Date(value).toLocaleString('zh-CN', { hour12: false, timeZone: zone || companyTimeZone() })
+  : NO_VALUE;
+const formatDate = (value) => {
+  if (!value) return NO_VALUE;
+  const text = String(value);
+  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : formatTime(value);
+};
+const stateLabel = (value) => STATE_LABELS[value] || (value ? '未知状态' : NO_VALUE);
+const requestLabel = (value) => REQUEST_LABELS[value] || (value ? '未知状态' : NO_VALUE);
+const versionStatusLabel = (value) => VERSION_STATUS_LABELS[value] || (value ? '未知状态' : NO_VALUE);
+const kindLabel = (value) => KIND_LABELS[value] || (value ? '其他申请' : '申请');
+const sourceLabel = (value) => SOURCE_LABELS[value] || (value ? '其他来源' : NO_VALUE);
+const entryLabel = (value) => ENTRY_LABELS[value] || (value ? '其他操作' : '操作');
+const fieldLabel = (value) => FIELD_LABELS[value] || (value ? '其他字段' : '字段');
+const personName = (people, id) => {
+  if (!id) return NO_VALUE;
+  const known = people && people[id];
+  return known || UNKNOWN_PERSON;
+};
+const peopleNames = (people, csv) => String(csv || '').split(',').filter(Boolean).map((id) => personName(people, id)).join(' → ') || NO_VALUE;
+const versionLabel = (versions, id) => {
+  if (!id) return NO_VALUE;
+  const found = (versions || []).find((version) => version.id === id);
+  return found ? 'v' + found.versionNo : '历史版本';
+};
+const scheduleText = (version, zone) => {
+  if (version.allDay) {
+    const start = version.startDate ? String(version.startDate).slice(0, 10) : null;
+    const due = version.dueDate ? String(version.dueDate).slice(0, 10) : null;
+    if (start && due) return start + ' 至 ' + due;
+    if (start || due) return (start ? '开始 ' + start : '开始日期不可用') + ' · ' + (due ? '截止 ' + due : '截止日期不可用');
+    return '全天' + UNAVAILABLE_SCHEDULE;
+  }
+  const start = version.startAt ? formatTime(version.startAt, zone) : null;
+  const due = version.dueAt ? formatTime(version.dueAt, zone) : null;
+  if (start && due) return start + ' — ' + due;
+  if (start || due) return (start || '开始时间不可用') + ' — ' + (due || '截止时间不可用');
+  return '定时' + UNAVAILABLE_SCHEDULE;
+};
+// Field names whose before/after content is free business text. Everything else is a structured
+// value: a known field is translated, an unrecognized one gets a Chinese placeholder instead of
+// echoing a legacy internal code or id.
+const FREE_TEXT_FIELDS = new Set(['title', 'description', 'acceptanceCriteria', 'progressNote',
+  'deleteReason', 'exemptionReason']);
+const structuredValue = (field, raw, people, versions, zone) => {
+  if (raw == null || raw === '') return NO_VALUE;
+  const text = String(raw);
+  if (FREE_TEXT_FIELDS.has(field)) return text;
+  if (field === 'assigneeIds') return peopleNames(people, text);
+  if (field === 'reviewerId' || field === 'parentTaskId' || field === 'deletedBy') return personName(people, text);
+  if (field === 'priority') return PRIORITY_LABELS[text] || '未知紧急程度';
+  if (field === 'allDay') return text === 'true' ? '是' : text === 'false' ? '否' : '未知';
+  if (field === 'status') return requestLabel(text);
+  if (field === 'executionState') return stateLabel(text);
+  if (field === 'versionId') return versionLabel(versions, text);
+  if (field === 'startAt' || field === 'dueAt' || field === 'deletedAt') return formatTime(text, zone);
+  if (field === 'startDate' || field === 'dueDate') return formatDate(text);
+  if (field === 'executionRound') return text;
+  if (field === 'tagIds' || field === 'tagId') return text;
+  return UNKNOWN_STRUCTURED_VALUE;
+};
 
 function historySearchParams(offset) {
   const params = new URLSearchParams();
@@ -705,77 +813,92 @@ async function loadHistory(offset) {
   } catch (error) { fail(error); }
 }
 
-function entryDetailText(entry, people) {
+function entryDetailText(entry, people, versions) {
   const detail = entry.detail || {};
   switch (entry.entryType) {
     case 'request_decided':
-      return `${KIND_LABELS[detail.kind] || detail.kind || '申请'} · ${REQUEST_LABELS[detail.status] || detail.status || ''}${detail.comment ? ' · 决定意见：' + detail.comment : ''}`;
+      return `${kindLabel(detail.kind)} · ${requestLabel(detail.status)}${detail.comment ? ' · 决定意见：' + detail.comment : ''}${detail.source ? ' · 来源：' + sourceLabel(detail.source) : ''}`;
     case 'no_reviewer':
       return entry.afterValue || detail.reason || detail.exemptionReason || '免审原因已记录';
     case 'reviewer_reassigned':
-      return `${personName(people, entry.beforeValue)} → ${personName(people, entry.afterValue)}${detail.reason ? ' · ' + detail.reason : ''}`;
+      return `${personName(people, entry.beforeValue)} → ${personName(people, entry.afterValue)}${detail.reason ? ' · ' + detail.reason : ''}${detail.source ? ' · 来源：' + sourceLabel(detail.source) : ''}`;
     case 'route_blocked':
       return detail.reason || '当前直属关系不可用，等待管理员修复';
     case 'handover':
     case 'handover_requested':
       return `${personName(people, detail.sourceUserId)} → ${personName(people, detail.targetUserId)}`;
+    case 'offboarding_handover':
+      return `离职交接：${peopleNames(people, (detail.replacedEmployeeIds || []).join(','))} → ${peopleNames(people, (detail.addedEmployeeIds || []).join(','))}${detail.reason ? ' · 原因：' + detail.reason : ''}`;
     case 'reopen':
-      return `第 ${entry.beforeValue} 轮 → 第 ${entry.afterValue} 轮${detail.reason ? ' · 原因：' + detail.reason : ''}`;
+      return `第 ${entry.beforeValue || '—'} 轮 → 第 ${entry.afterValue || '—'} 轮${detail.reason ? ' · 原因：' + detail.reason : ''}`;
     case 'completion_returned':
       return detail.comment || '完成申请被退回，恢复进行中';
     case 'version_applied':
-      return `${KIND_LABELS[detail.kind] || detail.kind || '版本'}生效${detail.executionState ? ' · ' + (STATE_LABELS[detail.executionState] || detail.executionState) : ''}`;
+      return `${kindLabel(detail.kind)}生效${detail.executionState ? ' · ' + stateLabel(detail.executionState) : ''}`;
+    case 'version_created':
+      return detail.versionId ? '创建 ' + versionLabel(versions, detail.versionId) : '创建首个版本';
+    case 'deleted':
+      return `来源：${sourceLabel(detail.source)}${detail.reason ? ' · 原因：' + detail.reason : ''}`;
     default:
       return '';
   }
 }
 
-function entryValues(entry, people) {
+function entryValues(entry, people, versions, zone) {
   const detail = entry.detail || {};
   if (entry.entryType === 'assignee_order') {
     return {
-      before: (detail.beforeOrder || []).map((id) => personName(people, id)).join(' → ') || '—',
-      after: (detail.afterOrder || []).map((id) => personName(people, id)).join(' → ') || '—'
+      before: (detail.beforeOrder || []).map((id) => personName(people, id)).join(' → ') || NO_VALUE,
+      after: (detail.afterOrder || []).map((id) => personName(people, id)).join(' → ') || NO_VALUE
     };
   }
   if (entry.entryType === 'handover' || entry.entryType === 'handover_requested') {
     return { before: personName(people, detail.sourceUserId), after: personName(people, detail.targetUserId) };
   }
   if (entry.entryType === 'request_submitted') {
-    return { before: '—', after: `${KIND_LABELS[detail.kind] || '申请'} · ${REQUEST_LABELS[detail.status] || ''}` };
+    return { before: NO_VALUE, after: `${kindLabel(detail.kind)} · ${requestLabel(detail.status)}` };
   }
   if (entry.entryType === 'no_reviewer' || entry.entryType === 'route_blocked') {
     return { before: '需要审核', after: entry.afterValue || detail.reason || '免审' };
   }
   if (entry.entryType === 'request_decided') {
-    return { before: '待审核', after: REQUEST_LABELS[entry.afterValue] || entry.afterValue || '—' };
+    return { before: '待审核', after: requestLabel(entry.afterValue) };
   }
-  const before = entry.entryType === 'reviewer_reassigned' ? personName(people, entry.beforeValue) : entry.beforeValue;
-  const after = entry.entryType === 'reviewer_reassigned' ? personName(people, entry.afterValue) : entry.afterValue;
-  return { before: before == null || before === '' ? '—' : String(before), after: after == null || after === '' ? '—' : String(after) };
+  if (entry.entryType === 'reviewer_reassigned') {
+    return { before: personName(people, entry.beforeValue), after: personName(people, entry.afterValue) };
+  }
+  if (entry.entryType === 'version_created') {
+    return { before: NO_VALUE, after: versionLabel(versions, detail.versionId) };
+  }
+  return {
+    before: structuredValue(entry.fieldName, entry.beforeValue, people, versions, zone),
+    after: structuredValue(entry.fieldName, entry.afterValue, people, versions, zone)
+  };
 }
 
 async function openTaskHistory(taskId) {
   try {
     const history = (await api('GET', '/api/v1/admin/tasks/' + encodeURIComponent(taskId) + '/history')).body;
     const people = history.people || {};
+    const zone = companyTimeZone();
     const exemptions = (history.entries || []).filter((entry) => entry.entryType === 'no_reviewer').map((entry) => entry.afterValue).filter(Boolean);
     const versions = (history.versions || []).map((version) => `<tr>
-      <td>v${esc(version.versionNo)}</td><td>${esc(version.status)}</td><td>${esc(version.title || '—')}</td>
-      <td>${esc((version.assigneeIds || []).map((id) => personName(people, id)).join(' → ') || '—')}</td>
-      <td>${esc(version.allDay ? (version.startDate || '') + ' 至 ' + (version.dueDate || '') : formatTime(version.startAt) + ' — ' + formatTime(version.dueAt))}</td>
-      <td>${esc(version.executionState || '—')}</td><td>${esc(formatTime(version.createdAt))}</td></tr>`).join('');
+      <td>v${esc(version.versionNo)}</td><td>${esc(versionStatusLabel(version.status))}</td><td>${esc(version.title || NO_VALUE)}</td>
+      <td>${esc((version.assigneeIds || []).map((id) => personName(people, id)).join(' → ') || NO_VALUE)}</td>
+      <td>${esc(scheduleText(version, zone))}</td>
+      <td>${esc(personName(people, version.createdBy))}</td>
+      <td>${esc(stateLabel(version.executionState))}</td><td>${esc(formatTime(version.createdAt))}</td></tr>`).join('');
     const entries = (history.entries || []).map((entry) => {
-      const values = entryValues(entry, people);
-      const note = entryDetailText(entry, people);
+      const values = entryValues(entry, people, history.versions, zone);
+      const note = entryDetailText(entry, people, history.versions);
       return `<tr>
         <td>${esc(formatTime(entry.occurredAt))}</td><td>${esc(entry.actorName || personName(people, entry.actorId))}</td>
-        <td>${esc(ENTRY_LABELS[entry.entryType] || entry.entryType)}${entry.fieldName ? '<div class="muted">' + esc(FIELD_LABELS[entry.fieldName] || entry.fieldName) + '</div>' : ''}</td>
+        <td>${esc(entryLabel(entry.entryType))}${entry.fieldName ? '<div class="muted">' + esc(fieldLabel(entry.fieldName)) + '</div>' : ''}</td>
         <td>${esc(values.before)}</td><td>${esc(values.after)}</td><td>${esc(note)}</td></tr>`;
     }).join('');
     const reassignments = (history.reassignments || []).map((row) => `<tr>
       <td>${esc(formatTime(row.createdAt))}</td><td>${esc(personName(people, row.previousReviewerId))}</td>
-      <td>${esc(personName(people, row.newReviewerId))}</td><td>${esc(row.reason || '—')}</td><td>${esc(row.source || '—')}</td></tr>`).join('');
+      <td>${esc(personName(people, row.newReviewerId))}</td><td>${esc(row.reason || NO_VALUE)}</td><td>${esc(sourceLabel(row.source))}</td></tr>`).join('');
     const comments=(history.comments||[]).map((row)=>`<tr><td>${esc(formatTime(row.createdAt))}</td><td>${esc(row.authorName||personName(people,row.authorId))}</td><td>${esc(row.body)}</td><td>${row.deleted?'已删除':(row.edited?'已编辑':'正常')}</td></tr>`).join('');
     const transfers=(history.businessTransfers||[]).map(row=>`<tr><td>${esc(formatTime(row.occurredAt))}</td><td>${esc(personName(people,row.previousEmployeeId))}</td><td>${esc(personName(people,row.nextEmployeeId))}</td><td>${esc(row.administratorName||personName(people,row.administratorId))}</td><td>${esc(row.reason)}</td></tr>`).join('');
     const handovers = (history.handovers || []).map((row) => `<tr>
@@ -783,13 +906,13 @@ async function openTaskHistory(taskId) {
       <td>${esc(personName(people, row.targetUserId))}</td><td>${esc(personName(people, row.setByUserId))}</td></tr>`).join('');
     $('historyDetail').hidden = false;
     $('historyDetail').innerHTML = `<div class="card"><div class="row" style="margin-bottom:8px">
-        <h3 style="margin:0">任务 ${esc(taskId)}</h3>
-        <span class="muted">创建人：${esc(history.originalCreatorName || history.originalCreatorId || '—')} · 状态：${esc(STATE_LABELS[history.executionState] || history.executionState || '—')} · 创建于 ${esc(formatTime(history.createdAt))}</span>
+        <h3 style="margin:0">任务历史</h3>
+        <span class="muted">原创建人：${esc(history.originalCreatorName || personName(people, history.originalCreatorId))} · 当前管理人：${esc(personName(people, history.businessOwnerId))} · 状态：${esc(stateLabel(history.executionState))} · 创建于 ${esc(formatTime(history.createdAt))}</span>
         <button class="ghost" id="historyClose">关闭</button></div>
-      ${history.deleted ? '<div class="card"><b>该任务已删除</b><div class="muted">删除时间：' + esc(formatTime(history.deletedAt)) + ' · 删除人：' + esc(history.deletedByName || history.deletedBy || '—') + (history.deleteReason ? ' · 原因：' + esc(history.deleteReason) : '') + '</div><p class="muted">版本、申请、审核、交接与接管记录保留为只读历史；任务详情、评论及其他业务操作不可用。</p></div>' : ''}
+      ${history.deleted ? '<div class="card"><b>该任务已删除</b><div class="muted">删除时间：' + esc(formatTime(history.deletedAt)) + ' · 删除人：' + esc(history.deletedByName || personName(people, history.deletedBy)) + (history.deleteReason ? ' · 原因：' + esc(history.deleteReason) : '') + '</div><p class="muted">版本、申请、审核、交接与接管记录保留为只读历史；任务详情、评论及其他业务操作不可用。</p></div>' : ''}
       ${exemptions.length ? '<div class="card"><b>无需审核原因</b><div class="muted">' + exemptions.map(esc).join('<br>') + '</div></div>' : ''}
       <h3>版本与负责人顺序</h3>
-      <table><thead><tr><th>版本</th><th>状态</th><th>标题</th><th>负责人（有序）</th><th>排期</th><th>执行状态</th><th>创建时间</th></tr></thead><tbody>${versions || '<tr><td colspan="7">暂无版本。</td></tr>'}</tbody></table>
+      <table><thead><tr><th>版本</th><th>状态</th><th>标题</th><th>负责人（有序）</th><th>排期</th><th>创建人</th><th>执行状态</th><th>创建时间</th></tr></thead><tbody>${versions || '<tr><td colspan="8">暂无版本。</td></tr>'}</tbody></table>
       <h3 style="margin-top:18px">操作记录</h3>
       <table><thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>前值</th><th>后值</th><th>说明</th></tr></thead><tbody>${entries || '<tr><td colspan="6">暂无操作记录。</td></tr>'}</tbody></table>
       <h3 style="margin-top:18px">评论</h3>
@@ -863,11 +986,12 @@ async function openEmployee(id) {
   try {
     const employee=(await api('GET','/api/v1/admin/employees/'+id)).body;
     state.editing=employee;
-    $('employeeId').value=id;$('employeeDialogTitle').textContent='编辑员工资料';
+    $('employeeId').value=id;$('employeeDialogTitle').textContent='编辑员工资料 · 登录手机号';
     $('fDisplayName').value=employee.displayName||'';$('fPhone').value=employee.loginPhone||'';
     $('fIdCard').value=employee.idCardNo||'';
     $('fIdCardHint').textContent=employee.idCardNo?'仅管理员可见，员工列表脱敏显示。':'尚未录入。请补录18位身份证号。';
     $('fHireDate').value=employee.hireDate||'';
+    clearEmployeeFieldErrors('f');
     $('employeeError').textContent='';$('employeeSave').textContent='保存';$('employeeDialog').showModal();
   } catch(error) { fail(error); }
 }
@@ -875,12 +999,24 @@ async function saveEmployee() {
   const id=$('employeeId').value;
   if(!id){$('employeeError').textContent='请从员工列表选择要编辑的员工';return;}
   $('employeeSave').disabled=true;
+  clearEmployeeFieldErrors('f');
+  $('employeeError').textContent='';
   try {
     const detail=(await api('GET','/api/v1/admin/employees/'+id)).body;
     const displayName=$('fDisplayName').value.trim();
-    if(!displayName)throw new Error('请填写姓名');
-    const body={displayName},phone=$('fPhone').value.trim();
-    if(phone&&phone!==detail.loginPhone)body.phone=phone;
+    const phone=$('fPhone').value.trim();
+    // Only an actually changed field must satisfy the new format. Re-sending an unchanged legacy
+    // name or phone never blocks an unrelated correction, and no unchanged field is sent at all.
+    const nameChanged=displayName!==(detail.displayName||'');
+    const phoneChanged=phone!==(detail.loginPhone||'');
+    const nameError=nameChanged?employeeNameFieldError(displayName):'';
+    const phoneError=phoneChanged?employeePhoneFieldError(phone):'';
+    setFieldFeedback('fDisplayName','fDisplayNameError',nameError);
+    setFieldFeedback('fPhone','fPhoneError',phoneError);
+    if(nameError||phoneError)return;
+    const body={};
+    if(nameChanged)body.displayName=displayName;
+    if(phoneChanged)body.phone=phone;
     const hireDate=$('fHireDate').value;
     if(hireDate!==(detail.hireDate||''))body.hireDate=hireDate||null;
     const idCard=$('fIdCard').value.trim();
@@ -888,6 +1024,7 @@ async function saveEmployee() {
       if(!idCard)throw new Error('请填写18位身份证号');
       body.idCardNo=idCard;
     }
+    if(!Object.keys(body).length){ok('资料未变化');return;}
     await api('PATCH','/api/v1/admin/employees/'+id,body,{key:newKey(),ifMatch:'"'+detail.rowVersion+'"'});
     $('employeeDialog').close();state.editing=null;
     await reloadAll();ok('员工资料已保存');
@@ -921,7 +1058,7 @@ function openOnboarding() {
   if(!state.structure)return;
   $('oDisplayName').value='';$('oPhone').value='';$('oIdCard').value='';$('oHireDate').value='';
   $('oPlacement').value='employee';$('oDepartment').value='';$('oTeam').value='';$('oPosition').value='';
-  renderOnboardingOptions();$('onboardingError').textContent='';$('onboardingSave').disabled=false;
+  renderOnboardingOptions();$('onboardingError').textContent='';clearEmployeeFieldErrors('o');$('onboardingSave').disabled=false;
   $('onboardingDialog').showModal();$('oDisplayName').focus();
 }
 async function submitOnboarding() {
@@ -931,8 +1068,12 @@ async function submitOnboarding() {
     departmentId:placementType==='founder'?null:($('oDepartment').value||null),
     teamId:(placementType==='founder'||placementType==='department_head')?null:($('oTeam').value||null),
     positionId:$('oPosition').value||null};
-  if(!payload.displayName)return $('onboardingError').textContent='请填写姓名';
-  if(!payload.phone)return $('onboardingError').textContent='请填写登录手机号';
+  clearEmployeeFieldErrors('o');
+  const nameError=employeeNameFieldError(payload.displayName);
+  const phoneError=employeePhoneFieldError(payload.phone);
+  setFieldFeedback('oDisplayName','oDisplayNameError',nameError);
+  setFieldFeedback('oPhone','oPhoneError',phoneError);
+  if(nameError||phoneError)return;
   if(!payload.idCardNo)return $('onboardingError').textContent='请填写身份证号';
   if(!payload.positionId)return $('onboardingError').textContent='请选择展示职位';
   if(placementType!=='founder'){

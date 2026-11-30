@@ -54,6 +54,7 @@
 .p-table-tag{display:inline-flex;align-items:center;min-height:20px;margin:0;padding:1px 5px;border-radius:6px;background:var(--grey-soft);color:var(--ink-2);font-size:13px;font-weight:500;line-height:1.35;white-space:nowrap}
 .p-table-tag.is-own{background:var(--brand-soft);color:var(--brand);font-weight:650}
 .p-table-tag.is-created{background:var(--ok-soft);color:var(--ok);font-weight:650}
+.p-table-tag.is-managed{background:var(--warn-soft);color:var(--warn);font-weight:650}
 .p-table-tag.is-pending{background:var(--warn-soft);color:var(--warn);font-weight:650}
 .p-table-priority{display:inline-flex;align-items:center;gap:4px;color:var(--ink-2);font-size:13px;line-height:1.35;white-space:nowrap}
 .p-table-priority::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}

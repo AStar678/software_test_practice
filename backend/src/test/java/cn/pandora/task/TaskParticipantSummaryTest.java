@@ -66,6 +66,30 @@ class TaskParticipantSummaryTest {
     }
 
     @Test
+    void normalDetailParticipantSummariesIncludeTheCurrentManagerName() {
+        Db db = mock(Db.class);
+        when(db.list(startsWith("SELECT id,display_name FROM users"), any(Object[].class))).thenAnswer(call -> {
+            Object[] args = (Object[]) call.getRawArguments()[1];
+            List<String> requested = Arrays.stream(args).map(String::valueOf).toList();
+            assertTrue(requested.contains("manager"), requested.toString());
+            return List.of(Map.of("id", "employee", "displayName", "员工"),
+                    Map.of("id", "creator", "displayName", "创建者"),
+                    Map.of("id", "manager", "displayName", "接管理人"));
+        });
+        Access access = mock(Access.class);
+        when(access.businessOwner(anyMap())).thenReturn("manager");
+        TaskService service = new TaskService(db, access, mock(Events.class), java.time.Clock.systemUTC(), mock(ExpiryService.class));
+        Map<String, Object> task = Map.of("id", TASK, "originalCreatorId", "creator", "rowVersion", 4, "executionRound", 1, "dueVersion", 1);
+        Map<String, Object> version = Map.of("id", "effective", "createdBy", "creator", "title", "接管任务");
+        Map<String, Object> result = ReflectionTestUtils.invokeMethod(service, "taskView", ACTOR, task, version, List.of("employee"));
+        assertNotNull(result);
+        assertEquals("manager", result.get("businessOwnerId"));
+        List<?> participants = (List<?>) result.get("participants");
+        assertTrue(participants.stream().anyMatch(person -> "manager".equals(((Map<?, ?>) person).get("id"))));
+        assertTrue(participants.stream().anyMatch(person -> "接管理人".equals(((Map<?, ?>) person).get("displayName"))));
+    }
+
+    @Test
     void unauthorizedTaskReadDoesNotFetchParticipantIdentities() {
         Db db = mock(Db.class);
         Access access = mock(Access.class);
