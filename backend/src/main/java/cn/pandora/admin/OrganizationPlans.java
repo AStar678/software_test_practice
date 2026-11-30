@@ -99,13 +99,12 @@ public class OrganizationPlans {
         for(var person:additions) {
             String id=identifier(person.get("id"),"新员工标识");
             if(!employeeIds.add(id) || db.find("SELECT id FROM principals WHERE id=?",id)!=null) throw bad("新员工标识已被使用");
-            person.put("id",id);person.put("displayName",text(person.get("displayName"),"姓名",100));
+            person.put("id",id);person.put("displayName",EmployeeProfileFields.name(person.get("displayName")));
             // Onboarding always records a validated identity document in the same transaction.
             String idCard=IdCardNumbers.normalize(person.get("idCardNo"),today);
             identity.requireAvailable(actor,idCard,id);
             person.put("idCardNo",idCard);
-            String phone=person.get("phone") instanceof String raw?PhoneNumbers.normalize(raw):null;
-            if(phone==null) throw bad("新员工手机号为必填且须有效");
+            String phone=EmployeeProfileFields.loginPhone(person.get("phone"));
             if(!phones.add(phone) || db.find("SELECT id FROM users WHERE login_phone=?",phone)!=null)
                 throw new ApiException(409,"PHONE_TAKEN","员工手机号已被使用");
             person.put("phone",phone);

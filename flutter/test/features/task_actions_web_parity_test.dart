@@ -366,6 +366,65 @@ void main() {
     expect(find.text('已直接生效'), findsOneWidget);
   });
 
+  testWidgets('重开标出服务端确认离职的历史负责人，移除前不能提交，其他选择保留', (tester) async {
+    use24HourPicker(tester);
+    tester.view.physicalSize = const Size(390, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final backend = FakeBackend();
+    configureTask(backend, done: true);
+    backend.on(
+      'GET',
+      '/tasks/task1',
+      (_) => FakeResponse({
+        ...taskJson(done: true),
+        'assigneeAvailability': [
+          {'id': 's1', 'available': false, 'reason': 'departed', 'reasonText': '已离职，需移除或更换'},
+          {'id': 's2', 'available': true, 'reason': 'active'},
+          {'id': 'u1', 'available': true, 'reason': 'active'},
+        ],
+      }, etag: '"7"'),
+    );
+    backend.on(
+      'GET',
+      '/assignee-candidates',
+      (_) => FakeResponse({
+        'items': [
+          {'id': 's2', 'displayName': '来源乙'},
+          {'id': 'u1', 'displayName': '本人'},
+        ],
+      }),
+    );
+    backend.on('PATCH', '/tasks/task1', (_) => FakeResponse({'taskId': 'task1', 'outcome': 'direct'}));
+    final container = buildTestContainer(backend: backend, user: employeeUser(), accountEpoch: () => 1);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, launcher(const TaskReopenPage(taskId: 'task1'))));
+    await open(tester);
+
+    expect(find.text('已离职，需移除或更换'), findsOneWidget);
+    expect(find.textContaining('以下历史负责人已不可继续选择'), findsOneWidget);
+    expect(find.text('来源乙'), findsOneWidget);
+    expect(find.text('本人'), findsWidgets);
+
+    await tester.enterText(find.widgetWithText(TextField, '重开原因（必填）'), '新的轮次');
+    await tapVisible(tester, find.text('提交重开申请'));
+    expect(find.textContaining('请先移除或更换不可继续选择的负责人：来源甲'), findsOneWidget);
+    expect(backend.requestsFor('PATCH', '/tasks/task1'), isEmpty);
+    expect(
+      backend.requestsFor('POST', '/tasks/reviewer-preview').last.jsonBody['assigneeIds'],
+      ['s1', 's2', 'u1'],
+      reason: '未移除前保留原历史选择供识别，预览不静默替换',
+    );
+
+    await tester.tap(find.text('移除').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('以下历史负责人已不可继续选择'), findsNothing);
+    await tapVisible(tester, find.text('提交重开申请'));
+    final saved = backend.requestsFor('PATCH', '/tasks/task1').single;
+    expect(saved.jsonBody['assigneeIds'], ['s2', 'u1']);
+    expect(saved.jsonBody['command'], 'reopen');
+  });
+
   testWidgets('换账号后迟到交接候选不触发预设或预览读取，也不能提交', (tester) async {
     var epoch = 1;
     final backend = FakeBackend();

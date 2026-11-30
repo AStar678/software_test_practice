@@ -68,26 +68,41 @@ class ApprovalRequest {
   bool get isPending => status == 'pending';
   bool get isApplicantView => diff.isEmpty && baseVersion == null;
 
-  String get kindLabel => switch (kind) {
-        'create' => '新建',
-        'change' => '修改',
-        'progress' => '进展',
-        'complete' => '完成',
-        'reopen' => '重开',
-        'handover' => '交接',
-        'reschedule' => '排期',
-        _ => kind,
-      };
+  /// 申请类型到业务文案的唯一映射：列表和详情共用，不靠字段差异推断类型。
+  /// 未知类型也必须回退为可读中文，不能直出服务端协议枚举或留空。
+  static const Map<String, String> kindLabels = {
+    'create': '新建任务申请',
+    'change': '修改任务申请',
+    'progress': '进展更新申请',
+    'complete': '完成任务申请',
+    'reopen': '重开任务申请',
+    'handover': '任务交接申请',
+    'reschedule': '排期调整申请',
+  };
+
+  String get kindLabel => kindLabels[kind] ?? '任务申请';
+
+  /// 完成说明只取自服务端任务记录中 kind 为 complete 的正文。
+  ///
+  /// `comment` 是审核决定或撤销意见，不能当作完成说明，否则会把驳回理由
+  /// 误标成申请人的完成说明。旧后端没有 kind 时宁可如实提示缺失。
+  String? get completionNote {
+    for (final record in records) {
+      final body = record.body.trim();
+      if (record.kind == 'complete' && body.isNotEmpty) return body;
+    }
+    return null;
+  }
 
   String get statusLabel => switch (status) {
-        'pending' => '待审核',
-        'approved' => '已通过',
-        'rejected' => '已拒绝',
-        'withdrawn' => '已撤销',
-        'expired' => '已失效',
-        'direct' => '已直接生效',
-        _ => status,
-      };
+    'pending' => '待审核',
+    'approved' => '已通过',
+    'rejected' => '已拒绝',
+    'withdrawn' => '已撤销',
+    'expired' => '已失效',
+    'direct' => '已直接生效',
+    _ => status,
+  };
 
   factory ApprovalRequest.fromJson(Map<String, Object?> json) {
     final rawRoute = json['route'];
@@ -97,7 +112,9 @@ class ApprovalRequest {
     final rawDiff = json['diff'];
     if (rawDiff is List) {
       for (final raw in rawDiff) {
-        if (raw is Map) diff.add(FieldDiff.fromJson(Map<String, Object?>.from(raw)));
+        if (raw is Map) {
+          diff.add(FieldDiff.fromJson(Map<String, Object?>.from(raw)));
+        }
       }
     }
     return ApprovalRequest(
@@ -117,18 +134,26 @@ class ApprovalRequest {
       expiredAt: _instant(json['expiredAt']),
       title: json['title']?.toString() ?? '',
       versionNo: (json['versionNo'] as num?)?.toInt(),
-      route: rawRoute is Map ? TaskRoute.fromJson(Map<String, Object?>.from(rawRoute)) : null,
-      proposedVersion: rawProposed is Map ? TaskRecord.fromJson(Map<String, Object?>.from(rawProposed)) : null,
+      route: rawRoute is Map
+          ? TaskRoute.fromJson(Map<String, Object?>.from(rawRoute))
+          : null,
+      proposedVersion: rawProposed is Map
+          ? TaskRecord.fromJson(Map<String, Object?>.from(rawProposed))
+          : null,
       baseVersionId: json['baseVersionId']?.toString(),
-      baseVersion: rawBase is Map ? TaskRecord.fromJson(Map<String, Object?>.from(rawBase)) : null,
+      baseVersion: rawBase is Map
+          ? TaskRecord.fromJson(Map<String, Object?>.from(rawBase))
+          : null,
       diff: diff,
       participants: [
         for (final raw in json['participants'] as List? ?? const [])
-          if (raw is Map) TaskParticipant.fromJson(Map<String, Object?>.from(raw)),
+          if (raw is Map)
+            TaskParticipant.fromJson(Map<String, Object?>.from(raw)),
       ],
       records: [
         for (final raw in json['records'] as List? ?? const [])
-          if (raw is Map) ApprovalRecord.fromJson(Map<String, Object?>.from(raw)),
+          if (raw is Map)
+            ApprovalRecord.fromJson(Map<String, Object?>.from(raw)),
       ],
       deadlineExpired: json['deadlineExpired'] == true,
       taskDeleted: json['taskDeleted'] == true,
@@ -138,50 +163,63 @@ class ApprovalRequest {
 }
 
 class FieldDiff {
-  const FieldDiff({required this.field, required this.before, required this.after});
+  const FieldDiff({
+    required this.field,
+    required this.before,
+    required this.after,
+  });
 
   final String field;
   final String before;
   final String after;
 
   String get label => switch (field) {
-        'title' => '标题',
-        'description' => '说明',
-        'acceptanceCriteria' => '完成标准',
-        'priority' => '紧急程度',
-        'allDay' => '全天',
-        'startAt' => '开始时间',
-        'dueAt' => '截止时间',
-        'startDate' => '开始日期',
-        'dueDate' => '截止日期',
-        'assigneeIds' => '负责人',
-        'tagIds' => '标签',
-        'parentTaskId' => '父任务',
-        'progressNote' => '进展',
-        _ => field,
-      };
+    'title' => '标题',
+    'description' => '说明',
+    'acceptanceCriteria' => '完成标准',
+    'priority' => '紧急程度',
+    'allDay' => '全天',
+    'startAt' => '开始时间',
+    'dueAt' => '截止时间',
+    'startDate' => '开始日期',
+    'dueDate' => '截止日期',
+    'assigneeIds' => '负责人',
+    'tagIds' => '标签',
+    'parentTaskId' => '父任务',
+    'progressNote' => '进展',
+    _ => field,
+  };
 
   bool get isOrderedSet => field == 'assigneeIds' || field == 'tagIds';
 
   factory FieldDiff.fromJson(Map<String, Object?> json) => FieldDiff(
-        field: json['field']?.toString() ?? '',
-        before: json['before']?.toString() ?? '',
-        after: json['after']?.toString() ?? '',
-      );
+    field: json['field']?.toString() ?? '',
+    before: json['before']?.toString() ?? '',
+    after: json['after']?.toString() ?? '',
+  );
 }
 
 class ApprovalRecord {
-  const ApprovalRecord({required this.id, required this.body, this.createdAt});
+  const ApprovalRecord({
+    required this.id,
+    required this.body,
+    this.kind,
+    this.createdAt,
+  });
 
   final String id;
   final String body;
+
+  /// 任务记录类型（如 complete 表示完成申请说明）；旧后端缺失时为 null。
+  final String? kind;
   final DateTime? createdAt;
 
   factory ApprovalRecord.fromJson(Map<String, Object?> json) => ApprovalRecord(
-        id: json['id']?.toString() ?? '',
-        body: json['body']?.toString() ?? '',
-        createdAt: _instant(json['createdAt']),
-      );
+    id: json['id']?.toString() ?? '',
+    body: json['body']?.toString() ?? '',
+    kind: json['kind']?.toString(),
+    createdAt: _instant(json['createdAt']),
+  );
 }
 
 DateTime? _instant(Object? value) {

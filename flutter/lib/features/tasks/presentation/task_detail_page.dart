@@ -154,6 +154,16 @@ class _TaskDetailBody extends ConsumerWidget {
                   ].join('\n'),
           ),
         ),
+        // Original creator and current manager are separate facts after a takeover, so both are
+        // labelled even when the same person holds them or matches an assignee.
+        _MetaRow(
+          label: '当前管理人',
+          child: Text(
+            task.businessOwnerId == null
+                ? '未知'
+                : participantById[task.businessOwnerId] ?? '未知',
+          ),
+        ),
         if (task.tags.isNotEmpty)
           _MetaRow(
             label: '标签',
@@ -167,7 +177,7 @@ class _TaskDetailBody extends ConsumerWidget {
             ),
           ),
         _MetaRow(
-          label: '创建',
+          label: '原创建人',
           child: Text(
             '${participantById[task.originalCreatorId] ?? '未知'}'
             '${task.createdAt == null ? '' : ' · ${zone.formatDateTime(task.createdAt!)}'}',
@@ -313,6 +323,8 @@ class _TaskDetailBody extends ConsumerWidget {
             idempotencyKey: key,
           );
       keys.complete(scope);
+      if (!context.mounted) return;
+      ref.read(taskTableRevisionProvider.notifier).markChanged();
       ref.invalidate(taskDetailProvider(task.id));
     } catch (error) {
       if (!context.mounted) return;
@@ -364,11 +376,13 @@ class _TaskDetailBody extends ConsumerWidget {
             idempotencyKey: key,
           );
       keys.complete(scope);
+      if (!context.mounted) return;
+      ref.read(taskTableRevisionProvider.notifier).markChanged();
       ref.invalidate(taskDetailProvider(task.id));
       ref.invalidate(homeDataProvider);
       if (context.mounted) {
         showSnack(context, '任务已删除');
-        context.pop();
+        context.pop(true);
       }
     } catch (error) {
       if (!context.mounted) return;
@@ -402,6 +416,7 @@ class _TaskDetailBody extends ConsumerWidget {
         message == null) {
       return;
     }
+    ref.read(taskTableRevisionProvider.notifier).markChanged();
     ref.invalidate(taskDetailProvider(task.id));
     ref.invalidate(homeDataProvider);
     showSnack(context, message);

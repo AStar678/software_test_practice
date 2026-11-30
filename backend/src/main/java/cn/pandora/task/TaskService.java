@@ -42,7 +42,7 @@ public class TaskService {
     /** Personal task-table query contract (design D3); every other parameter is rejected. */
     private static final Set<String> TABLE_PARAMETERS = Set.of("relation", "completion", "q", "from", "to",
             "sort", "direction", "limit", "offset");
-    private static final Set<String> TABLE_RELATIONS = Set.of("all", "assigned", "created");
+    private static final Set<String> TABLE_RELATIONS = Set.of("all", "assigned", "created", "managed");
     private static final Set<String> TABLE_COMPLETIONS = Set.of("all", "unfinished", "completed");
     private static final Set<String> TABLE_SORTS = Set.of("title", "createdAt", "startAt", "dueAt", "priority", "state");
     private static final Map<String, Integer> PRIORITY_ORDER = Map.of("urgent", 0, "high", 1, "medium", 2, "low", 3);
@@ -121,7 +121,7 @@ public class TaskService {
         String completion = filters.getOrDefault("completion", "all");
         String sort = filters.getOrDefault("sort", "startAt");
         String direction = filters.getOrDefault("direction", "asc");
-        if (!TABLE_RELATIONS.contains(relation)) throw bad("关联筛选只能为全部、我负责或我创建");
+        if (!TABLE_RELATIONS.contains(relation)) throw bad("关联筛选只能为全部、我负责、我创建或我管理");
         if (!TABLE_COMPLETIONS.contains(completion)) throw bad("完成筛选只能为全部、未完成或已完成");
         if (!TABLE_SORTS.contains(sort)) throw bad("排序方式只能为标题、创建时间、开始时间、截止时间、紧急程度或状态");
         if (!Set.of("asc", "desc").contains(direction)) throw bad("排序方向只能为升序或降序");
@@ -143,8 +143,13 @@ public class TaskService {
                 if (!access.canSeeTask(actor, task, version, owners)) continue;
                 boolean created = actor.id().equals(s(task, "originalCreatorId"));
                 boolean assigned = owners.contains(actor.id());
-                if (!created && !assigned) continue;
-                if ("created".equals(relation) && !created || "assigned".equals(relation) && !assigned) continue;
+                // Current management is a third, independent relation. It joins the union only after
+                // the normal visibility check above, so a stale or unauthorized relationship can never
+                // grant a row.
+                boolean managed = actor.id().equals(access.businessOwner(task));
+                if (!created && !assigned && !managed) continue;
+                if ("created".equals(relation) && !created || "assigned".equals(relation) && !assigned
+                        || "managed".equals(relation) && !managed) continue;
                 boolean done = "done".equals(s(task, "executionState"));
                 if ("unfinished".equals(completion) && done || "completed".equals(completion) && !done) continue;
                 if (!lowered.isEmpty() && !s(version, "title").toLowerCase(Locale.ROOT).contains(lowered)) continue;
@@ -156,8 +161,13 @@ public class TaskService {
             }
             Comparator<VisibleTask> order = tableOrder(sort, direction);
             selected.sort(order);
-            List<VisibleTask> pinned = selected.stream().filter(row -> batch.tablePins.contains(s(row.task(), "id"))).toList();
-            List<VisibleTask> others = selected.stream().filter(row -> !batch.tablePins.contains(s(row.task(), "id"))).toList();
+            // A stored preference only groups a row while the same live eligibility that drives the
+            // row's tablePinned/canTablePin projection still holds. A task that is now managed-only
+            // keeps its row but loses the pin group instead of sorting above unpinned tasks.
+            java.util.function.Predicate<VisibleTask> effectivelyPinned =
+                    row -> canTablePin(actor, row.task(), row.owners()) && batch.tablePins.contains(s(row.task(), "id"));
+            List<VisibleTask> pinned = selected.stream().filter(effectivelyPinned).toList();
+            List<VisibleTask> others = selected.stream().filter(effectivelyPinned.negate()).toList();
             List<VisibleTask> grouped = new ArrayList<>(pinned);
             grouped.addAll(others);
             int begin = Math.min(offset, grouped.size());
@@ -300,6 +310,13 @@ public class TaskService {
             Map<String,Object> version=version(actor,s(task,"currentVersionId"));
             List<String> owners=assignees(actor,s(version,"id"));
             if(!access.canSeeTask(actor,task,version,owners)) continue;
+            // The calendar/day list keeps its historical creation/assignment/role range. A task the
+            // caller can see only because they hold current management does not join this surface;
+            // it is still available in the task table and its normal detail.
+            boolean created=actor.id().equals(s(task,"originalCreatorId"));
+            boolean assigned=owners.contains(actor.id());
+            if(!created && !assigned && actor.id().equals(access.businessOwner(task))
+                    && !organizationVisible(actor,owners)) continue;
             if(state!=null && !state.equals(s(task,"executionState"))) continue;
             if(priority!=null && !priority.equals(s(version,"priority"))) continue;
             if(assignee!=null && !owners.contains(assignee)) continue;
@@ -317,6 +334,20 @@ public class TaskService {
         return visible;
     }
     private record VisibleTask(Map<String,Object> task,Map<String,Object> version,List<String> owners) {}
+
+    /** Existing founder/department/team visibility, excluding the separate current-management relation. */
+    private boolean organizationVisible(Actor actor,List<String> owners) {
+        if("founder".equals(actor.role())) return true;
+        ReadBatch batch=currentBatch(actor);
+        var tree=batch==null?companyTree.of(actor.organizationId()):batch.tree;
+        if(!tree.valid()) return false;
+        for(String id:owners) {
+            var node=tree.nodes().get(id);if(node==null) continue;
+            if("department_head".equals(actor.role()) && Objects.equals(actor.departmentId(),s(node,"departmentId"))) return true;
+            if("team_head".equals(actor.role()) && Objects.equals(actor.teamId(),s(node,"teamId"))) return true;
+        }
+        return false;
+    }
 
     /**
      * Administration task locator (chapter 9.1): a paginated, company-wide minimum projection used by
@@ -415,6 +446,15 @@ public class TaskService {
         Map<String, String> names = new LinkedHashMap<>();
         for (Map<String, Object> row : db.list("SELECT id,display_name FROM users WHERE organization_id=?", actor.organizationId())) {
             names.put(s(row, "id"), s(row, "displayName"));
+        }
+        return names;
+    }
+
+    /** Administrators who act on task history are display references too, never credentials. */
+    private Map<String, String> historyNameMap(Actor actor) {
+        Map<String, String> names = userNameMap(actor);
+        for (Map<String, Object> row : db.list("SELECT id,display_name FROM admin_accounts WHERE organization_id=?", actor.organizationId())) {
+            names.putIfAbsent(s(row, "id"), s(row, "displayName"));
         }
         return names;
     }
@@ -534,6 +574,35 @@ public class TaskService {
             }
         }
         result.put("children", children);
+        // A reopen form may keep historical owners visible for recognition, but only the current
+        // manager receives each current owner's live availability. No departed roster, contact or
+        // identity data is exposed, and an absent field simply means "not checked".
+        boolean reopenContext = "done".equals(s(task, "executionState"))
+                && actor.id().equals(s(result, "businessOwnerId"))
+                && pendingRequest == null && task.get("deletedAt") == null;
+        if (reopenContext) result.put("assigneeAvailability", assigneeAvailability(actor, owners));
+        return result;
+    }
+
+    private List<Map<String, Object>> assigneeAvailability(Actor actor, List<String> owners) {
+        Map<String, String> names = userNameMap(actor);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (String id : owners) {
+            String reason = ownerUnavailableReason(actor, id);
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", id);
+            item.put("available", reason == null);
+            item.put("reason", reason == null ? "active" : reason);
+            item.put("reasonText", switch (reason == null ? "" : reason) {
+                case "departed" -> "已离职，需移除或更换";
+                case "admin" -> "管理员账号不能担任负责人";
+                case "unavailable" -> "当前不可用，需移除或更换";
+                case "missing" -> "人员不存在或不属于本公司";
+                default -> "";
+            });
+            item.put("displayName", names.get(id));
+            result.add(item);
+        }
         return result;
     }
 
@@ -1528,7 +1597,7 @@ public class TaskService {
             entries.add(entry);
         }
         List<Map<String, Object>> versions = new ArrayList<>();
-        for (Map<String, Object> row : db.list("SELECT id,version_no,status,title,priority,all_day,start_at,due_at,execution_state,progress_note,created_by,created_at,applied_at,expired_at FROM task_versions WHERE organization_id=? AND task_id=? ORDER BY version_no,id", actor.organizationId(), taskId)) {
+        for (Map<String, Object> row : db.list("SELECT id,version_no,status,title,priority,all_day,start_at,due_at,start_date,due_date,execution_state,progress_note,created_by,created_at,applied_at,expired_at FROM task_versions WHERE organization_id=? AND task_id=? ORDER BY version_no,id", actor.organizationId(), taskId)) {
             List<String> order = assignees(actor, s(row, "id"));
             row.put("assigneeIds", order);
             versions.add(row);
@@ -1544,6 +1613,7 @@ public class TaskService {
         // only id and display name are returned, never a phone, e-mail or credential.
         Set<String> people = new LinkedHashSet<>();
         addIfPresent(people, s(task, "originalCreatorId"));
+        addIfPresent(people, s(task, "deletedBy"));
         for (Map<String, Object> row : versions) {
             addIfPresent(people, s(row, "createdBy"));
             people.addAll((List<String>) row.get("assigneeIds"));
@@ -1558,40 +1628,56 @@ public class TaskService {
             addIfPresent(people, s(row, "targetUserId"));
             addIfPresent(people, s(row, "setByUserId"));
         }
+        for (Map<String, Object> row : db.list("SELECT * FROM task_business_transfers WHERE organization_id=? AND task_id=? ORDER BY occurred_at,id", actor.organizationId(), taskId)) {
+            addIfPresent(people, s(row, "previousEmployeeId"));
+            addIfPresent(people, s(row, "nextEmployeeId"));
+            addIfPresent(people, s(row, "administratorId"));
+        }
         for (Map<String, Object> comment : comments) addIfPresent(people, s(comment, "authorId"));
         for (Map<String, Object> entry : entries) {
             addIfPresent(people, s(entry, "actorId"));
             if (Set.of("assignee_order", "reviewer_reassigned", "handover").contains(s(entry, "entryType"))) {
-                addIfPresent(people, s(entry, "beforeValue"));
-                addIfPresent(people, s(entry, "afterValue"));
+                for (String id : Objects.toString(entry.get("beforeValue"), "").split(",")) addIfPresent(people, id);
+                for (String id : Objects.toString(entry.get("afterValue"), "").split(",")) addIfPresent(people, id);
+            }
+            // Field changes on person-reference fields store ids in before/after as well.
+            String entryField = s(entry, "fieldName");
+            if (entryField != null && Set.of("assigneeIds", "reviewerId", "parentTaskId", "deletedBy").contains(entryField)) {
+                for (String id : Objects.toString(entry.get("beforeValue"), "").split(",")) addIfPresent(people, id);
+                for (String id : Objects.toString(entry.get("afterValue"), "").split(",")) addIfPresent(people, id);
             }
             Object detail = entry.get("detail");
             if (detail instanceof Map<?, ?> map) {
-                for (String key : List.of("sourceUserId", "targetUserId", "setByUserId", "reviewerId")) {
+                for (String key : List.of("sourceUserId", "targetUserId", "setByUserId", "reviewerId",
+                        "basisAssigneeId", "refreshActorId", "departingEmployeeId", "originalApplicantId",
+                        "deletedBy")) {
                     addIfPresent(people, map.get(key) instanceof String text ? text : null);
                 }
-                for (String key : List.of("beforeOrder", "afterOrder")) {
+                for (String key : List.of("beforeOrder", "afterOrder", "replacedEmployeeIds", "addedEmployeeIds",
+                        "removedUserIds")) {
                     if (map.get(key) instanceof List<?> list) {
                         for (Object value : list) addIfPresent(people, value instanceof String text ? text : null);
                     }
                 }
             }
         }
-        Map<String, String> names = userNameMap(actor);
+        Map<String, String> names = historyNameMap(actor);
         Map<String, String> resolved = new LinkedHashMap<>();
-        for (String id : people) resolved.put(id, names.getOrDefault(id, id));
+        // Only resolved names are returned. A reference the company can no longer resolve is not echoed
+        // as an internal id; the console shows its Chinese placeholder instead.
+        for (String id : people) if (names.containsKey(id)) resolved.put(id, names.get(id));
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("taskId", taskId);
         result.put("originalCreatorId", s(task, "originalCreatorId"));
         result.put("businessOwnerId",access.businessOwner(task));
         result.put("businessTransfers",db.list("SELECT * FROM task_business_transfers WHERE organization_id=? AND task_id=? ORDER BY occurred_at,id",actor.organizationId(),taskId));
-        result.put("originalCreatorName", names.getOrDefault(s(task, "originalCreatorId"), s(task, "originalCreatorId")));
+        result.put("originalCreatorName", names.get(s(task, "originalCreatorId")));
         result.put("executionState", s(task, "executionState"));
         result.put("createdAt", task.get("createdAt"));
         result.put("deleted", task.get("deletedAt") != null);
         result.put("deletedAt", task.get("deletedAt"));
         result.put("deletedBy", task.get("deletedBy"));
-        result.put("deletedByName", task.get("deletedBy") == null ? null : names.getOrDefault(s(task, "deletedBy"), s(task, "deletedBy")));
+        result.put("deletedByName", task.get("deletedBy") == null ? null : names.get(s(task, "deletedBy")));
         result.put("deleteReason", task.get("deleteReason"));
         result.put("entries", entries);
         result.put("versions", versions);
@@ -2268,6 +2354,9 @@ public class TaskService {
         result.put("reviewerId", route == null ? null : route.reviewerId());
         Set<String> participantIds = new LinkedHashSet<>(owners);
         participantIds.add(s(task, "originalCreatorId"));
+        // The current manager is labelled as a display-only identity in normal details even after a
+        // takeover, so the App never has to fall back to an id or infer a name from the creator.
+        participantIds.add(s(result, "businessOwnerId"));
         participantIds.add(s(version, "createdBy"));
         participantIds.add(s(result, "reviewerId"));
         result.put("participants", participantSummaries(actor, participantIds));
@@ -2500,9 +2589,49 @@ public class TaskService {
 
     private void validateActiveOwners(Actor actor, List<String> owners) {
         for (String id : owners) {
-            Map<String, Object> user = routePerson(actor, id);
-            if (user == null || "admin".equals(s(user, "role"))) throw bad("管理员账号不能担任业务负责人");
+            String reason = ownerUnavailableReason(actor, id);
+            if (reason == null) continue;
+            switch (reason) {
+                case "admin" -> throw conflict("ASSIGNEE_ADMIN", "管理员账号不能担任业务负责人，请移除或更换负责人");
+                case "departed" -> throw conflict("ASSIGNEE_DEPARTED", "负责人已离职，请移除或更换负责人后再提交");
+                case "unavailable" -> throw conflict("ASSIGNEE_UNAVAILABLE", "负责人当前不可用，请移除或更换负责人后再提交");
+                default -> throw conflict("ASSIGNEE_NOT_FOUND", "负责人不存在或不属于本公司，请移除或更换负责人");
+            }
         }
+    }
+
+    /**
+     * Re-checks one business assignee against the live organization. Reopening an old completion must
+     * tell the operator whether the historical owner departed, cannot currently be dispatched, or is an
+     * independent administrator account, instead of reporting every unusable id as an administrator.
+     */
+    private String ownerUnavailableReason(Actor actor, String id) {
+        if (id == null || id.isBlank()) return "missing";
+        // Fast path: an active person already resolved by the read batch or the live tree needs no
+        // extra query. Only an unusable reference is disambiguated against the live row.
+        Map<String, Object> person = routePerson(actor, id);
+        if (person != null) {
+            if ("admin".equals(s(person, "role"))) return "admin";
+            if (activeFlag(person.get("active"))) return null;
+        }
+        // Large read projections must stay bounded: never issue per-person queries inside a batch.
+        // The actionable distinction is produced by the reopen write path, which has no batch.
+        if (currentBatch(actor) != null) return "unavailable";
+        Map<String, Object> principal = db.find("SELECT account_type FROM principals WHERE organization_id=? AND id=?",
+                actor.organizationId(), id);
+        if (principal == null) return "missing";
+        if ("admin".equals(s(principal, "accountType"))) return "admin";
+        Map<String, Object> user = db.find("SELECT active FROM users WHERE organization_id=? AND id=?",
+                actor.organizationId(), id);
+        if (user == null) return "missing";
+        if (!activeFlag(user.get("active"))) return "departed";
+        Map<String, Object> active = access.activeUser(actor, id);
+        if (active == null || s(active, "placementType") == null) return "unavailable";
+        return null;
+    }
+
+    private static boolean activeFlag(Object value) {
+        return Boolean.TRUE.equals(value) || value instanceof Number number && number.intValue() == 1;
     }
 
     private Actor activeActor(Actor context, String id) {

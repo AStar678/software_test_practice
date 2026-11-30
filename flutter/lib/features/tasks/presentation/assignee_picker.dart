@@ -13,6 +13,7 @@ class AssigneePicker extends StatefulWidget {
     this.allowReorder = true,
     this.search,
     this.tree = true,
+    this.invalidReasons = const {},
   });
 
   final List<PersonSummary> selected;
@@ -21,6 +22,10 @@ class AssigneePicker extends StatefulWidget {
   final bool allowReorder;
   final ValueChanged<String>? search;
   final bool tree;
+
+  /// Selected people that the server marked as unusable for this operation. They stay visible so the
+  /// operator can recognise and remove them, but the caller must block submission while any remain.
+  final Map<String, String> invalidReasons;
 
   @override
   State<AssigneePicker> createState() => _AssigneePickerState();
@@ -82,6 +87,7 @@ class _AssigneePickerState extends State<AssigneePicker> {
               index: index,
               total: widget.selected.length,
               allowReorder: widget.allowReorder,
+              invalidReason: widget.invalidReasons[widget.selected[index].id],
               onRemove: () => _toggle(widget.selected[index]),
               onMove: (delta) => _move(index, delta),
             ),
@@ -238,47 +244,66 @@ class _SelectedRow extends StatelessWidget {
     required this.allowReorder,
     required this.onRemove,
     required this.onMove,
+    this.invalidReason,
   });
 
   final PersonSummary person;
   final int index;
   final int total;
   final bool allowReorder;
+  final String? invalidReason;
   final VoidCallback onRemove;
   final ValueChanged<int> onMove;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final invalid = invalidReason != null && invalidReason!.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CircleAvatar(
-          radius: 12,
-          backgroundColor: PandoraColors.petal,
-          child: Text('${index + 1}', style: const TextStyle(fontSize: 11, color: PandoraColors.brand)),
+        Row(
+          children: [
+            CircleAvatar(
+              radius: 12,
+              backgroundColor: invalid ? PandoraColors.overdue.withValues(alpha: .12) : PandoraColors.petal,
+              child: invalid
+                  ? const Icon(Icons.warning_amber_rounded, size: 14, color: PandoraColors.overdue)
+                  : Text('${index + 1}', style: const TextStyle(fontSize: 11, color: PandoraColors.brand)),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                person.positionPath.isEmpty ? person.displayName : '${person.displayName} · ${person.positionPath}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: invalid ? const TextStyle(color: PandoraColors.overdue) : null,
+              ),
+            ),
+            if (allowReorder) ...[
+              IconButton(
+                tooltip: '上移',
+                visualDensity: VisualDensity.compact,
+                onPressed: index == 0 ? null : () => onMove(-1),
+                icon: const Icon(Icons.arrow_upward, size: 16),
+              ),
+              IconButton(
+                tooltip: '下移',
+                visualDensity: VisualDensity.compact,
+                onPressed: index == total - 1 ? null : () => onMove(1),
+                icon: const Icon(Icons.arrow_downward, size: 16),
+              ),
+            ],
+            TextButton(onPressed: onRemove, child: const Text('移除')),
+          ],
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            person.positionPath.isEmpty ? person.displayName : '${person.displayName} · ${person.positionPath}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        if (invalid)
+          Padding(
+            padding: const EdgeInsets.only(left: 32, right: 12, bottom: 6),
+            child: Text(
+              invalidReason!,
+              style: const TextStyle(fontSize: 11, color: PandoraColors.overdue),
+            ),
           ),
-        ),
-        if (allowReorder) ...[
-          IconButton(
-            tooltip: '上移',
-            visualDensity: VisualDensity.compact,
-            onPressed: index == 0 ? null : () => onMove(-1),
-            icon: const Icon(Icons.arrow_upward, size: 16),
-          ),
-          IconButton(
-            tooltip: '下移',
-            visualDensity: VisualDensity.compact,
-            onPressed: index == total - 1 ? null : () => onMove(1),
-            icon: const Icon(Icons.arrow_downward, size: 16),
-          ),
-        ],
-        TextButton(onPressed: onRemove, child: const Text('移除')),
       ],
     );
   }

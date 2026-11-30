@@ -7,7 +7,7 @@
   const PAGE_SIZE = 50;
   const QUERY_MAX = 200;
   const QUERY_DELAY = 220;
-  const RELATION_LABEL = { all: "全部", own: "我负责", created: "我创建" };
+  const RELATION_LABEL = { all: "全部", own: "我负责", created: "我创建", managed: "我管理" };
   const COMPLETION_LABEL = { all: "全部", open: "未完成", done: "已完成" };
   const SORT_LABEL = { title: "任务名称", createdAt: "创建时间", start: "开始时间", due: "截止时间", urgency: "紧急程度", status: "执行状态" };
   const URGENCY_RANK = { "紧急": 0, "高": 1, "中": 2, "低": 3 };
@@ -81,13 +81,17 @@
   function relationOf(task, accountId) {
     const assigned = ((task && task.assigneeIds) || []).indexOf(accountId) !== -1;
     const created = !!task && task.creatorId === accountId;
-    return { assigned: assigned, created: created, visibleOnly: !assigned && !created };
+    /* Current management is independent of creation and execution assignment. */
+    const managed = !!task && !!task.businessOwnerId && task.businessOwnerId === accountId;
+    return { assigned: assigned, created: created, managed: managed,
+      visibleOnly: !assigned && !created && !managed };
   }
   function matchesTaskFilters(task, filters, accountId, timeZone) {
     const relation = relationOf(task, accountId);
-    if (!relation.assigned && !relation.created) return false;
+    if (!relation.assigned && !relation.created && !relation.managed) return false;
     if (filters.relation === "own" && !relation.assigned) return false;
     if (filters.relation === "created" && !relation.created) return false;
+    if (filters.relation === "managed" && !relation.managed) return false;
     if (filters.relation === "visible" && !relation.visibleOnly) return false;
     const done = taskIsDone(task);
     if (filters.completion === "open" && done) return false;
@@ -163,7 +167,7 @@
   function rawRows() { return Array.isArray(T.rows) ? T.rows : []; }
   /* The form uses the server pipeline for the complete filtered/ordered result. The pure functions
      above remain the shared contract checks, but the page never filters or re-sorts the current page. */
-  function apiRelation(value) { return value === "own" ? "assigned" : value === "created" ? "created" : "all"; }
+  function apiRelation(value) { return value === "own" ? "assigned" : value === "created" ? "created" : value === "managed" ? "managed" : "all"; }
   function apiCompletion(value) { return value === "open" ? "unfinished" : value === "done" ? "completed" : "all"; }
   function apiSortKey(value) {
     return ({ start: "startAt", due: "dueAt", urgency: "priority", status: "state" })[value] || value;
@@ -226,7 +230,8 @@
     const relation = relationOf(task, accountId());
     if (relation.visibleOnly) return '<span class="p-table-tag">仅可见</span>';
     return (relation.assigned ? '<span class="p-table-tag is-own">负责</span>' : '') +
-      (relation.created ? '<span class="p-table-tag is-created">创建</span>' : '');
+      (relation.created ? '<span class="p-table-tag is-created">创建</span>' : '') +
+      (relation.managed ? '<span class="p-table-tag is-managed">管理</span>' : '');
   }
   function personLabel(id, raw) {
     if (!id) return "—";

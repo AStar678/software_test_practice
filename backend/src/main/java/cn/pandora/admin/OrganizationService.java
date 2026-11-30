@@ -315,12 +315,27 @@ public class OrganizationService {
         var row=db.one("SELECT u.* FROM users u JOIN principals p ON p.organization_id=u.organization_id AND p.id=u.id "
                 + "WHERE u.organization_id=? AND u.id=? AND p.account_type='employee' FOR UPDATE",actor.organizationId(),id);
         Writes.checkVersion(ifMatch,n(row,"orgVersion"));
-        String name=input.containsKey("displayName")?text(input.get("displayName"),"姓名",100):s(row,"displayName");
+        String storedName=s(row,"displayName");
+        String name;
+        if(input.containsKey("displayName")) {
+            String submitted=text(input.get("displayName"),"姓名",100);
+            // Only an actually changed value must satisfy the new business format. An older client
+            // that re-sends an unchanged legacy name is not blocked by it.
+            name=EmployeeProfileFields.unchanged(submitted,storedName)?storedName:EmployeeProfileFields.name(submitted);
+        } else {
+            name=storedName;
+        }
         String phone=s(row,"phone"),login=s(row,"loginPhone");
         if(input.containsKey("phone")) {
-            phone=PhoneNumbers.normalize(optionalPhone(input.get("phone")));
-            if(phone==null) throw bad("员工登录手机号不能为空");
-            requireUniqueExceptLoginKey(actor,id,phone);login=phone;
+            String submitted=optionalPhone(input.get("phone"));
+            if(submitted==null || submitted.isBlank()) throw bad("员工登录手机号不能为空");
+            if(EmployeeProfileFields.unchanged(submitted,s(row,"phone"))) {
+                // Unchanged legacy contact: keep both the stored contact and login key untouched.
+                phone=s(row,"phone");
+            } else {
+                phone=EmployeeProfileFields.loginPhone(submitted);
+                requireUniqueExceptLoginKey(actor,id,phone);login=phone;
+            }
         }
         // Omitted keeps the stored date; an explicit null clears it; a future or malformed date is
         // rejected before any other field is written.

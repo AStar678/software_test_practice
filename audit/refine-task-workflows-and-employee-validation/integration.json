@@ -1,0 +1,1692 @@
+{
+  "updated": "2026-11-30T10:34:48.823876+00:00",
+  "checks": [
+    {
+      "check": "a managed-only task opens for its current manager",
+      "pass": true,
+      "evidence": 200
+    },
+    {
+      "check": "normal detail exposes the current manager as a name summary",
+      "pass": true,
+      "evidence": {
+        "41e37310-9a49-5e6e-a05c-27e11029c2fc": "alpha-one-head",
+        "4ce9a359-10d8-524d-8232-c73416f398d0": "alpha-one-employee",
+        "e1125eb3-0d06-54d5-bf4a-4e3d03fc8b2a": "alpha-two-employee",
+        "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a": "founder"
+      }
+    },
+    {
+      "check": "detail keeps original creator and ordered assignees separate",
+      "pass": true,
+      "evidence": {
+        "id": "3404a989-1883-4ff3-98a7-469b943334cc",
+        "taskId": "3404a989-1883-4ff3-98a7-469b943334cc",
+        "versionNo": 1,
+        "title": "管理任务0",
+        "description": "管理任务0 说明",
+        "acceptanceCriteria": "",
+        "priority": "high",
+        "allDay": false,
+        "startAt": "2026-12-01T01:00:00Z",
+        "dueAt": "2026-12-01T10:00:00Z",
+        "startDate": null,
+        "dueDate": null,
+        "executionState": "todo",
+        "progressNote": "",
+        "status": "applied",
+        "createdBy": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+        "createdAt": "2026-11-30T10:34:21.073740Z",
+        "allDayCutoffTime": null,
+        "assigneeIds": [
+          "e1125eb3-0d06-54d5-bf4a-4e3d03fc8b2a"
+        ],
+        "tags": [],
+        "tagIds": [],
+        "tagId": null,
+        "tag": null,
+        "parentTaskId": null,
+        "parentUnavailable": false,
+        "versionId": "d7ea9d0d-8fd0-4bf1-9a5a-fd9d726c88bd",
+        "currentVersionId": "d7ea9d0d-8fd0-4bf1-9a5a-fd9d726c88bd",
+        "originalCreatorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+        "businessOwnerId": "4ce9a359-10d8-524d-8232-c73416f398d0",
+        "rowVersion": 2,
+        "executionRound": 1,
+        "scheduleVersion": 1,
+        "dueVersion": 1,
+        "published": true,
+        "updatedAt": "2026-11-30T10:34:21.080564Z",
+        "pending": false,
+        "frozen": false,
+        "pendingKind": null,
+        "canReschedule": true,
+        "canPin": false,
+        "canTablePin": false,
+        "tablePinned": false,
+        "editableFields": [
+          "allDay",
+          "startAt",
+          "dueAt",
+          "startDate",
+          "dueDate",
+          "title",
+          "description",
+          "acceptanceCriteria",
+          "priority",
+          "tagIds",
+          "parentTaskId",
+          "assigneeIds"
+        ],
+        "route": {
+          "reviewerId": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+          "basisAssigneeId": "4ce9a359-10d8-524d-8232-c73416f398d0",
+          "path": [
+            "41e37310-9a49-5e6e-a05c-27e11029c2fc"
+          ],
+          "reason": "direct-manager",
+          "reasonText": "按本次操作者的直属上级审核",
+          "authzVersion": 1,
+          "reviewerAvailable": true,
+          "blocked": false,
+          "creation": false,
+          "participants": [
+            {
+              "id": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+              "displayName": "alpha-one-head"
+            },
+            {
+              "id": "4ce9a359-10d8-524d-8232-c73416f398d0",
+              "displayName": "alpha-one-employee"
+            }
+          ]
+        },
+        "reviewerId": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+        "participants": [
+          {
+            "id": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+            "displayName": "alpha-one-head"
+          },
+          {
+            "id": "4ce9a359-10d8-524d-8232-c73416f398d0",
+            "displayName": "alpha-one-employee"
+          },
+          {
+            "id": "e1125eb3-0d06-54d5-bf4a-4e3d03fc8b2a",
+            "displayName": "alpha-two-employee"
+          },
+          {
+            "id": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+            "displayName": "founder"
+          }
+        ],
+        "pinned": false,
+        "pendingRoute": {},
+        "canHandover": false,
+        "handoverSources": [],
+        "handoverPresets": {},
+        "children": []
+      }
+    },
+    {
+      "check": "managed relation returns only currently managed tasks including completed ones",
+      "pass": true,
+      "evidence": {
+        "ids": [
+          "33304a41-7428-41be-93c2-bb78279ae6b9",
+          "3404a989-1883-4ff3-98a7-469b943334cc",
+          "6bfe74ef-0954-4241-9c09-8ad5eb5cbdbf",
+          "78ff59e1-1dc2-4020-bb66-4d47710e1791",
+          "a513632d-c81b-4130-9d5a-f637d49d5d46",
+          "c6867eb2-247c-4427-8a53-10b35bbf96db",
+          "cca8a203-6c84-4ce5-b915-374b05a31073",
+          "f8d3bcf4-e1e7-46fa-a6b9-50c504cebf32",
+          "f9da6705-ce22-432f-8445-89e70fc94ccf"
+        ],
+        "total": 9
+      }
+    },
+    {
+      "check": "overlapping management/assignment appears once",
+      "pass": true,
+      "evidence": [
+        "33304a41-7428-41be-93c2-bb78279ae6b9",
+        "3404a989-1883-4ff3-98a7-469b943334cc",
+        "6bfe74ef-0954-4241-9c09-8ad5eb5cbdbf",
+        "78ff59e1-1dc2-4020-bb66-4d47710e1791",
+        "a513632d-c81b-4130-9d5a-f637d49d5d46",
+        "c6867eb2-247c-4427-8a53-10b35bbf96db",
+        "cca8a203-6c84-4ce5-b915-374b05a31073",
+        "f8d3bcf4-e1e7-46fa-a6b9-50c504cebf32",
+        "f9da6705-ce22-432f-8445-89e70fc94ccf"
+      ]
+    },
+    {
+      "check": "all includes the managed-only tasks exactly once",
+      "pass": true,
+      "evidence": [
+        "33304a41-7428-41be-93c2-bb78279ae6b9",
+        "3404a989-1883-4ff3-98a7-469b943334cc",
+        "6bfe74ef-0954-4241-9c09-8ad5eb5cbdbf",
+        "78ff59e1-1dc2-4020-bb66-4d47710e1791",
+        "a513632d-c81b-4130-9d5a-f637d49d5d46",
+        "c6867eb2-247c-4427-8a53-10b35bbf96db",
+        "cca8a203-6c84-4ce5-b915-374b05a31073",
+        "f8d3bcf4-e1e7-46fa-a6b9-50c504cebf32",
+        "f9da6705-ce22-432f-8445-89e70fc94ccf"
+      ]
+    },
+    {
+      "check": "assigned excludes managed-only tasks but keeps the overlapping task",
+      "pass": true,
+      "evidence": [
+        "cca8a203-6c84-4ce5-b915-374b05a31073"
+      ]
+    },
+    {
+      "check": "created excludes every task managed but not created by the caller",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "completion combines with managed relation",
+      "pass": true,
+      "evidence": {
+        "items": [
+          {
+            "id": "f9da6705-ce22-432f-8445-89e70fc94ccf",
+            "taskId": "f9da6705-ce22-432f-8445-89e70fc94ccf",
+            "versionNo": 1,
+            "title": "管理任务2",
+            "description": "管理任务2 说明",
+            "acceptanceCriteria": "",
+            "priority": "high",
+            "allDay": false,
+            "startAt": "2026-12-01T01:00:00Z",
+            "dueAt": "2026-12-01T10:00:00Z",
+            "startDate": null,
+            "dueDate": null,
+            "executionState": "done",
+            "progressNote": "",
+            "status": "applied",
+            "createdBy": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+            "createdAt": "2026-11-30T10:34:21.145201Z",
+            "allDayCutoffTime": null,
+            "assigneeIds": [
+              "e1125eb3-0d06-54d5-bf4a-4e3d03fc8b2a"
+            ],
+            "tags": [],
+            "tagIds": [],
+            "tagId": null,
+            "tag": null,
+            "parentTaskId": null,
+            "parentUnavailable": false,
+            "versionId": "0e22ae96-8433-411c-b8f3-96355beca7f0",
+            "currentVersionId": "0e22ae96-8433-411c-b8f3-96355beca7f0",
+            "originalCreatorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+            "businessOwnerId": "4ce9a359-10d8-524d-8232-c73416f398d0",
+            "rowVersion": 2,
+            "executionRound": 1,
+            "scheduleVersion": 1,
+            "dueVersion": 1,
+            "published": true,
+            "updatedAt": "2026-11-30T10:34:21.148857Z",
+            "pending": false,
+            "frozen": false,
+            "pendingKind": null,
+            "canReschedule": false,
+            "canPin": false,
+            "canTablePin": false,
+            "tablePinned": false,
+            "editableFields": [],
+            "route": {
+              "reviewerId": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+              "basisAssigneeId": "4ce9a359-10d8-524d-8232-c73416f398d0",
+              "path": [
+                "41e37310-9a49-5e6e-a05c-27e11029c2fc"
+              ],
+              "reason": "direct-manager",
+              "reasonText": "按本次操作者的直属上级审核",
+              "authzVersion": 1,
+              "reviewerAvailable": true,
+              "blocked": false,
+              "creation": false,
+              "participants": [
+                {
+                  "id": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+                  "displayName": "alpha-one-head"
+                },
+                {
+                  "id": "4ce9a359-10d8-524d-8232-c73416f398d0",
+                  "displayName": "alpha-one-employee"
+                }
+              ]
+            },
+            "reviewerId": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+            "participants": [
+              {
+                "id": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+                "displayName": "alpha-one-head"
+              },
+              {
+                "id": "4ce9a359-10d8-524d-8232-c73416f398d0",
+                "displayName": "alpha-one-employee"
+              },
+              {
+                "id": "e1125eb3-0d06-54d5-bf4a-4e3d03fc8b2a",
+                "displayName": "alpha-two-employee"
+              },
+              {
+                "id": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+                "displayName": "founder"
+              }
+            ]
+          }
+        ],
+        "total": 1,
+        "limit": 100,
+        "offset": 0,
+        "nextOffset": null
+      }
+    },
+    {
+      "check": "name search combines with managed relation",
+      "pass": true,
+      "evidence": {
+        "items": [
+          {
+            "id": "33304a41-7428-41be-93c2-bb78279ae6b9",
+            "taskId": "33304a41-7428-41be-93c2-bb78279ae6b9",
+            "versionNo": 1,
+            "title": "管理任务3",
+            "description": "管理任务3 说明",
+            "acceptanceCriteria": "",
+            "priority": "high",
+            "allDay": false,
+            "startAt": "2026-12-01T01:00:00Z",
+            "dueAt": "2026-12-01T10:00:00Z",
+            "startDate": null,
+            "dueDate": null,
+            "executionState": "todo",
+            "progressNote": "",
+            "status": "applied",
+            "createdBy": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+            "createdAt": "2026-11-30T10:34:21.204267Z",
+            "allDayCutoffTime": null,
+            "assigneeIds": [
+              "e1125eb3-0d06-54d5-bf4a-4e3d03fc8b2a"
+            ],
+            "tags": [],
+            "tagIds": [],
+            "tagId": null,
+            "tag": null,
+            "parentTaskId": null,
+            "parentUnavailable": false,
+            "versionId": "3ead6e44-a740-4713-ae70-5136b5d313a1",
+            "currentVersionId": "3ead6e44-a740-4713-ae70-5136b5d313a1",
+            "originalCreatorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+            "businessOwnerId": "4ce9a359-10d8-524d-8232-c73416f398d0",
+            "rowVersion": 2,
+            "executionRound": 1,
+            "scheduleVersion": 1,
+            "dueVersion": 1,
+            "published": true,
+            "updatedAt": "2026-11-30T10:34:21.207096Z",
+            "pending": false,
+            "frozen": false,
+            "pendingKind": null,
+            "canReschedule": true,
+            "canPin": false,
+            "canTablePin": false,
+            "tablePinned": false,
+            "editableFields": [
+              "allDay",
+              "startAt",
+              "dueAt",
+              "startDate",
+              "dueDate",
+              "title",
+              "description",
+              "acceptanceCriteria",
+              "priority",
+              "tagIds",
+              "parentTaskId",
+              "assigneeIds"
+            ],
+            "route": {
+              "reviewerId": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+              "basisAssigneeId": "4ce9a359-10d8-524d-8232-c73416f398d0",
+              "path": [
+                "41e37310-9a49-5e6e-a05c-27e11029c2fc"
+              ],
+              "reason": "direct-manager",
+              "reasonText": "按本次操作者的直属上级审核",
+              "authzVersion": 1,
+              "reviewerAvailable": true,
+              "blocked": false,
+              "creation": false,
+              "participants": [
+                {
+                  "id": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+                  "displayName": "alpha-one-head"
+                },
+                {
+                  "id": "4ce9a359-10d8-524d-8232-c73416f398d0",
+                  "displayName": "alpha-one-employee"
+                }
+              ]
+            },
+            "reviewerId": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+            "participants": [
+              {
+                "id": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+                "displayName": "alpha-one-head"
+              },
+              {
+                "id": "4ce9a359-10d8-524d-8232-c73416f398d0",
+                "displayName": "alpha-one-employee"
+              },
+              {
+                "id": "e1125eb3-0d06-54d5-bf4a-4e3d03fc8b2a",
+                "displayName": "alpha-two-employee"
+              },
+              {
+                "id": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+                "displayName": "founder"
+              }
+            ]
+          }
+        ],
+        "total": 1,
+        "limit": 100,
+        "offset": 0,
+        "nextOffset": null
+      }
+    },
+    {
+      "check": "managed paging concatenates to the same stable global order",
+      "pass": true,
+      "evidence": {
+        "pages": [
+          "3404a989-1883-4ff3-98a7-469b943334cc",
+          "cca8a203-6c84-4ce5-b915-374b05a31073",
+          "f9da6705-ce22-432f-8445-89e70fc94ccf",
+          "33304a41-7428-41be-93c2-bb78279ae6b9",
+          "6bfe74ef-0954-4241-9c09-8ad5eb5cbdbf",
+          "f8d3bcf4-e1e7-46fa-a6b9-50c504cebf32",
+          "c6867eb2-247c-4427-8a53-10b35bbf96db",
+          "78ff59e1-1dc2-4020-bb66-4d47710e1791",
+          "a513632d-c81b-4130-9d5a-f637d49d5d46"
+        ],
+        "all": 9
+      }
+    },
+    {
+      "check": "managed-only tasks gain no personal table-pin eligibility",
+      "pass": true,
+      "evidence": 403
+    },
+    {
+      "check": "the existing assignee table-pin eligibility is unchanged",
+      "pass": true,
+      "evidence": 200
+    },
+    {
+      "check": "managed-only tasks never enter the calendar task list",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "managed-only tasks never enter the home execution board",
+      "pass": true,
+      "evidence": "{None}"
+    },
+    {
+      "check": "losing management removes the task from the next managed query",
+      "pass": true,
+      "evidence": 8
+    },
+    {
+      "check": "the former manager can no longer open the managed-only task",
+      "pass": true,
+      "evidence": 404
+    },
+    {
+      "check": "the assignee can pin the task while the assignment still holds",
+      "pass": true,
+      "evidence": 200
+    },
+    {
+      "check": "a stale pin does not regroup a now managed-only row",
+      "pass": true,
+      "evidence": [
+        {
+          "id": "67207e8c-62f2-495b-a6af-33e038913e1b",
+          "taskId": "67207e8c-62f2-495b-a6af-33e038913e1b",
+          "versionNo": 1,
+          "title": "A normal",
+          "description": "A normal 说明",
+          "acceptanceCriteria": "",
+          "priority": "high",
+          "allDay": false,
+          "startAt": "2026-12-01T01:00:00Z",
+          "dueAt": "2026-12-01T10:00:00Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "applied",
+          "createdBy": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+          "createdAt": "2026-11-30T10:34:21.534019Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "e1125eb3-0d06-54d5-bf4a-4e3d03fc8b2a"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "versionId": "e4286968-7d64-4496-94d6-6b177218fb7c",
+          "currentVersionId": "e4286968-7d64-4496-94d6-6b177218fb7c",
+          "originalCreatorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+          "businessOwnerId": "4ce9a359-10d8-524d-8232-c73416f398d0",
+          "rowVersion": 2,
+          "executionRound": 1,
+          "scheduleVersion": 1,
+          "dueVersion": 1,
+          "published": true,
+          "updatedAt": "2026-11-30T10:34:21.536213Z",
+          "pending": false,
+          "frozen": false,
+          "pendingKind": null,
+          "canReschedule": true,
+          "canPin": false,
+          "canTablePin": false,
+          "tablePinned": false,
+          "editableFields": [
+            "allDay",
+            "startAt",
+            "dueAt",
+            "startDate",
+            "dueDate",
+            "title",
+            "description",
+            "acceptanceCriteria",
+            "priority",
+            "tagIds",
+            "parentTaskId",
+            "assigneeIds"
+          ],
+          "route": {
+            "reviewerId": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+            "basisAssigneeId": "4ce9a359-10d8-524d-8232-c73416f398d0",
+            "path": [
+              "41e37310-9a49-5e6e-a05c-27e11029c2fc"
+            ],
+            "reason": "direct-manager",
+            "reasonText": "按本次操作者的直属上级审核",
+            "authzVersion": 1,
+            "reviewerAvailable": true,
+            "blocked": false,
+            "creation": false,
+            "participants": [
+              {
+                "id": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+                "displayName": "alpha-one-head"
+              },
+              {
+                "id": "4ce9a359-10d8-524d-8232-c73416f398d0",
+                "displayName": "alpha-one-employee"
+              }
+            ]
+          },
+          "reviewerId": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+          "participants": [
+            {
+              "id": "41e37310-9a49-5e6e-a05c-27e11029c2fc",
+              "displayName": "alpha-one-head"
+            },
+            {
+              "id": "4ce9a359-10d8-524d-8232-c73416f398d0",
+              "displayName": "alpha-one-employee"
+            },
+            {
+              "id": "e1125eb3-0d06-54d5-bf4a-4e3d03fc8b2a",
+              "displayName": "alpha-two-employee"
+            },
+            {
+              "id": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "displayName": "founder"
+            }
+          ]
+        },
+        {
+          "id": "676f9ba0-6ef3-4290-916e-1240b3efac62",
+          "taskId": "676f9ba0-6ef3-4290-916e-1240b3efac62",
+          "versionNo": 1,
+          "title": "Z formerly assigned",
+          "description": "Z formerly assigned 说明",
+          "acceptanceCriteria": "",
+          "priority": "high",
+          "allDay": false,
+          "startAt": "2026-12-01T01:00:00Z",
+          "dueAt": "2026-12-01T10:00:00Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "applied",
+          "createdBy": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+          "createdAt": "2026-11-30T10:34:21.559008Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "versionId": "f716338d-525f-482a-9d02-a20ade8cc2cb",
+          "currentVersionId": "f716338d-525f-482a-9d02-a20ade8cc2cb",
+          "originalCreatorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+          "businessOwnerId": "4ce9a359-10d8-524d-8232-c73416f398d0",
+          "rowVersion": 2,
+          "executionRound": 1,
+          "scheduleVersion": 1,
+          "dueVersion": 1,
+          "published": true,
+          "updatedAt": "2026-11-30T10:34:21.561992Z",
+          "pending": false,
+          "frozen": false,
+          "pendingKind": null,
+          "canReschedule": true,
+          "canPin": false,
+          "canTablePin": false,
+          "tablePinned": false,
+          "editableFields": [
+            "allDay",
+            "startAt",
+            "dueAt",
+            "startDate",
+            "dueDate",
+            "title",
+            "description",
+            "acceptanceCriteria",
+            "priority",
+            "tagIds",
+            "parentTaskId",
+            "assigneeIds"
+          ],
+          "route": {},
+          "reviewerId": null,
+          "participants": [
+            {
+              "id": "4ce9a359-10d8-524d-8232-c73416f398d0",
+              "displayName": "alpha-one-employee"
+            },
+            {
+              "id": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "displayName": "founder"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "check": "the paged managed order and row pin flags match the single page",
+      "pass": true,
+      "evidence": [
+        "cca8a203-6c84-4ce5-b915-374b05a31073",
+        "67207e8c-62f2-495b-a6af-33e038913e1b",
+        "676f9ba0-6ef3-4290-916e-1240b3efac62",
+        "f9da6705-ce22-432f-8445-89e70fc94ccf",
+        "33304a41-7428-41be-93c2-bb78279ae6b9",
+        "6bfe74ef-0954-4241-9c09-8ad5eb5cbdbf",
+        "f8d3bcf4-e1e7-46fa-a6b9-50c504cebf32",
+        "c6867eb2-247c-4427-8a53-10b35bbf96db",
+        "78ff59e1-1dc2-4020-bb66-4d47710e1791",
+        "a513632d-c81b-4130-9d5a-f637d49d5d46"
+      ]
+    },
+    {
+      "check": "a reschedule creates a timed history version",
+      "pass": true,
+      "evidence": {
+        "taskId": "3901c240-36f8-4259-a560-575b0e72e929",
+        "requestId": "ff8e412e-c00c-48af-a43d-466cd0256fa9",
+        "outcome": "direct",
+        "rowVersion": 3
+      }
+    },
+    {
+      "check": "administrator task history opens for the seeded task",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "keys": [
+          "taskId",
+          "originalCreatorId",
+          "businessOwnerId",
+          "businessTransfers",
+          "originalCreatorName",
+          "executionState",
+          "createdAt",
+          "deleted",
+          "deletedAt",
+          "deletedBy",
+          "deletedByName",
+          "deleteReason",
+          "entries",
+          "versions",
+          "reassignments",
+          "handovers",
+          "comments",
+          "people"
+        ],
+        "body": {
+          "taskId": "3901c240-36f8-4259-a560-575b0e72e929",
+          "originalCreatorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+          "businessOwnerId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+          "businessTransfers": [],
+          "originalCreatorName": "founder",
+          "executionState": "todo",
+          "createdAt": "2026-11-30T10:34:21.652910Z",
+          "deleted": false,
+          "deletedAt": null,
+          "deletedBy": null,
+          "deletedByName": null,
+          "deleteReason": null,
+          "entries": [
+            {
+              "id": "604552e1-d4c8-4764-bab2-21e934f388c9",
+              "entryType": "request_submitted",
+              "fieldName": null,
+              "beforeValue": null,
+              "afterValue": null,
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": "ccb873a9-74f5-4dcf-964a-83e2e4a773e5",
+              "occurredAt": "2026-11-30T10:34:21.655346Z",
+              "detail": {
+                "kind": "create",
+                "status": "direct",
+                "reviewerId": "",
+                "routeReason": "founder-exempt",
+                "basisAssigneeId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a"
+              }
+            },
+            {
+              "id": "eac62dca-17ed-4ed2-91b7-065cf9afec29",
+              "entryType": "version_created",
+              "fieldName": null,
+              "beforeValue": null,
+              "afterValue": null,
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": "ccb873a9-74f5-4dcf-964a-83e2e4a773e5",
+              "occurredAt": "2026-11-30T10:34:21.655514Z",
+              "detail": {
+                "versionId": "04b8f7b1-6cae-4c71-b42c-8b09abed8d25"
+              }
+            },
+            {
+              "id": "5aa6e851-20c3-4946-a071-36e06a358339",
+              "entryType": "no_reviewer",
+              "fieldName": "exemptionReason",
+              "beforeValue": null,
+              "afterValue": "固定创始人操作，记录原因后直接生效",
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": "ccb873a9-74f5-4dcf-964a-83e2e4a773e5",
+              "occurredAt": "2026-11-30T10:34:21.655667Z",
+              "detail": {
+                "basisAssigneeId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a"
+              }
+            },
+            {
+              "id": "f26cbbe2-d58b-4824-a4d6-cbe60b03c89e",
+              "entryType": "request_submitted",
+              "fieldName": null,
+              "beforeValue": null,
+              "afterValue": null,
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": "ff8e412e-c00c-48af-a43d-466cd0256fa9",
+              "occurredAt": "2026-11-30T10:34:21.691668Z",
+              "detail": {
+                "kind": "change",
+                "status": "direct",
+                "reviewerId": "",
+                "routeReason": "founder-exempt",
+                "basisAssigneeId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a"
+              }
+            },
+            {
+              "id": "f7a00735-84ad-4d48-9557-2cf352923bf7",
+              "entryType": "field_change",
+              "fieldName": "allDay",
+              "beforeValue": "true",
+              "afterValue": "false",
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": "ff8e412e-c00c-48af-a43d-466cd0256fa9",
+              "occurredAt": "2026-11-30T10:34:21.691824Z",
+              "detail": {}
+            },
+            {
+              "id": "ce388415-599b-47d9-b869-1fe94971c6f1",
+              "entryType": "field_change",
+              "fieldName": "startAt",
+              "beforeValue": "2026-11-29T16:00:00Z",
+              "afterValue": "2026-12-02T10:34:21.680744Z",
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": "ff8e412e-c00c-48af-a43d-466cd0256fa9",
+              "occurredAt": "2026-11-30T10:34:21.691942Z",
+              "detail": {}
+            },
+            {
+              "id": "994fd4e6-9205-460f-8ce7-76562c0d32e1",
+              "entryType": "field_change",
+              "fieldName": "dueAt",
+              "beforeValue": "2026-12-01T10:00:00Z",
+              "afterValue": "2026-12-03T10:34:21.680754Z",
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": "ff8e412e-c00c-48af-a43d-466cd0256fa9",
+              "occurredAt": "2026-11-30T10:34:21.692087Z",
+              "detail": {}
+            },
+            {
+              "id": "8a246bb7-46ae-43ad-b77c-d5fd64fad703",
+              "entryType": "field_change",
+              "fieldName": "startDate",
+              "beforeValue": "2026-11-30",
+              "afterValue": null,
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": "ff8e412e-c00c-48af-a43d-466cd0256fa9",
+              "occurredAt": "2026-11-30T10:34:21.692211Z",
+              "detail": {}
+            },
+            {
+              "id": "afcee184-25da-45dc-95c7-53ac276905b5",
+              "entryType": "field_change",
+              "fieldName": "dueDate",
+              "beforeValue": "2026-12-01",
+              "afterValue": null,
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": "ff8e412e-c00c-48af-a43d-466cd0256fa9",
+              "occurredAt": "2026-11-30T10:34:21.692319Z",
+              "detail": {}
+            },
+            {
+              "id": "4bf133a4-54a2-40ad-bc30-5b2a589c0304",
+              "entryType": "no_reviewer",
+              "fieldName": "exemptionReason",
+              "beforeValue": null,
+              "afterValue": "固定创始人操作，记录原因后直接生效",
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": "ff8e412e-c00c-48af-a43d-466cd0256fa9",
+              "occurredAt": "2026-11-30T10:34:21.692615Z",
+              "detail": {
+                "basisAssigneeId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a"
+              }
+            },
+            {
+              "id": "history-unknown-82ab551a",
+              "entryType": "field_change",
+              "fieldName": "assigneeIds",
+              "beforeValue": "ghost-person",
+              "afterValue": "4ce9a359-10d8-524d-8232-c73416f398d0",
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": null,
+              "occurredAt": "2026-11-30T10:34:21.710056Z",
+              "detail": {}
+            },
+            {
+              "id": "history-description-5f4d5a19",
+              "entryType": "field_change",
+              "fieldName": "description",
+              "beforeValue": "原始说明（含 <标签>）",
+              "afterValue": "新说明 & 保留",
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": null,
+              "occurredAt": "2026-11-30T10:34:21.724878Z",
+              "detail": {}
+            },
+            {
+              "id": "history-priority-025edc06",
+              "entryType": "field_change",
+              "fieldName": "priority",
+              "beforeValue": "high",
+              "afterValue": "low",
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": null,
+              "occurredAt": "2026-11-30T10:34:21.739263Z",
+              "detail": {}
+            },
+            {
+              "id": "history-legacy-da8944c9",
+              "entryType": "field_change",
+              "fieldName": "legacyField",
+              "beforeValue": "legacy_internal_enum",
+              "afterValue": "legacy_internal_enum",
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": null,
+              "occurredAt": "2026-11-30T10:34:21.753825Z",
+              "detail": {}
+            },
+            {
+              "id": "history-free-text-31e19822",
+              "entryType": "field_change",
+              "fieldName": "description",
+              "beforeValue": "legacy_internal_enum",
+              "afterValue": "新说明 & 保留",
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": null,
+              "occurredAt": "2026-11-30T10:34:21.768543Z",
+              "detail": {}
+            },
+            {
+              "id": "history-comment-180fc91d",
+              "entryType": "request_decided",
+              "fieldName": "status",
+              "beforeValue": "pending",
+              "afterValue": "rejected",
+              "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "actorName": "founder",
+              "requestId": null,
+              "occurredAt": "2026-11-30T10:34:21.783327Z",
+              "detail": {
+                "kind": "change",
+                "status": "rejected",
+                "comment": "真实审核意见<保留>"
+              }
+            }
+          ],
+          "versions": [
+            {
+              "id": "04b8f7b1-6cae-4c71-b42c-8b09abed8d25",
+              "versionNo": 1,
+              "status": "applied",
+              "title": "历史排期任务",
+              "priority": "medium",
+              "allDay": true,
+              "startAt": "2026-11-29T16:00:00Z",
+              "dueAt": "2026-12-01T10:00:00Z",
+              "startDate": "2026-11-30",
+              "dueDate": "2026-12-01",
+              "executionState": "todo",
+              "progressNote": "",
+              "createdBy": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "createdAt": "2026-11-30T10:34:21.654233Z",
+              "appliedAt": null,
+              "expiredAt": null,
+              "assigneeIds": [
+                "4ce9a359-10d8-524d-8232-c73416f398d0"
+              ]
+            },
+            {
+              "id": "c0b27633-d7df-449d-a794-b63769859340",
+              "versionNo": 2,
+              "status": "applied",
+              "title": "历史排期任务",
+              "priority": "medium",
+              "allDay": false,
+              "startAt": "2026-12-02T10:34:21.680744Z",
+              "dueAt": "2026-12-03T10:34:21.680754Z",
+              "startDate": null,
+              "dueDate": null,
+              "executionState": "todo",
+              "progressNote": "",
+              "createdBy": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+              "createdAt": "2026-11-30T10:34:21.690246Z",
+              "appliedAt": null,
+              "expiredAt": null,
+              "assigneeIds": [
+                "4ce9a359-10d8-524d-8232-c73416f398d0"
+              ]
+            }
+          ],
+          "reassignments": [],
+          "handovers": [],
+          "comments": [],
+          "people": {
+            "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a": "founder",
+            "4ce9a359-10d8-524d-8232-c73416f398d0": "alpha-one-employee"
+          }
+        }
+      }
+    },
+    {
+      "check": "an all-day history version exposes its stored start/due dates",
+      "pass": true,
+      "evidence": {
+        "version": "04b8f7b1-6cae-4c71-b42c-8b09abed8d25",
+        "row": {
+          "id": "04b8f7b1-6cae-4c71-b42c-8b09abed8d25",
+          "versionNo": 1,
+          "status": "applied",
+          "title": "历史排期任务",
+          "priority": "medium",
+          "allDay": true,
+          "startAt": "2026-11-29T16:00:00Z",
+          "dueAt": "2026-12-01T10:00:00Z",
+          "startDate": "2026-11-30",
+          "dueDate": "2026-12-01",
+          "executionState": "todo",
+          "progressNote": "",
+          "createdBy": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+          "createdAt": "2026-11-30T10:34:21.654233Z",
+          "appliedAt": null,
+          "expiredAt": null,
+          "assigneeIds": [
+            "4ce9a359-10d8-524d-8232-c73416f398d0"
+          ]
+        },
+        "ids": [
+          "04b8f7b1-6cae-4c71-b42c-8b09abed8d25",
+          "c0b27633-d7df-449d-a794-b63769859340"
+        ]
+      }
+    },
+    {
+      "check": "a timed history version exposes its stored timestamps",
+      "pass": true,
+      "evidence": [
+        {
+          "id": "c0b27633-d7df-449d-a794-b63769859340",
+          "versionNo": 2,
+          "status": "applied",
+          "title": "历史排期任务",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-02T10:34:21.680744Z",
+          "dueAt": "2026-12-03T10:34:21.680754Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "createdBy": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+          "createdAt": "2026-11-30T10:34:21.690246Z",
+          "appliedAt": null,
+          "expiredAt": null,
+          "assigneeIds": [
+            "4ce9a359-10d8-524d-8232-c73416f398d0"
+          ]
+        }
+      ]
+    },
+    {
+      "check": "history resolves authorized person references to names",
+      "pass": true,
+      "evidence": {
+        "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a": "founder",
+        "4ce9a359-10d8-524d-8232-c73416f398d0": "alpha-one-employee"
+      }
+    },
+    {
+      "check": "an unresolvable person reference is never echoed as an internal id",
+      "pass": true,
+      "evidence": {
+        "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a": "founder",
+        "4ce9a359-10d8-524d-8232-c73416f398d0": "alpha-one-employee"
+      }
+    },
+    {
+      "check": "the history response introduces no contact or identity document fields",
+      "pass": true,
+      "evidence": "projection"
+    },
+    {
+      "check": "an employee token cannot read the administrator history",
+      "pass": true,
+      "evidence": {
+        "message": "需要独立管理员身份",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "check": "a task can be soft-deleted for the history permission probe",
+      "pass": true,
+      "evidence": {
+        "taskId": "1989e4ff-ba92-4096-9dfb-677a042d2f2f",
+        "deleted": true,
+        "rowVersion": 3,
+        "deletedAt": "2026-11-30T10:34:21.811599Z",
+        "message": "任务已删除"
+      }
+    },
+    {
+      "check": "soft-deleted task history stays readable and explicitly marked",
+      "pass": true,
+      "evidence": {
+        "taskId": "1989e4ff-ba92-4096-9dfb-677a042d2f2f",
+        "originalCreatorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+        "businessOwnerId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+        "businessTransfers": [],
+        "originalCreatorName": "founder",
+        "executionState": "todo",
+        "createdAt": "2026-11-30T10:34:21.796872Z",
+        "deleted": true,
+        "deletedAt": "2026-11-30T10:34:21.811599Z",
+        "deletedBy": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+        "deletedByName": "founder",
+        "deleteReason": "重复创建",
+        "entries": [
+          {
+            "id": "2dddac56-c002-4bd9-85d3-2c4b01a89ab1",
+            "entryType": "request_submitted",
+            "fieldName": null,
+            "beforeValue": null,
+            "afterValue": null,
+            "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+            "actorName": "founder",
+            "requestId": "c557a0fa-239d-4c38-82ed-f2dcf10178c7",
+            "occurredAt": "2026-11-30T10:34:21.798836Z",
+            "detail": {
+              "kind": "create",
+              "status": "direct",
+              "reviewerId": "",
+              "routeReason": "founder-exempt",
+              "basisAssigneeId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a"
+            }
+          },
+          {
+            "id": "0a10fa41-6de2-435f-8f76-5f5765b289de",
+            "entryType": "version_created",
+            "fieldName": null,
+            "beforeValue": null,
+            "afterValue": null,
+            "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+            "actorName": "founder",
+            "requestId": "c557a0fa-239d-4c38-82ed-f2dcf10178c7",
+            "occurredAt": "2026-11-30T10:34:21.798982Z",
+            "detail": {
+              "versionId": "af8b8baf-5256-4a81-a896-e8e008807c8e"
+            }
+          },
+          {
+            "id": "6ef9f4ec-7bdf-4af8-bf92-cdf3e6d48eab",
+            "entryType": "no_reviewer",
+            "fieldName": "exemptionReason",
+            "beforeValue": null,
+            "afterValue": "固定创始人操作，记录原因后直接生效",
+            "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+            "actorName": "founder",
+            "requestId": "c557a0fa-239d-4c38-82ed-f2dcf10178c7",
+            "occurredAt": "2026-11-30T10:34:21.799092Z",
+            "detail": {
+              "basisAssigneeId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a"
+            }
+          },
+          {
+            "id": "37b743c5-0d13-4375-ac67-b2708e661630",
+            "entryType": "deleted",
+            "fieldName": null,
+            "beforeValue": null,
+            "afterValue": null,
+            "actorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+            "actorName": "founder",
+            "requestId": null,
+            "occurredAt": "2026-11-30T10:34:21.812321Z",
+            "detail": {
+              "reason": "重复创建",
+              "source": "business-owner",
+              "previousExecutionState": "todo",
+              "previousCurrentVersionId": "af8b8baf-5256-4a81-a896-e8e008807c8e"
+            }
+          }
+        ],
+        "versions": [
+          {
+            "id": "af8b8baf-5256-4a81-a896-e8e008807c8e",
+            "versionNo": 1,
+            "status": "applied",
+            "title": "软删除历史任务",
+            "priority": "high",
+            "allDay": false,
+            "startAt": "2026-12-01T01:00:00Z",
+            "dueAt": "2026-12-01T10:00:00Z",
+            "startDate": null,
+            "dueDate": null,
+            "executionState": "todo",
+            "progressNote": "",
+            "createdBy": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
+            "createdAt": "2026-11-30T10:34:21.798185Z",
+            "appliedAt": null,
+            "expiredAt": null,
+            "assigneeIds": [
+              "4ce9a359-10d8-524d-8232-c73416f398d0"
+            ]
+          }
+        ],
+        "reassignments": [],
+        "handovers": [],
+        "comments": [],
+        "people": {
+          "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a": "founder",
+          "4ce9a359-10d8-524d-8232-c73416f398d0": "alpha-one-employee"
+        }
+      }
+    },
+    {
+      "check": "onboarding rejects digits in the name atomically",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "姓名只能包含汉字和英文字母"
+      }
+    },
+    {
+      "check": "onboarding rejects a space in the name atomically",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "姓名只能包含汉字和英文字母"
+      }
+    },
+    {
+      "check": "onboarding rejects punctuation in the name atomically",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "姓名只能包含汉字和英文字母"
+      }
+    },
+    {
+      "check": "onboarding rejects a phone with ten digits",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "登录手机号须为11位数字，不能包含区号、空格、字母或分隔符"
+      }
+    },
+    {
+      "check": "onboarding rejects a phone with twelve digits",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "登录手机号须为11位数字，不能包含区号、空格、字母或分隔符"
+      }
+    },
+    {
+      "check": "onboarding rejects a phone with a country code",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "登录手机号须为11位数字，不能包含区号、空格、字母或分隔符"
+      }
+    },
+    {
+      "check": "onboarding rejects a phone with separators",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "登录手机号须为11位数字，不能包含区号、空格、字母或分隔符"
+      }
+    },
+    {
+      "check": "onboarding rejects a phone with letters",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "登录手机号须为11位数字，不能包含区号、空格、字母或分隔符"
+      }
+    },
+    {
+      "check": "rejected onboarding wrote no partial employee",
+      "pass": true,
+      "evidence": 12
+    },
+    {
+      "check": "a Chinese/English 11-digit onboarding succeeds",
+      "pass": true,
+      "evidence": {
+        "rowVersion": 2,
+        "mustChangePassword": true,
+        "userId": "3773d3c8-87e8-41fc-ac28-f8920885d8a5",
+        "initialPassword": "y$9SSAb!c8rr*8#i"
+      }
+    },
+    {
+      "check": "onboarding returns a one-time initial password",
+      "pass": true,
+      "evidence": {
+        "rowVersion": 2,
+        "mustChangePassword": true,
+        "userId": "3773d3c8-87e8-41fc-ac28-f8920885d8a5",
+        "initialPassword": "y$9SSAb!c8rr*8#i"
+      }
+    },
+    {
+      "check": "the new employee can log in with the validated login key",
+      "pass": true,
+      "evidence": 200
+    },
+    {
+      "check": "onboarding accepts 51 supplementary-plane Han characters",
+      "pass": true,
+      "evidence": {
+        "status": 201,
+        "body": {
+          "rowVersion": 2,
+          "mustChangePassword": true,
+          "userId": "c5803985-48af-4ecd-9a6f-4687fdbaed26",
+          "initialPassword": "&**=u#8y4%Kdkn?Z"
+        }
+      }
+    },
+    {
+      "check": "onboarding accepts 100 supplementary-plane Han characters",
+      "pass": true,
+      "evidence": {
+        "status": 201,
+        "body": {
+          "rowVersion": 2,
+          "mustChangePassword": true,
+          "userId": "c44afb3a-963f-4f77-a000-2d931dcaad8a",
+          "initialPassword": "$PJLH5XZvQ#6aWhm"
+        }
+      }
+    },
+    {
+      "check": "onboarding rejects 101 supplementary-plane Han characters at the shared limit",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "姓名最多100字"
+      }
+    },
+    {
+      "check": "a legacy non-conforming login key still authenticates",
+      "pass": true,
+      "evidence": 200
+    },
+    {
+      "check": "changing an unrelated field succeeds despite a legacy name and phone",
+      "pass": true,
+      "evidence": {
+        "userId": "df322039-debc-570e-a1e9-b76f2bd8d66f",
+        "rowVersion": 5,
+        "phoneUpdated": false,
+        "hireDate": "2020-01-02",
+        "idCardUpdated": false,
+        "sessionsRevoked": 0
+      }
+    },
+    {
+      "check": "the unchanged legacy name and phone are preserved",
+      "pass": true,
+      "evidence": {
+        "id": "df322039-debc-570e-a1e9-b76f2bd8d66f",
+        "organizationId": "fixture-company",
+        "displayName": "旧名2",
+        "active": 1,
+        "avatar": null,
+        "rowVersion": 5,
+        "placementType": "employee",
+        "departmentId": "fixture-company-beta",
+        "teamId": "fixture-company-beta-two",
+        "positionId": "fixture-company-title",
+        "departmentName": "beta",
+        "teamName": "beta two",
+        "positionName": "Display title",
+        "organizationName": "fixture-company",
+        "organizationTimeZone": "Asia/Shanghai",
+        "role": "employee",
+        "rankLevel": 4,
+        "managerId": "f3115ff8-c982-5464-9797-dd8ddf54f868",
+        "managerName": "beta-two-head",
+        "accountType": "employee",
+        "loginPhone": "123",
+        "hireDate": "2020-01-02",
+        "idCardNo": null,
+        "idCardNoMasked": null
+      }
+    },
+    {
+      "check": "an older client re-sending the unchanged legacy name is accepted",
+      "pass": true,
+      "evidence": {
+        "userId": "df322039-debc-570e-a1e9-b76f2bd8d66f",
+        "rowVersion": 6,
+        "phoneUpdated": false,
+        "hireDate": "2020-01-03",
+        "idCardUpdated": false,
+        "sessionsRevoked": 0
+      }
+    },
+    {
+      "check": "a changed valid name updates while the old login key stays until changed",
+      "pass": true,
+      "evidence": {
+        "userId": "df322039-debc-570e-a1e9-b76f2bd8d66f",
+        "rowVersion": 7,
+        "phoneUpdated": false,
+        "hireDate": "2020-01-03",
+        "idCardUpdated": false,
+        "sessionsRevoked": 0
+      }
+    },
+    {
+      "check": "profile edit rejects an invalid changed name without a partial write",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "姓名只能包含汉字和英文字母"
+      }
+    },
+    {
+      "check": "profile edit rejects a ten-digit changed phone without a partial write",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "登录手机号须为11位数字，不能包含区号、空格、字母或分隔符"
+      }
+    },
+    {
+      "check": "profile edit rejects a phone with separators without a partial write",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "登录手机号须为11位数字，不能包含区号、空格、字母或分隔符"
+      }
+    },
+    {
+      "check": "a changed login phone keeps the existing uniqueness check",
+      "pass": true,
+      "evidence": {
+        "code": "PHONE_TAKEN",
+        "message": "该手机号已被其他员工账号使用"
+      }
+    },
+    {
+      "check": "a changed 11-digit phone updates the synchronized login key",
+      "pass": true,
+      "evidence": {
+        "userId": "df322039-debc-570e-a1e9-b76f2bd8d66f",
+        "rowVersion": 8,
+        "phoneUpdated": true,
+        "hireDate": "2020-01-03",
+        "idCardUpdated": false,
+        "sessionsRevoked": 2
+      }
+    },
+    {
+      "check": "the employee authenticates with the changed login key",
+      "pass": true,
+      "evidence": 200
+    },
+    {
+      "check": "the replaced legacy login key stops authenticating",
+      "pass": true,
+      "evidence": 401
+    },
+    {
+      "check": "a departed historical owner is rejected with a distinct Chinese message",
+      "pass": true,
+      "evidence": {
+        "code": "ASSIGNEE_DEPARTED",
+        "message": "负责人已离职，请移除或更换负责人后再提交"
+      }
+    },
+    {
+      "check": "the failed reopen changed no task row",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "an administrator account is distinguished from a departed employee",
+      "pass": true,
+      "evidence": {
+        "code": "ASSIGNEE_ADMIN",
+        "message": "管理员账号不能担任业务负责人，请移除或更换负责人"
+      }
+    },
+    {
+      "check": "an incomplete organization blocks the reopen before any partial owner change",
+      "pass": true,
+      "evidence": {
+        "message": "固定组织位置尚未就绪，请管理员修复",
+        "code": "ORGANIZATION_MAPPING_INCOMPLETE"
+      }
+    },
+    {
+      "check": "a legal replacement submits through the existing reopen flow",
+      "pass": true,
+      "evidence": {
+        "taskId": "843aef1f-7577-49dd-a83c-9206effd34f8",
+        "requestId": "902b6f0c-7977-47be-b7bd-2a6825d6b206",
+        "outcome": "direct",
+        "rowVersion": 3
+      }
+    },
+    {
+      "check": "the successful reopen advances the execution round and keeps old versions",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "administrator console opens",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "history search finds the seeded task",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "history detail opens",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "history renders no internal status, action, field or value codes",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "history shows readable version status and execution state",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "all-day history keeps both stored dates",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "timed history keeps both stored timestamps",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "missing or empty schedule separators are not rendered",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "an unresolved person reference shows a Chinese placeholder",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "real description, review comment and reason text are preserved verbatim",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "history exposes names, not internal person ids",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "an unknown structured history value uses a Chinese placeholder",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "a free-text description keeps the same literal verbatim",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "timed history uses the company timezone in the default browser zone",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "timed history keeps the company dates in another browser timezone",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "all-day history keeps its stored dates in another browser timezone",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "legacy employee edit dialog opens",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "editing another field ignores the unchanged legacy name and phone",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the legacy name and login key are not rewritten",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "an invalid changed name is reported at the field",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "an invalid field keeps the dialog open without a write",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "an invalid changed phone is reported at its own field",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "onboarding dialog opens",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "onboarding reports an invalid name at the field",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "onboarding reports an invalid phone at the field",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the admin name rule counts supplementary-plane Han characters as one 字",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "no uncaught admin browser exception occurred",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "employee login form ready",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "employee session opens",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "task form entry is available",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "task form loads",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the relation filter offers 我管理",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "managed filter loads the managed-only task",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the managed-only task appears with a readable management tag",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the managed-only task is absent from 我负责",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "我负责 does not show the managed-only task",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "全部 shows the managed-only task",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "全部 keeps the managed task",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "name search composes with the managed filter",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "return from the form is available",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "return restores the calendar page",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "no uncaught browser exception occurred",
+      "pass": true,
+      "evidence": "real Chrome"
+    }
+  ],
+  "database": "pandora_precheck_model_b73a8382b09c4d6e"
+}

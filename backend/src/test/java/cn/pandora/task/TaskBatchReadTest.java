@@ -106,9 +106,18 @@ class TaskBatchReadTest {
         f.db.versions.get(id(20001)).put("parentTaskId",id(10003));
         for(int person:List.of(1,10,11,12,20,21,100,101,103,105)) {
             Actor actor=f.actor(person);var expected=new ArrayList<Map<String,Object>>();
+            var visibleIds=new LinkedHashSet<String>();
             for(var task:f.db.tasks.values()) {
                 var version=f.db.versions.get(s(task,"currentVersionId"));var owners=f.db.owners.get(s(version,"id"));
                 if(!f.access.canSeeTask(actor,task,version,owners)) continue;
+                visibleIds.add(s(task,"id"));
+                // The calendar list keeps creation/assignment/role visibility, not the separate
+                // current-management relation used by the task table.
+                boolean created=actor.id().equals(s(task,"originalCreatorId"));
+                boolean assigned=owners.contains(actor.id());
+                boolean managedOnly=!created && !assigned && actor.id().equals(f.access.businessOwner(task))
+                        && !"founder".equals(actor.role());
+                if(managedOnly) continue;
                 Map<String,Object> view=ReflectionTestUtils.invokeMethod(f.service,"taskView",actor,task,version,owners);
                 view.put("pinned",false);expected.add(view);
             }
@@ -116,7 +125,8 @@ class TaskBatchReadTest {
             assertEquals(expected.size(),result.get("total"),"actor "+person);
             assertEquals(expected.subList(Math.min(1,expected.size()),Math.min(4,expected.size())),result.get("items"),"actor "+person);
             var expectedIds=new LinkedHashSet<String>();expected.forEach(r->expectedIds.add(s(r,"id")));
-            assertEquals(expectedIds,f.service.readableTaskIds(actor,f.db.tasks.keySet()));
+            assertTrue(visibleIds.containsAll(expectedIds));
+            assertEquals(visibleIds,f.service.readableTaskIds(actor,f.db.tasks.keySet()));
         }
     }
     @Test void fiveThousandTasksUseBoundedQueriesAndOneAnalyticsSnapshot() {
@@ -152,9 +162,12 @@ class TaskBatchReadTest {
         assertEquals(0,f.service.list(employee,Map.of()).get("total"));
         assertThrows(ApiException.class,()->f.service.list(employee,Map.of("state","invalid")));
         f.db.businessOwners.put(task,employee.id());
-        assertEquals(1,f.service.list(employee,Map.of()).get("total"));
+        // Management alone is not part of the calendar list, but it is still a normal read right.
+        assertEquals(0,f.service.list(employee,Map.of()).get("total"));
+        assertEquals(Set.of(task),f.service.readableTaskIds(employee,List.of(task)));
         f.db.businessOwners.put(task,id(103));
         assertEquals(0,f.service.list(employee,Map.of()).get("total"));
+        assertEquals(Set.of(),f.service.readableTaskIds(employee,List.of(task)));
         f.db.authzVersion=2;
         assertThrows(ApiException.class,()->f.service.list(employee,Map.of()));
     }
