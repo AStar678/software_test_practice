@@ -1385,7 +1385,7 @@ public class TaskService {
      * Completed tasks keep their historical assignment and are never part of this command.
      */
     public List<Map<String,Object>> applyOffboardingAssignments(Actor admin,String employeeId,List<?> raw,String reason) {
-        access.requireAdmin(admin);
+        access.requirePersonnel(admin);
         String org=admin.organizationId();
         Map<String,Map<String,Object>> requested=new LinkedHashMap<>();
         if(raw!=null) {
@@ -1496,7 +1496,7 @@ public class TaskService {
      * releases the task freeze through the ordinary terminal status.
      */
     public Map<String,Object> withdrawOffboardingRequests(Actor admin,String employeeId,List<?> confirmations,String reason) {
-        access.requireAdmin(admin);
+        access.requirePersonnel(admin);
         String org=admin.organizationId();
         Set<String> seen=new HashSet<>(),touchedTasks=new LinkedHashSet<>();
         int withdrawn=0,expired=0;

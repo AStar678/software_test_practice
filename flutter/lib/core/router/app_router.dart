@@ -229,28 +229,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.businessRecordNew,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const BusinessRecordFormPage(),
+        builder: (context, state) => BusinessRecordFormPage(
+          initialCustomerId: state.uri.queryParameters['customerId'],
+        ),
       ),
       GoRoute(
         path: AppRoutes.businessRecordEditPattern,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => BusinessRecordFormPage(
-          recordId: state.pathParameters['id'],
-        ),
+        builder: (context, state) =>
+            BusinessRecordFormPage(recordId: state.pathParameters['id']),
       ),
       GoRoute(
         path: AppRoutes.businessRecordPattern,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => BusinessRecordPage(
-          recordId: state.pathParameters['id'] ?? '',
-        ),
+        builder: (context, state) =>
+            BusinessRecordPage(recordId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: AppRoutes.businessCustomerPattern,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => BusinessCustomerPage(
-          customerId: state.pathParameters['id'] ?? '',
-        ),
+        builder: (context, state) =>
+            BusinessCustomerPage(customerId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: AppRoutes.homeEvents,
@@ -309,7 +308,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => ApprovalDetailPage(
           requestId: state.pathParameters['requestId'] ?? '',
-          showWithdrawAction: state.uri.queryParameters['from'] != 'notification',
+          showWithdrawAction:
+              state.uri.queryParameters['from'] != 'notification',
         ),
       ),
       GoRoute(
@@ -363,8 +363,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.personPattern,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            ProfileDetailPage(personId: state.pathParameters['id'] ?? ''),
+        builder: (context, state) => ProfileDetailPage(
+          personId: state.pathParameters['id'] ?? '',
+          businessFallback: state.uri.queryParameters['from'] == 'business',
+        ),
       ),
       GoRoute(
         path: AppRoutes.personSchedulePattern,

@@ -39,7 +39,7 @@ public class OffboardingInventory {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Map<String, Object> read(Actor actor, String employeeId) {
-        access.requireAdmin(actor);
+        access.requirePersonnel(actor);
         access.requireCurrent(actor);
         String org = actor.organizationId();
         Map<String, Map<String, Object>> directory = new LinkedHashMap<>();

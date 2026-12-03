@@ -25,7 +25,7 @@ import static cn.pandora.common.Db.*;
 public class DemoSeed implements ApplicationRunner {
     public static final int ORDER=0;
     private static final String ORG="10000000-0000-0000-0000-000000000001";
-    private static final int MANIFEST=3;
+    private static final int MANIFEST=4;
     private final Db db;
     private final TaskService tasks;
     private final WorkspaceService workspace;
@@ -95,12 +95,15 @@ public class DemoSeed implements ApplicationRunner {
         String employeeTitle=unit("positions","title-employee","动画师",null);
         String producerTitle=unit("positions","title-producer","制片",null);
         String writerTitle=unit("positions","title-writer","编剧",null);
+        String hrTitle=unit("positions","title-hr-head","人事部长",null);
         String hash=AuthService.PASSWORDS.encode(password);
         employee("upper","苏景昕","13800000001","founder",null,null,founderTitle,hash,"2019-03-04");
         String story=unit("departments","department-story","故事部",null);
         String production=unit("departments","department-production","制作部",null);
+        String personnel=unit("departments","department-hr","人事部",null);
         employee("middle","苏格拉底","13800000002","department_head",story,null,departmentTitle,hash,"2020-07-16");
         employee("market","毕达哥拉斯","13800000003","department_head",production,null,departmentTitle,hash,"2020-09-21");
+        employee("hr-head","孟柯","13800000051","department_head",personnel,null,hrTitle,hash,"2022-06-01");
         String storyBoard=unit("teams","team-story-board","分镜组",story);
         String script=unit("teams","team-script","剧本组",story);
         String keyArt=unit("teams","team-key-art","原画组",production);
@@ -136,7 +139,8 @@ public class DemoSeed implements ApplicationRunner {
             Map.entry("market-head-2","990006199204250078"),Map.entry("employee","990007199505180081"),
             Map.entry("colleague","990008199608070092"),Map.entry("marketing","990009199312120106"),
             Map.entry("product-employee-1","990010199502200110"),Map.entry("product-employee-2","990011199703110126"),
-            Map.entry("market-employee-1","99001219941009013X"),Map.entry("market-employee-2","990013199506030146"));
+            Map.entry("market-employee-1","99001219941009013X"),Map.entry("market-employee-2","990013199506030146"),
+            Map.entry("hr-head","990014199001010015"));
     private void employee(String key,String name,String phone,String kind,String dep,String team,String title,String hash,String hireDate) {
         String employeeId=stable(key);
         db.update("INSERT INTO principals(id,organization_id,account_type) VALUES(?,?,'employee')",employeeId,ORG);
@@ -365,6 +369,8 @@ public class DemoSeed implements ApplicationRunner {
 
         db.update("INSERT INTO hr_access_grants(organization_id,employee_id,active,granted_by) VALUES(?,?,1,?)",ORG,employee,admin);
         remember("hr-access-employee","hr_access",employee);
+        db.update("INSERT INTO hr_access_grants(organization_id,employee_id,active,granted_by) VALUES(?,?,1,?)",ORG,stable("hr-head"),admin);
+        remember("hr-access-head","hr_access",stable("hr-head"));
         db.update("INSERT INTO hr_employee_profiles(organization_id,employee_id,duties) VALUES(?,?,?)",ORG,employee,"负责合成组日常协作与制作档案维护。");
         db.update("INSERT INTO hr_employee_profiles(organization_id,employee_id,duties) VALUES(?,?,?)",ORG,colleague,"负责分镜组项目协调与资料归档。");
         remember("hr-profile-employee","hr_profile",employee);remember("hr-profile-colleague","hr_profile",colleague);

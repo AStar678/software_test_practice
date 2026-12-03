@@ -11,12 +11,11 @@ Map<String, Object?> _permissions({
   bool founder = false,
   bool entryVisible = true,
   Map<String, Object?> permissions = const {},
-}) =>
-    {
-      'founder': founder,
-      'entryVisible': entryVisible,
-      'permissions': permissions,
-    };
+}) => {
+  'founder': founder,
+  'entryVisible': entryVisible,
+  'permissions': permissions,
+};
 
 Map<String, Object?> _grant(String scope, [List<String> ids = const []]) => {
   'granted': true,
@@ -71,44 +70,48 @@ Map<String, Object?> _customerDetail() => {
 };
 
 void main() {
-  testWidgets('Me shows the single customer workspace entry only when authorized',
-      (tester) async {
-    Future<void> pumpWith(bool visible) async {
-      final backend = FakeBackend();
-      backend.on(
-        'GET',
-        '/business/permissions',
-        (_) => FakeResponse(_permissions(entryVisible: visible)),
-      );
-      backend.on(
-        'GET',
-        '/me/profile',
-        (_) => FakeResponse({
-          'id': 'u1',
-          'displayName': '亚里士多德',
-          'role': 'employee',
-          'departmentName': '故事部',
-          'teamName': '分镜组',
-          'positionName': '动画师',
-        }),
-      );
-      final container = buildTestContainer(
-        backend: backend,
-        user: employeeUser(),
-        accountEpoch: () => 1,
-      );
-      addTearDown(container.dispose);
-      await tester.pumpWidget(wrapWithScope(container, const MePage()));
-      await tester.pumpAndSettle();
-    }
+  testWidgets(
+    'Me shows the single customer workspace entry only when authorized',
+    (tester) async {
+      Future<void> pumpWith(bool visible) async {
+        final backend = FakeBackend();
+        backend.on(
+          'GET',
+          '/business/permissions',
+          (_) => FakeResponse(_permissions(entryVisible: visible)),
+        );
+        backend.on(
+          'GET',
+          '/me/profile',
+          (_) => FakeResponse({
+            'id': 'u1',
+            'displayName': '亚里士多德',
+            'role': 'employee',
+            'departmentName': '故事部',
+            'teamName': '分镜组',
+            'positionName': '动画师',
+          }),
+        );
+        final container = buildTestContainer(
+          backend: backend,
+          user: employeeUser(),
+          accountEpoch: () => 1,
+        );
+        addTearDown(container.dispose);
+        await tester.pumpWidget(wrapWithScope(container, const MePage()));
+        await tester.pumpAndSettle();
+      }
 
-    await pumpWith(true);
-    expect(find.text('客户与业务'), findsOneWidget);
-    expect(find.text('公司标签'), findsNothing);
-    expect(find.text('通知中心'), findsOneWidget);
-  });
+      await pumpWith(true);
+      expect(find.text('客户与业务'), findsOneWidget);
+      expect(find.text('公司标签'), findsNothing);
+      expect(find.text('通知中心'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Me hides the workspace with no module authority', (tester) async {
+  testWidgets('Me hides the workspace with no module authority', (
+    tester,
+  ) async {
     final backend = FakeBackend();
     backend.on(
       'GET',
@@ -135,41 +138,44 @@ void main() {
     expect(find.text('客户与业务'), findsNothing);
   });
 
-  testWidgets('a direct view route is refused when the current grant does not cover it',
-      (tester) async {
-    final backend = FakeBackend();
-    backend.on(
-      'GET',
-      '/business/permissions',
-      (_) => FakeResponse(_permissions(permissions: {
-        'customer_read': _grant('all'),
-      })),
-    );
-    final container = buildTestContainer(
-      backend: backend,
-      user: employeeUser(),
-      accountEpoch: () => 1,
-    );
-    addTearDown(container.dispose);
-    await tester.pumpWidget(
-      wrapWithScope(
-        container,
-        const BusinessWorkspacePage(initialView: 'grants'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('当前账号无权访问该业务视图。'), findsOneWidget);
-  });
+  testWidgets(
+    'a direct view route is refused when the current grant does not cover it',
+    (tester) async {
+      final backend = FakeBackend();
+      backend.on(
+        'GET',
+        '/business/permissions',
+        (_) => FakeResponse(
+          _permissions(permissions: {'customer_read': _grant('all')}),
+        ),
+      );
+      final container = buildTestContainer(
+        backend: backend,
+        user: employeeUser(),
+        accountEpoch: () => 1,
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        wrapWithScope(
+          container,
+          const BusinessWorkspacePage(initialView: 'grants'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('当前账号无权访问该业务视图。'), findsOneWidget);
+    },
+  );
 
-  testWidgets('read-only customer workspace hides every write action',
-      (tester) async {
+  testWidgets('read-only customer workspace hides every write action', (
+    tester,
+  ) async {
     final backend = FakeBackend();
     backend.on(
       'GET',
       '/business/permissions',
-      (_) => FakeResponse(_permissions(permissions: {
-        'customer_read': _grant('all'),
-      })),
+      (_) => FakeResponse(
+        _permissions(permissions: {'customer_read': _grant('all')}),
+      ),
     );
     backend.on(
       'GET',
@@ -187,21 +193,23 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('剩余 10 / 12 次'), findsOneWidget);
+    expect(find.text('联系人'), findsNothing);
     expect(find.text('未完成'), findsOneWidget);
     expect(find.text('登记使用'), findsNothing);
     expect(find.text('登记完成'), findsNothing);
     expect(find.text('新增'), findsNothing);
   });
 
-  testWidgets('customer write grant exposes customer and fulfillment actions',
-      (tester) async {
+  testWidgets('customer write grant exposes customer and fulfillment actions', (
+    tester,
+  ) async {
     final backend = FakeBackend();
     backend.on(
       'GET',
       '/business/permissions',
-      (_) => FakeResponse(_permissions(permissions: {
-        'customer_write': _grant('all'),
-      })),
+      (_) => FakeResponse(
+        _permissions(permissions: {'customer_write': _grant('all')}),
+      ),
     );
     backend.on(
       'GET',
@@ -223,14 +231,20 @@ void main() {
     expect(find.text('新增'), findsWidgets);
   });
 
-  testWidgets('customers view hides creation for a selected customer grant', (tester) async {
+  testWidgets('customers view hides creation for a selected customer grant', (
+    tester,
+  ) async {
     final backend = FakeBackend();
     backend.on(
       'GET',
       '/business/permissions',
-      (_) => FakeResponse(_permissions(permissions: {
-        'customer_write': _grant('selected', ['c1']),
-      })),
+      (_) => FakeResponse(
+        _permissions(
+          permissions: {
+            'customer_write': _grant('selected', ['c1']),
+          },
+        ),
+      ),
     );
     backend.on(
       'GET',
@@ -253,14 +267,16 @@ void main() {
     expect(find.text('新建客户'), findsNothing);
   });
 
-  testWidgets('customers view shows creation for an all-customer write grant', (tester) async {
+  testWidgets('customers view shows creation for an all-customer write grant', (
+    tester,
+  ) async {
     final backend = FakeBackend();
     backend.on(
       'GET',
       '/business/permissions',
-      (_) => FakeResponse(_permissions(permissions: {
-        'customer_write': _grant('all'),
-      })),
+      (_) => FakeResponse(
+        _permissions(permissions: {'customer_write': _grant('all')}),
+      ),
     );
     backend.on(
       'GET',
@@ -283,52 +299,55 @@ void main() {
     expect(find.text('新建客户'), findsOneWidget);
   });
 
-  testWidgets('a stats-only permission opens the sole view without a navigation assertion',
-      (tester) async {
-    final backend = FakeBackend();
-    backend.on(
-      'GET',
-      '/business/permissions',
-      (_) => FakeResponse(_permissions(permissions: {
-        'employee_stats': _grant('all'),
-      })),
-    );
-    backend.on(
-      'GET',
-      '/business/candidates',
-      (_) => FakeResponse({
-        'items': [
-          {'id': 'u1', 'displayName': '员工甲', 'departmentName': '部门'},
-        ],
-      }),
-    );
-    final container = buildTestContainer(
-      backend: backend,
-      user: employeeUser(),
-      accountEpoch: () => 1,
-    );
-    addTearDown(container.dispose);
-    await tester.pumpWidget(
-      wrapWithScope(
-        container,
-        const BusinessWorkspacePage(initialView: 'stats'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('查询'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'a stats-only permission opens the sole view without a navigation assertion',
+    (tester) async {
+      final backend = FakeBackend();
+      backend.on(
+        'GET',
+        '/business/permissions',
+        (_) => FakeResponse(
+          _permissions(permissions: {'employee_stats': _grant('all')}),
+        ),
+      );
+      backend.on(
+        'GET',
+        '/business/candidates',
+        (_) => FakeResponse({
+          'items': [
+            {'id': 'u1', 'displayName': '员工甲', 'departmentName': '部门'},
+          ],
+        }),
+      );
+      final container = buildTestContainer(
+        backend: backend,
+        user: employeeUser(),
+        accountEpoch: () => 1,
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        wrapWithScope(
+          container,
+          const BusinessWorkspacePage(initialView: 'stats'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('查询'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('stats clear the old result when a re-query is forbidden',
-      (tester) async {
+  testWidgets('stats clear the old result when a re-query is forbidden', (
+    tester,
+  ) async {
     final backend = FakeBackend();
     var denied = false;
     backend.on(
       'GET',
       '/business/permissions',
-      (_) => FakeResponse(_permissions(permissions: {
-        'employee_stats': _grant('all'),
-      })),
+      (_) => FakeResponse(
+        _permissions(permissions: {'employee_stats': _grant('all')}),
+      ),
     );
     backend.on(
       'GET',
@@ -341,10 +360,10 @@ void main() {
     );
     backend.on('GET', '/business/employee-stats', (_) {
       if (denied) {
-        return FakeResponse(
-          {'code': 'FORBIDDEN', 'message': '当前账号无员工业务统计权限'},
-          status: 403,
-        );
+        return FakeResponse({
+          'code': 'FORBIDDEN',
+          'message': '当前账号无员工业务统计权限',
+        }, status: 403);
       }
       return FakeResponse({
         'ownerCount': 7,
@@ -384,8 +403,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a late stats response from the old account epoch is discarded',
-      (tester) async {
+  testWidgets('a late stats response from the old account epoch is discarded', (
+    tester,
+  ) async {
     final backend = FakeBackend();
     var epoch = 1;
     var pending = false;
@@ -393,9 +413,9 @@ void main() {
     backend.on(
       'GET',
       '/business/permissions',
-      (_) => FakeResponse(_permissions(permissions: {
-        'employee_stats': _grant('all'),
-      })),
+      (_) => FakeResponse(
+        _permissions(permissions: {'employee_stats': _grant('all')}),
+      ),
     );
     backend.on(
       'GET',
@@ -433,12 +453,14 @@ void main() {
     await tester.pump();
     epoch = 2;
     container.invalidate(accountEpochProvider);
-    completer.complete(FakeResponse({
-      'ownerCount': 7,
-      'participantCount': 8,
-      'total': 15,
-      'items': const [],
-    }));
+    completer.complete(
+      FakeResponse({
+        'ownerCount': 7,
+        'participantCount': 8,
+        'total': 15,
+        'items': const [],
+      }),
+    );
     await tester.pumpAndSettle();
     expect(find.text('7'), findsNothing);
     expect(tester.takeException(), isNull);

@@ -62,7 +62,7 @@ public class Writes {
             // Local single-company commands deliberately serialize here; this also fixes parent-cycle races.
             var org=db.one("SELECT * FROM organizations WHERE id=? FOR UPDATE",actor.organizationId());
             var user=auth.account(actor);
-            if(!actor.equals(auth.actor(user))) throw new ApiException(409,"AUTHORIZATION_CHANGED","权限已更新，请重新读取后操作");
+            if(!actor.withSessionPurpose("app").equals(auth.actor(user))) throw new ApiException(409,"AUTHORIZATION_CHANGED","权限已更新，请重新读取后操作");
             // A reviewed V4 mapping must be complete before formal business writes start. Administration
             // repair scopes stay available so the mapping can be finished through the console, and old
             // idempotency replays cannot bypass the gate because it runs before the cache lookup

@@ -32,7 +32,7 @@ public class OrganizationPlans {
 
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> draft(Actor actor) {
-        access.requireAdmin(actor);access.requireCurrent(actor);
+        access.requirePersonnel(actor);access.requireCurrent(actor);
         var company=db.one("SELECT id,founder_employee_id,authz_version FROM organizations WHERE id=?",actor.organizationId());
         var result=new LinkedHashMap<String,Object>();
         result.put("organization",company);result.put("rowVersion",company.get("authzVersion"));
@@ -60,9 +60,37 @@ public class OrganizationPlans {
         return save(actor,ifMatch,input);
     }
 
+    /** Narrow personnel command: only one active employee's display position may change. */
+    @SuppressWarnings("unchecked")
+    public Map<String,Object> changePosition(Actor actor,String employeeId,String positionId) {
+        access.requirePersonnel(actor);
+        var draft=draft(actor);
+        boolean validPosition=((List<Map<String,Object>>)draft.get("positions")).stream()
+                .anyMatch(row->positionId.equals(s(row,"id")));
+        if(!validPosition) throw bad("请选择本公司的展示职位");
+        boolean active=((List<Map<String,Object>>)draft.get("employees")).stream()
+                .anyMatch(row->employeeId.equals(s(row,"id")) && Access.enabled(row));
+        if(!active) throw ApiException.notFound();
+        var placements=new ArrayList<Map<String,Object>>();
+        boolean found=false;
+        for(var row:(List<Map<String,Object>>)draft.get("placements")) {
+            var copy=new LinkedHashMap<>(row);
+            if(employeeId.equals(s(row,"employeeId"))) {copy.put("positionId",positionId);found=true;}
+            placements.add(copy);
+        }
+        if(!found) throw ApiException.notFound();
+        var plan=new LinkedHashMap<String,Object>();
+        plan.put("reason","人事修改员工职位");
+        plan.put("departments",draft.get("departments"));
+        plan.put("teams",draft.get("teams"));
+        plan.put("placements",placements);
+        plan.put("expectedEmployees",draft.get("expectedEmployees"));
+        return save(actor,"\""+draft.get("rowVersion")+"\"",plan).replayable();
+    }
+
     /** Shared internal final-state writer. Callers own the dedicated command contract around it. */
     public Writes.Outcome save(Actor actor,String ifMatch,Map<String,Object> input) {
-        access.requireAdmin(actor);
+        access.requirePersonnel(actor);
         allowed(input,Set.of("reason","founderEmployeeId","departments","teams","placements","expectedEmployees","newEmployees",
                 "deactivateEmployees","businessTransfers","cancelUnpublishedRequests"));
         String reason=text(input.get("reason"),"调整原因",500),org=actor.organizationId();
@@ -146,7 +174,7 @@ public class OrganizationPlans {
         List<Map<String,Object>> transfers=List.of();
         if(input.containsKey("businessTransfers")) {
             if(!(input.get("businessTransfers") instanceof List<?> raw)) throw bad("接管安排格式不正确");
-            transfers=takeovers.apply(current,raw);
+            transfers=takeovers.apply(actor,raw);
         }
         int refreshed=tasks.refreshPendingRoutes(current);
         deactivations.requireSettled(current,disabledIds);

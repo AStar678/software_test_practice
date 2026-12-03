@@ -126,7 +126,7 @@ public class AdminController {
     }
 
     /**
-     * Administrator-only directory search. The body may carry a full identity number so the sensitive value
+     * Personnel directory search. The body may carry a full identity number so the sensitive value
      * never reaches a URL, access log or audit record; ordinary GET search still never matches a document.
      */
     @PostMapping("/employees/search")

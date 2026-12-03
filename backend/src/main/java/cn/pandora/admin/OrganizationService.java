@@ -72,14 +72,14 @@ public class OrganizationService {
     }
 
     /**
-     * Administrator-only directory search that may carry a full identity number in the request body. The
+     * Personnel directory search that may carry a full identity number in the request body. The
      * value is never placed in a URL, audit record, log or error: the server normalizes it, matches it
      * exactly inside the current company and returns the ordinary masked directory. A fragment is not an
      * identity lookup; only the unchanged name/department/login-phone text search applies to it.
      */
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> searchEmployees(Actor actor,Map<String,Object> input) {
-        access.requireAdmin(actor);access.requireCurrent(actor);
+        access.requirePersonnel(actor);access.requireCurrent(actor);
         allowed(input,Set.of("q","idCardNo","departmentId","teamId","placementType","active","positionId"));
         var filters=new HashMap<String,String>();
         for(String key:List.of("q","departmentId","teamId","placementType","active","positionId")) {
@@ -198,7 +198,7 @@ public class OrganizationService {
      */
     @SuppressWarnings("unchecked")
     public Writes.Outcome createEmployee(Actor actor,Map<String,Object> input) {
-        access.requireAdmin(actor);
+        access.requirePersonnel(actor);
         allowed(input,Set.of("displayName","phone","placementType","departmentId","teamId","positionId","hireDate","idCardNo"));
         LocalDate today=companyToday(actor);
         String idCard=IdCardNumbers.normalize(input.get("idCardNo"),today);

@@ -65,7 +65,6 @@ class MePage extends ConsumerWidget {
                 child: ListTile(
                   leading: const Icon(Icons.storefront_outlined),
                   title: const Text('客户与业务'),
-                  subtitle: const Text('客户、会员履约、业务记录与员工贡献'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => GoRouterHelper.of(context).push('/business'),
                 ),
