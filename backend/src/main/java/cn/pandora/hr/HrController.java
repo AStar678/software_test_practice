@@ -1,6 +1,7 @@
 package cn.pandora.hr;
 
 import cn.pandora.auth.Actor;
+import cn.pandora.admin.OrganizationPlans;
 import cn.pandora.common.ModuleWrites;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -21,10 +22,12 @@ import java.util.Map;
 public class HrController {
     private final HrService hr;
     private final ModuleWrites writes;
+    private final OrganizationPlans plans;
 
-    public HrController(HrService hr, ModuleWrites writes) {
+    public HrController(HrService hr, ModuleWrites writes, OrganizationPlans plans) {
         this.hr = hr;
         this.writes = writes;
+        this.plans = plans;
     }
 
     @GetMapping("/employees")
@@ -35,6 +38,17 @@ public class HrController {
     @GetMapping("/employees/{id}")
     public Map<String,Object> employee(@RequestAttribute("actor") Actor actor, @PathVariable String id) {
         return hr.employee(actor, id);
+    }
+
+    @PatchMapping("/employees/{id}/position")
+    public Map<String,Object> position(@RequestAttribute("actor") Actor actor,@PathVariable String id,
+            @RequestHeader(value="Idempotency-Key",required=false) String key,
+            @RequestBody Map<String,Object> input) {
+        if(input.size()!=1 || !(input.get("positionId") instanceof String positionId))
+            throw new cn.pandora.common.ApiException(400,"INVALID_INPUT","请选择展示职位");
+        return writes.run(actor,key,"PATCH /hr/employees/"+id+"/position",input,null,
+                ModuleWrites.Module.HR,()->hr.requireEmployee(actor,id),
+                ()->plans.changePosition(actor,id,positionId));
     }
 
     @PatchMapping("/employees/{id}")

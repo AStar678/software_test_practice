@@ -248,6 +248,13 @@ public class Access {
         if(!placed(a) || !a.can(capability)) throw new ApiException(403,"FORBIDDEN","当前账号无此操作权");
     }
     public void requireAdmin(Actor a) {if(!a.administrator()) throw new ApiException(403,"FORBIDDEN","需要独立管理员身份");}
+    public void requirePersonnel(Actor a) {
+        if(a!=null && a.administrator()) return;
+        if(a==null || !a.business() || !a.hrSession() ||
+                db.find("SELECT 1 AS ok FROM hr_access_grants WHERE organization_id=? AND employee_id=? AND active=1",
+                        a.organizationId(),a.id())==null)
+            throw new ApiException(403,"HR_ACCESS_REQUIRED","当前账号没有人事工作区权限");
+    }
     public boolean activeMember(Actor a,String id) {return activeUser(a,id)!=null;}
     public static boolean enabled(Map<String,Object> row) {return row!=null && enabledValue(row.get("active"));}
     private static boolean enabledValue(Object value) {return Boolean.TRUE.equals(value) || value instanceof Number n && n.intValue()==1;}

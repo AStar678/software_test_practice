@@ -52,7 +52,7 @@ public class BusinessTakeovers {
 
     /** Shared by the dedicated offboarding command; the caller owns company lock, versions and route refresh. */
     List<Map<String,Object>> apply(Actor actor,List<?> raw) {
-        access.requireAdmin(actor);
+        access.requirePersonnel(actor);
         if(raw.size()>1000) throw bad("接管安排最多1000项");
         Set<String> seen=new HashSet<>();List<Map<String,Object>> prepared=new ArrayList<>();
         for(Object value:raw) {

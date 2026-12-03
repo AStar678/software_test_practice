@@ -39,7 +39,7 @@ public class EmployeeOffboardings {
 
     @SuppressWarnings("unchecked")
     public Map<String, Object> offboard(Actor actor, String employeeId, String ifMatch, Map<String, Object> input) {
-        access.requireAdmin(actor);
+        access.requirePersonnel(actor);
         allowed(input, Set.of("reason", "successorEmployeeId", "executionHandovers", "businessTransfers", "ownPendingWithdrawals"));
         String reason = text(input.get("reason"), "离职原因", 500);
         String org = actor.organizationId();

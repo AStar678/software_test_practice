@@ -107,7 +107,8 @@ class _BusinessWorkspacePageState extends ConsumerState<BusinessWorkspacePage> {
             child: EmptyView(message: '当前账号无权访问该业务视图。'),
           );
         }
-        final selected = _selected ??
+        final selected =
+            _selected ??
             (requested != null && views.any((view) => view.id == requested)
                 ? requested
                 : views.first.id);
@@ -194,7 +195,9 @@ class _CustomersViewState extends ConsumerState<_CustomersView> {
       _error = null;
     });
     try {
-      final data = await ref.read(businessApiProvider).customers(
+      final data = await ref
+          .read(businessApiProvider)
+          .customers(
             query: _search.text.trim().isEmpty ? null : _search.text.trim(),
             kind: _kind,
             limit: 100,
@@ -245,8 +248,11 @@ class _CustomersViewState extends ConsumerState<_CustomersView> {
 
   @override
   Widget build(BuildContext context) {
-    final canCreate = widget.permissions.founder ||
-        widget.permissions.grant(BusinessPermissions.customerWrite)?.allCustomers ==
+    final canCreate =
+        widget.permissions.founder ||
+        widget.permissions
+                .grant(BusinessPermissions.customerWrite)
+                ?.allCustomers ==
             true;
     return Column(
       children: [
@@ -286,8 +292,22 @@ class _CustomersViewState extends ConsumerState<_CustomersView> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              Text('共 $_total 位', style: const TextStyle(color: PandoraColors.muted)),
+              Text(
+                '共 $_total 位',
+                style: const TextStyle(color: PandoraColors.muted),
+              ),
               const Spacer(),
+              if (widget.permissions.canWriteBusiness)
+                FilledButton.tonalIcon(
+                  onPressed: () async {
+                    final changed = await context.push<bool>(
+                      '/business/records/new',
+                    );
+                    if (changed == true && mounted) unawaited(_load());
+                  },
+                  icon: const Icon(Icons.add_business_outlined),
+                  label: const Text('新建业务'),
+                ),
               if (canCreate)
                 FilledButton.tonalIcon(
                   onPressed: _create,
@@ -301,44 +321,44 @@ class _CustomersViewState extends ConsumerState<_CustomersView> {
           child: _loading
               ? const LoadingView(label: '正在读取客户')
               : _error != null
-                  ? ErrorView(error: _error!, onRetry: _load)
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: _items.isEmpty
-                          ? ListView(
-                              children: const [
-                                SizedBox(height: 100),
-                                EmptyView(message: '暂无符合条件的客户'),
-                              ],
-                            )
-                          : ListView.separated(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: _items.length,
-                              separatorBuilder: (_, _) => const Divider(height: 1),
-                              itemBuilder: (context, index) {
-                                final item = _items[index];
-                                return ListTile(
-                                  title: Text(_text(item['name'])),
-                                  subtitle: Text(
-                                    [
-                                      _kindLabel(_text(item['kind'])),
-                                      if (_text(item['phone']).isNotEmpty)
-                                        _text(item['phone']),
-                                      if (!(item['profileReadable'] == true))
-                                        '仅可查看业务摘要',
-                                    ].join(' · '),
-                                  ),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: () async {
-                                    await context.push(
-                                      '/business/customers/${_text(item['id'])}',
-                                    );
-                                    if (mounted) unawaited(_load());
-                                  },
+              ? ErrorView(error: _error!, onRetry: _load)
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: _items.isEmpty
+                      ? ListView(
+                          children: const [
+                            SizedBox(height: 100),
+                            EmptyView(message: '暂无符合条件的客户'),
+                          ],
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _items.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            final item = _items[index];
+                            return ListTile(
+                              title: Text(_text(item['name'])),
+                              subtitle: Text(
+                                [
+                                  _kindLabel(_text(item['kind'])),
+                                  if (_text(item['phone']).isNotEmpty)
+                                    _text(item['phone']),
+                                  if (!(item['profileReadable'] == true))
+                                    '仅可查看业务摘要',
+                                ].join(' · '),
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () async {
+                                await context.push(
+                                  '/business/customers/${_text(item['id'])}',
                                 );
+                                if (mounted) unawaited(_load());
                               },
-                            ),
-                    ),
+                            );
+                          },
+                        ),
+                ),
         ),
       ],
     );
@@ -409,12 +429,9 @@ class _BusinessCustomerPageState extends ConsumerState<BusinessCustomerPage> {
       ifMatch: '"${_number(customer['rowVersion'])}"',
     );
     try {
-      await ref.read(businessApiProvider).updateCustomer(
-            id,
-            result,
-            _number(customer['rowVersion']),
-            key,
-          );
+      await ref
+          .read(businessApiProvider)
+          .updateCustomer(id, result, _number(customer['rowVersion']), key);
       keys.complete(scope);
       await _load();
     } catch (error) {
@@ -444,8 +461,9 @@ class _BusinessCustomerPageState extends ConsumerState<BusinessCustomerPage> {
       method: contactId == null ? 'POST' : 'PATCH',
       path: path,
       body: result,
-      ifMatch:
-          contactId == null ? null : '"${_number(contact?['rowVersion'])}"',
+      ifMatch: contactId == null
+          ? null
+          : '"${_number(contact?['rowVersion'])}"',
     );
     try {
       final api = ref.read(businessApiProvider);
@@ -494,15 +512,14 @@ class _BusinessCustomerPageState extends ConsumerState<BusinessCustomerPage> {
     final key = keys.keyFor(
       scope: scope,
       method: 'DELETE',
-      path: '/business/customers/${_text(customer['id'])}/contacts/${_text(contact['id'])}',
+      path:
+          '/business/customers/${_text(customer['id'])}/contacts/${_text(contact['id'])}',
       body: const {},
     );
     try {
-      await ref.read(businessApiProvider).deleteContact(
-            _text(customer['id']),
-            _text(contact['id']),
-            key,
-          );
+      await ref
+          .read(businessApiProvider)
+          .deleteContact(_text(customer['id']), _text(contact['id']), key);
       keys.complete(scope);
       await _load();
     } catch (error) {
@@ -597,10 +614,27 @@ class _BusinessCustomerPageState extends ConsumerState<BusinessCustomerPage> {
   Widget build(BuildContext context) {
     final permissions = ref.watch(businessPermissionsProvider).asData?.value;
     final canWrite = permissions?.canWriteCustomers == true;
+    final businessGrant = permissions?.grant(BusinessPermissions.businessWrite);
+    final canAddBusiness =
+        permissions?.founder == true ||
+        (businessGrant?.granted == true &&
+            (businessGrant!.allCustomers ||
+                businessGrant.customerIds.contains(widget.customerId)));
     return PandoraPage(
       title: '客户详情',
       showBack: true,
       actions: [
+        if (canAddBusiness && _customer != null)
+          IconButton(
+            tooltip: '新建业务',
+            onPressed: () async {
+              final changed = await context.push<bool>(
+                '/business/records/new?customerId=${Uri.encodeComponent(widget.customerId)}',
+              );
+              if (changed == true && mounted) await _load();
+            },
+            icon: const Icon(Icons.add_business_outlined),
+          ),
         if (canWrite && _customer != null)
           IconButton(
             tooltip: '编辑客户',
@@ -616,10 +650,10 @@ class _BusinessCustomerPageState extends ConsumerState<BusinessCustomerPage> {
       child: _loading
           ? const LoadingView(label: '正在读取客户')
           : _error != null
-              ? ErrorView(error: _error!, onRetry: _load)
-              : _customer == null
-                  ? const EmptyView(message: '客户不存在')
-                  : _buildDetail(_customer!, canWrite),
+          ? ErrorView(error: _error!, onRetry: _load)
+          : _customer == null
+          ? const EmptyView(message: '客户不存在')
+          : _buildDetail(_customer!, canWrite),
     );
   }
 
@@ -666,42 +700,44 @@ class _BusinessCustomerPageState extends ConsumerState<BusinessCustomerPage> {
             ),
           ),
           if (readProfile) ...[
-            _sectionHeader('联系人', canWrite && _text(customer['kind']) == 'company'
-                ? () => _addContact()
-                : null),
-            if (contacts.isEmpty)
-              const _Muted('暂无联系人')
-            else
-              for (final contact in contacts)
-                Card(
-                  child: ListTile(
-                    title: Text(_text(contact['name'])),
-                    subtitle: Text([
-                      if (_text(contact['title']).isNotEmpty)
-                        _text(contact['title']),
-                      if (_text(contact['phone']).isNotEmpty)
-                        _text(contact['phone']),
-                      if (_text(contact['email']).isNotEmpty)
-                        _text(contact['email']),
-                    ].join(' · ')),
-                    trailing: canWrite
-                        ? Wrap(
-                            children: [
-                              IconButton(
-                                tooltip: '编辑联系人',
-                                onPressed: () => _addContact(contact),
-                                icon: const Icon(Icons.edit_outlined),
-                              ),
-                              IconButton(
-                                tooltip: '删除联系人',
-                                onPressed: () => _deleteContact(contact),
-                                icon: const Icon(Icons.delete_outline),
-                              ),
-                            ],
-                          )
-                        : null,
+            if (_text(customer['kind']) == 'company') ...[
+              _sectionHeader('联系人', canWrite ? () => _addContact() : null),
+              if (contacts.isEmpty)
+                const _Muted('暂无联系人')
+              else
+                for (final contact in contacts)
+                  Card(
+                    child: ListTile(
+                      title: Text(_text(contact['name'])),
+                      subtitle: Text(
+                        [
+                          if (_text(contact['title']).isNotEmpty)
+                            _text(contact['title']),
+                          if (_text(contact['phone']).isNotEmpty)
+                            _text(contact['phone']),
+                          if (_text(contact['email']).isNotEmpty)
+                            _text(contact['email']),
+                        ].join(' · '),
+                      ),
+                      trailing: canWrite
+                          ? Wrap(
+                              children: [
+                                IconButton(
+                                  tooltip: '编辑联系人',
+                                  onPressed: () => _addContact(contact),
+                                  icon: const Icon(Icons.edit_outlined),
+                                ),
+                                IconButton(
+                                  tooltip: '删除联系人',
+                                  onPressed: () => _deleteContact(contact),
+                                  icon: const Icon(Icons.delete_outline),
+                                ),
+                              ],
+                            )
+                          : null,
+                    ),
                   ),
-                ),
+            ],
             _sectionHeader('会员与权益', canWrite ? _addMembership : null),
             if (memberships.isEmpty)
               const _Muted('暂无会员资格')
@@ -721,12 +757,14 @@ class _BusinessCustomerPageState extends ConsumerState<BusinessCustomerPage> {
                 Card(
                   child: ListTile(
                     title: Text(_text(record['title'])),
-                    subtitle: Text([
-                      _businessTypes[_text(record['businessType'])] ??
-                          _text(record['businessType']),
-                      _text(record['businessDate']),
-                      _statusLabel(_text(record['status'])),
-                    ].join(' · ')),
+                    subtitle: Text(
+                      [
+                        _businessTypes[_text(record['businessType'])] ??
+                            _text(record['businessType']),
+                        _text(record['businessDate']),
+                        _statusLabel(_text(record['status'])),
+                      ].join(' · '),
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push(
                       '/business/records/${_text(record['id'])}',
@@ -741,34 +779,37 @@ class _BusinessCustomerPageState extends ConsumerState<BusinessCustomerPage> {
   }
 
   Widget _sectionHeader(String title, VoidCallback? action) => Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 8),
-        child: Row(
-          children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const Spacer(),
-            if (action != null)
-              TextButton.icon(
-                onPressed: action,
-                icon: const Icon(Icons.add),
-                label: const Text('新增'),
-              ),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.only(top: 20, bottom: 8),
+    child: Row(
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        const Spacer(),
+        if (action != null)
+          TextButton.icon(
+            onPressed: action,
+            icon: const Icon(Icons.add),
+            label: const Text('新增'),
+          ),
+      ],
+    ),
+  );
 
   Widget _detailRow(String label, String value) => Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 72,
-              child: Text(label, style: const TextStyle(color: PandoraColors.muted)),
-            ),
-            Expanded(child: Text(value.isEmpty ? '未填写' : value)),
-          ],
+    padding: const EdgeInsets.only(top: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 72,
+          child: Text(
+            label,
+            style: const TextStyle(color: PandoraColors.muted),
+          ),
         ),
-      );
+        Expanded(child: Text(value.isEmpty ? '未填写' : value)),
+      ],
+    ),
+  );
 }
 
 class _MembershipCard extends StatelessWidget {
@@ -880,7 +921,10 @@ class _BenefitRow extends StatelessWidget {
               child: Text(
                 '最近履约：${_text(history.first['occurredOn'])} '
                 '${_text(history.first['action']) == 'complete' ? '完成' : '使用 ${_number(history.first['amount'])} 次'}',
-                style: const TextStyle(color: PandoraColors.muted, fontSize: 12),
+                style: const TextStyle(
+                  color: PandoraColors.muted,
+                  fontSize: 12,
+                ),
               ),
             ),
           if (canWrite)
@@ -927,11 +971,9 @@ class _RecordsViewState extends ConsumerState<_RecordsView> {
       _error = null;
     });
     try {
-      final data = await ref.read(businessApiProvider).records(
-            type: _type,
-            status: _status,
-            limit: 100,
-          );
+      final data = await ref
+          .read(businessApiProvider)
+          .records(type: _type, status: _status, limit: 100);
       if (!mounted || epoch != ref.read(accountEpochProvider)) return;
       setState(() {
         _items = _maps(data['items']);
@@ -966,7 +1008,10 @@ class _RecordsViewState extends ConsumerState<_RecordsView> {
                 items: [
                   const DropdownMenuItem(value: null, child: Text('全部类型')),
                   for (final entry in _businessTypes.entries)
-                    DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                    DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value),
+                    ),
                 ],
                 onChanged: (value) {
                   setState(() => _type = value);
@@ -989,7 +1034,10 @@ class _RecordsViewState extends ConsumerState<_RecordsView> {
                 },
               ),
               const Spacer(),
-              Text('共 $_total 条', style: const TextStyle(color: PandoraColors.muted)),
+              Text(
+                '共 $_total 条',
+                style: const TextStyle(color: PandoraColors.muted),
+              ),
             ],
           ),
         ),
@@ -1010,42 +1058,44 @@ class _RecordsViewState extends ConsumerState<_RecordsView> {
           child: _loading
               ? const LoadingView(label: '正在读取业务记录')
               : _error != null
-                  ? ErrorView(error: _error!, onRetry: _load)
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: _items.isEmpty
-                          ? ListView(
-                              children: const [
-                                SizedBox(height: 100),
-                                EmptyView(message: '暂无符合条件的业务记录'),
-                              ],
-                            )
-                          : ListView.separated(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: _items.length,
-                              separatorBuilder: (_, _) => const Divider(height: 1),
-                              itemBuilder: (context, index) {
-                                final item = _items[index];
-                                return ListTile(
-                                  title: Text(_text(item['title'])),
-                                  subtitle: Text([
-                                    _businessTypes[_text(item['businessType'])] ??
-                                        _text(item['businessType']),
-                                    _text(item['businessDate']),
-                                    _statusLabel(_text(item['status'])),
-                                    '主责 ${_text(item['ownerName'])}',
-                                  ].join(' · ')),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: () async {
-                                    await context.push(
-                                      '/business/records/${_text(item['id'])}',
-                                    );
-                                    if (mounted) unawaited(_load());
-                                  },
+              ? ErrorView(error: _error!, onRetry: _load)
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: _items.isEmpty
+                      ? ListView(
+                          children: const [
+                            SizedBox(height: 100),
+                            EmptyView(message: '暂无符合条件的业务记录'),
+                          ],
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _items.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            final item = _items[index];
+                            return ListTile(
+                              title: Text(_text(item['title'])),
+                              subtitle: Text(
+                                [
+                                  _businessTypes[_text(item['businessType'])] ??
+                                      _text(item['businessType']),
+                                  _text(item['businessDate']),
+                                  _statusLabel(_text(item['status'])),
+                                  '主责 ${_text(item['ownerName'])}',
+                                ].join(' · '),
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () async {
+                                await context.push(
+                                  '/business/records/${_text(item['id'])}',
                                 );
+                                if (mounted) unawaited(_load());
                               },
-                            ),
-                    ),
+                            );
+                          },
+                        ),
+                ),
         ),
       ],
     );
@@ -1079,8 +1129,7 @@ class _BusinessRecordPageState extends ConsumerState<BusinessRecordPage> {
       _error = null;
     });
     try {
-      final data =
-          await ref.read(businessApiProvider).record(widget.recordId);
+      final data = await ref.read(businessApiProvider).record(widget.recordId);
       if (!mounted || epoch != ref.read(accountEpochProvider)) return;
       setState(() {
         _record = data;
@@ -1096,8 +1145,9 @@ class _BusinessRecordPageState extends ConsumerState<BusinessRecordPage> {
   }
 
   Future<void> _edit() async {
-    final changed = await context
-        .push<bool>('/business/records/${widget.recordId}/edit');
+    final changed = await context.push<bool>(
+      '/business/records/${widget.recordId}/edit',
+    );
     if (changed == true && mounted) unawaited(_load());
   }
 
@@ -1105,7 +1155,8 @@ class _BusinessRecordPageState extends ConsumerState<BusinessRecordPage> {
   Widget build(BuildContext context) {
     final permissions = ref.watch(businessPermissionsProvider).asData?.value;
     final record = _record;
-    final canEdit = permissions?.canWriteBusiness == true &&
+    final canEdit =
+        permissions?.canWriteBusiness == true &&
         _text(record?['status']) == 'pending';
     return PandoraPage(
       title: '业务详情',
@@ -1126,66 +1177,137 @@ class _BusinessRecordPageState extends ConsumerState<BusinessRecordPage> {
       child: _loading
           ? const LoadingView(label: '正在读取业务记录')
           : _error != null
-              ? ErrorView(error: _error!, onRetry: _load)
-              : record == null
-                  ? const EmptyView(message: '业务记录不存在')
-                  : ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        Text(
-                          _text(record['title']),
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        _detail('类型', _businessTypes[_text(record['businessType'])] ??
-                            _text(record['businessType'])),
-                        _detail('发生日期', _text(record['businessDate'])),
-                        _detail('状态', _statusLabel(_text(record['status']))),
-                        _detail('主责', _text(record['ownerName'])),
-                        _detail(
-                          '客户',
-                          _maps(record['customers'])
-                              .map((customer) => _text(customer['name']))
-                              .join('、'),
-                        ),
-                        _detail(
-                          '参与人',
-                          _maps(record['participants'])
-                              .map((person) => _text(person['displayName']))
-                              .join('、'),
-                        ),
-                        if (_text(record['status']) == 'cancelled')
-                          const Padding(
-                            padding: EdgeInsets.only(top: 12),
-                            child: Text(
-                              '已取消业务不计入员工贡献统计。',
-                              style: TextStyle(color: PandoraColors.muted),
-                            ),
-                          ),
-                      ],
+          ? ErrorView(error: _error!, onRetry: _load)
+          : record == null
+          ? const EmptyView(message: '业务记录不存在')
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  _text(record['title']),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                _detail(
+                  '类型',
+                  _businessTypes[_text(record['businessType'])] ??
+                      _text(record['businessType']),
+                ),
+                _detail('发生日期', _text(record['businessDate'])),
+                _detail('状态', _statusLabel(_text(record['status']))),
+                _detailLinks('主责', [
+                  (
+                    id: _text(record['ownerEmployeeId']),
+                    name: _text(record['ownerName']),
+                    person: true,
+                  ),
+                ]),
+                _detailLinks('客户', [
+                  for (final customer in _maps(record['customers']))
+                    (
+                      id: _text(customer['id']),
+                      name: _text(customer['name']),
+                      person: false,
                     ),
+                ]),
+                _detailLinks('参与人', [
+                  for (final person in _maps(record['participants']))
+                    (
+                      id: _text(person['id']),
+                      name: _text(person['displayName']),
+                      person: true,
+                    ),
+                ]),
+                if (_text(record['status']) == 'cancelled')
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: Text(
+                      '已取消业务不计入员工贡献统计。',
+                      style: TextStyle(color: PandoraColors.muted),
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 
   Widget _detail(String label, String value) => Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 72,
-              child: Text(label, style: const TextStyle(color: PandoraColors.muted)),
-            ),
-            Expanded(child: Text(value.isEmpty ? '未填写' : value)),
-          ],
+    padding: const EdgeInsets.only(top: 16),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 72,
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.bodyLarge
+                ?.copyWith(color: PandoraColors.muted),
+          ),
         ),
-      );
+        Expanded(
+          child: Text(
+            value.isEmpty ? '未填写' : value,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _detailLinks(
+    String label,
+    List<({String id, String name, bool person})> links,
+  ) => Padding(
+    padding: const EdgeInsets.only(top: 16),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 72,
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.bodyLarge
+                ?.copyWith(color: PandoraColors.muted),
+          ),
+        ),
+        Expanded(
+          child: links.isEmpty
+              ? Text('未填写', style: Theme.of(context).textTheme.bodyLarge)
+              : Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final link in links)
+                      TextButton(
+                        onPressed: link.id.isEmpty
+                            ? null
+                            : () async {
+                                await context.push(
+                                  link.person
+                                      ? '/people/${Uri.encodeComponent(link.id)}?from=business'
+                                      : '/business/customers/${Uri.encodeComponent(link.id)}',
+                                );
+                                if (mounted) unawaited(_load());
+                              },
+                        child: Text(link.name),
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    ),
+  );
 }
 
 class BusinessRecordFormPage extends ConsumerStatefulWidget {
-  const BusinessRecordFormPage({super.key, this.recordId});
+  const BusinessRecordFormPage({
+    super.key,
+    this.recordId,
+    this.initialCustomerId,
+  });
 
   final String? recordId;
+  final String? initialCustomerId;
 
   @override
   ConsumerState<BusinessRecordFormPage> createState() =>
@@ -1213,6 +1335,9 @@ class _BusinessRecordFormPageState
   @override
   void initState() {
     super.initState();
+    if (widget.initialCustomerId != null) {
+      _customerIds.add(widget.initialCustomerId!);
+    }
     unawaited(_load());
   }
 
@@ -1269,7 +1394,8 @@ class _BusinessRecordFormPageState
   }
 
   Future<void> _pickDate() async {
-    final initial = CompanyDate.tryParse(_date.text) ??
+    final initial =
+        CompanyDate.tryParse(_date.text) ??
         CompanyDate.fromDateTime(DateTime.now());
     final picked = await showDatePicker(
       context: context,
@@ -1284,6 +1410,57 @@ class _BusinessRecordFormPageState
         _date.text = CompanyDate.fromDateTime(picked).iso;
       });
     }
+  }
+
+  Future<void> _pickCustomers() async {
+    final picked = await showDialog<Set<String>>(
+      context: context,
+      builder: (_) => _BusinessPickerDialog(
+        title: '选择客户',
+        items: _customers,
+        selected: _customerIds,
+        customerSearch: (query) async => _maps(
+          (await ref
+              .read(businessApiProvider)
+              .customers(
+                query: query.isEmpty ? null : query,
+                limit: 100,
+              ))['items'],
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _customerIds
+          ..clear()
+          ..addAll(picked);
+      });
+    }
+  }
+
+  Future<void> _pickPeople({required bool owner}) async {
+    final picked = await showDialog<Set<String>>(
+      context: context,
+      builder: (_) => _BusinessPickerDialog(
+        title: owner ? '选择主责员工' : '选择参与员工',
+        items: _people
+            .where((person) => owner || _text(person['id']) != _ownerId)
+            .toList(),
+        selected: owner ? {_ownerId ?? ''} : _participantIds,
+        single: owner,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (owner) {
+        _ownerId = picked.isEmpty ? null : picked.first;
+        _participantIds.remove(_ownerId);
+      } else {
+        _participantIds
+          ..clear()
+          ..addAll(picked);
+      }
+    });
   }
 
   Future<void> _save() async {
@@ -1328,7 +1505,12 @@ class _BusinessRecordFormPageState
       if (id == null) {
         await api.createRecord(body, key);
       } else {
-        await api.updateRecord(id, body, _number(_existing!['rowVersion']), key);
+        await api.updateRecord(
+          id,
+          body,
+          _number(_existing!['rowVersion']),
+          key,
+        );
       }
       keys.complete(scope);
       if (!mounted) return;
@@ -1376,7 +1558,10 @@ class _BusinessRecordFormPageState
                   decoration: const InputDecoration(labelText: '业务类型'),
                   items: [
                     for (final entry in _businessTypes.entries)
-                      DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                      DropdownMenuItem(
+                        value: entry.key,
+                        child: Text(entry.value),
+                      ),
                   ],
                   onChanged: (value) => setState(() => _type = value ?? _type),
                 ),
@@ -1397,67 +1582,35 @@ class _BusinessRecordFormPageState
                     DropdownMenuItem(value: 'pending', child: Text('待开展')),
                     DropdownMenuItem(value: 'happened', child: Text('已发生')),
                   ],
-                  onChanged: (value) => setState(() => _status = value ?? _status),
+                  onChanged: (value) =>
+                      setState(() => _status = value ?? _status),
                 ),
                 const SizedBox(height: 16),
-                const Text('关联客户', style: TextStyle(fontWeight: FontWeight.w600)),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    for (final customer in _customers)
-                      FilterChip(
-                        label: Text(_text(customer['name'])),
-                        selected: _customerIds.contains(_text(customer['id'])),
-                        onSelected: (selected) {
-                          setState(() {
-                            if (selected) {
-                              _customerIds.add(_text(customer['id']));
-                            } else {
-                              _customerIds.remove(_text(customer['id']));
-                            }
-                          });
-                        },
-                      ),
-                  ],
+                ListTile(
+                  title: const Text('关联客户'),
+                  subtitle: Text('已选 ${_customerIds.length} 位'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _pickCustomers,
                 ),
                 const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  initialValue: _people.any((person) => _text(person['id']) == _ownerId)
-                      ? _ownerId
-                      : null,
-                  decoration: const InputDecoration(labelText: '主责员工'),
-                  items: [
-                    for (final person in _people)
-                      DropdownMenuItem(
-                        value: _text(person['id']),
-                        child: Text(_text(person['displayName'])),
-                      ),
-                  ],
-                  onChanged: (value) => setState(() => _ownerId = value),
+                ListTile(
+                  title: const Text('主责员工'),
+                  subtitle: Text(
+                    _people
+                            .where((p) => _text(p['id']) == _ownerId)
+                            .map((p) => _text(p['displayName']))
+                            .firstOrNull ??
+                        '请选择',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _pickPeople(owner: true),
                 ),
                 const SizedBox(height: 16),
-                const Text('参与人', style: TextStyle(fontWeight: FontWeight.w600)),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    for (final person in _people)
-                      FilterChip(
-                        label: Text(_text(person['displayName'])),
-                        selected: _participantIds.contains(_text(person['id'])),
-                        onSelected: (selected) {
-                          if (_text(person['id']) == _ownerId) return;
-                          setState(() {
-                            if (selected) {
-                              _participantIds.add(_text(person['id']));
-                            } else {
-                              _participantIds.remove(_text(person['id']));
-                            }
-                          });
-                        },
-                      ),
-                  ],
+                ListTile(
+                  title: const Text('参与员工'),
+                  subtitle: Text('已选 ${_participantIds.length} 位'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _pickPeople(owner: false),
                 ),
                 if (_error != null)
                   Padding(
@@ -1534,7 +1687,8 @@ class _StatsViewState extends ConsumerState<_StatsView> {
   }
 
   Future<void> _pick(TextEditingController controller) async {
-    final initial = CompanyDate.tryParse(controller.text) ??
+    final initial =
+        CompanyDate.tryParse(controller.text) ??
         CompanyDate.fromDateTime(DateTime.now());
     final picked = await showDatePicker(
       context: context,
@@ -1558,7 +1712,9 @@ class _StatsViewState extends ConsumerState<_StatsView> {
       _result = null;
     });
     try {
-      final data = await ref.read(businessApiProvider).stats(
+      final data = await ref
+          .read(businessApiProvider)
+          .stats(
             employeeId: _employeeId!,
             from: _from.text.trim(),
             to: _to.text.trim(),
@@ -1592,7 +1748,8 @@ class _StatsViewState extends ConsumerState<_StatsView> {
       padding: const EdgeInsets.all(16),
       children: [
         DropdownButtonFormField<String>(
-          initialValue: _people.any((person) => _text(person['id']) == _employeeId)
+          initialValue:
+              _people.any((person) => _text(person['id']) == _employeeId)
               ? _employeeId
               : null,
           decoration: const InputDecoration(labelText: '员工（含历史离职）'),
@@ -1638,13 +1795,6 @@ class _StatsViewState extends ConsumerState<_StatsView> {
               icon: const Icon(Icons.search),
               label: const Text('查询'),
             ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Text(
-                '只显示业务类型、日期和贡献角色，不含客户或业务正文。',
-                style: TextStyle(color: PandoraColors.muted, fontSize: 12),
-              ),
-            ),
           ],
         ),
         if (_error != null)
@@ -1685,6 +1835,10 @@ class _StatsViewState extends ConsumerState<_StatsView> {
                 subtitle: Text(
                   _text(item['contributionRole']) == 'owner' ? '主责' : '参与',
                 ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(
+                  '/business/records/${Uri.encodeComponent(_text(item['businessId']))}',
+                ),
               ),
         ],
       ],
@@ -1692,11 +1846,11 @@ class _StatsViewState extends ConsumerState<_StatsView> {
   }
 
   Widget _count(String label, int value) => Column(
-        children: [
-          Text('$value', style: Theme.of(context).textTheme.headlineSmall),
-          Text(label, style: const TextStyle(color: PandoraColors.muted)),
-        ],
-      );
+    children: [
+      Text('$value', style: Theme.of(context).textTheme.headlineSmall),
+      Text(label, style: const TextStyle(color: PandoraColors.muted)),
+    ],
+  );
 }
 
 class _GrantsView extends ConsumerStatefulWidget {
@@ -1714,6 +1868,7 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
   List<Map<String, Object?>> _customers = const [];
   bool _loading = true;
   Object? _error;
+  String? _selectedEmployeeId;
 
   @override
   void initState() {
@@ -1785,9 +1940,7 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
         body: const {},
       );
       try {
-        await ref
-            .read(businessApiProvider)
-            .revoke(employeeId, permission, key);
+        await ref.read(businessApiProvider).revoke(employeeId, permission, key);
         keys.complete(scope);
         await _load();
       } catch (error) {
@@ -1798,10 +1951,8 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
     }
     final scope = await showDialog<Map<String, Object?>>(
       context: context,
-      builder: (_) => _GrantDialog(
-        permission: permission,
-        customers: _customers,
-      ),
+      builder: (_) =>
+          _GrantDialog(permission: permission, customers: _customers),
     );
     if (scope == null || !mounted) return;
     final keys = ref.read(operationKeysProvider);
@@ -1828,17 +1979,75 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
   Widget build(BuildContext context) {
     if (_loading) return const LoadingView(label: '正在读取业务授权');
     if (_error != null) return ErrorView(error: _error!, onRetry: _load);
+    final selected = _employees
+        .where((e) => _text(e['id']) == _selectedEmployeeId)
+        .firstOrNull;
+    final departments =
+        _employees
+            .map(
+              (e) => _text(e['departmentName']).isEmpty
+                  ? '公司'
+                  : _text(e['departmentName']),
+            )
+            .toSet()
+            .toList()
+          ..sort();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            '授权仅由固定创始人维护；权限只影响客户与业务模块，不改变组织岗位或原任务权限。',
-            style: TextStyle(color: PandoraColors.muted),
-          ),
-          const SizedBox(height: 12),
-          for (final employee in _employees)
+          if (selected == null)
+            for (final department in departments)
+              ExpansionTile(
+                title: Text(department),
+                children: [
+                  for (final team
+                      in _employees
+                          .where(
+                            (e) =>
+                                (_text(e['departmentName']).isEmpty
+                                    ? '公司'
+                                    : _text(e['departmentName'])) ==
+                                department,
+                          )
+                          .map(
+                            (e) => _text(e['teamName']).isEmpty
+                                ? '部门直属'
+                                : _text(e['teamName']),
+                          )
+                          .toSet())
+                    ExpansionTile(
+                      title: Text(team),
+                      children: [
+                        for (final employee in _employees.where(
+                          (e) =>
+                              (_text(e['departmentName']).isEmpty
+                                      ? '公司'
+                                      : _text(e['departmentName'])) ==
+                                  department &&
+                              (_text(e['teamName']).isEmpty
+                                      ? '部门直属'
+                                      : _text(e['teamName'])) ==
+                                  team,
+                        ))
+                          ListTile(
+                            title: Text(_text(employee['displayName'])),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => setState(
+                              () => _selectedEmployeeId = _text(employee['id']),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+          if (selected != null) ...[
+            TextButton.icon(
+              onPressed: () => setState(() => _selectedEmployeeId = null),
+              icon: const Icon(Icons.arrow_back),
+              label: const Text('返回员工列表'),
+            ),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -1846,12 +2055,12 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _text(employee['displayName']),
+                      _text(selected['displayName']),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    if (_text(employee['departmentName']).isNotEmpty)
+                    if (_text(selected['departmentName']).isNotEmpty)
                       Text(
-                        _text(employee['departmentName']),
+                        _text(selected['departmentName']),
                         style: const TextStyle(color: PandoraColors.muted),
                       ),
                     const SizedBox(height: 8),
@@ -1863,12 +2072,10 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
                           FilterChip(
                             label: Text(_permissionLabels[permission]!),
                             selected:
-                                _grantFor(_text(employee['id']), permission) !=
-                                    null,
-                            onSelected: (_) => _toggle(
-                              _text(employee['id']),
-                              permission,
-                            ),
+                                _grantFor(_text(selected['id']), permission) !=
+                                null,
+                            onSelected: (_) =>
+                                _toggle(_text(selected['id']), permission),
                           ),
                       ],
                     ),
@@ -1876,6 +2083,7 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
                 ),
               ),
             ),
+          ],
         ],
       ),
     );
@@ -1938,8 +2146,9 @@ class _GrantDialogState extends State<_GrantDialog> {
                         for (final customer in widget.customers)
                           FilterChip(
                             label: Text(_text(customer['name'])),
-                            selected:
-                                _customerIds.contains(_text(customer['id'])),
+                            selected: _customerIds.contains(
+                              _text(customer['id']),
+                            ),
                             onSelected: (selected) {
                               setState(() {
                                 if (selected) {
@@ -1969,11 +2178,160 @@ class _GrantDialogState extends State<_GrantDialog> {
             if (!stats && _scope == 'selected' && _customerIds.isEmpty) return;
             Navigator.of(context).pop({
               'scopeType': stats ? 'all' : _scope,
-              'customerIds':
-                  stats || _scope == 'all' ? <String>[] : _customerIds.toList(),
+              'customerIds': stats || _scope == 'all'
+                  ? <String>[]
+                  : _customerIds.toList(),
             });
           },
           child: const Text('保存授权'),
+        ),
+      ],
+    );
+  }
+}
+
+class _BusinessPickerDialog extends StatefulWidget {
+  const _BusinessPickerDialog({
+    required this.title,
+    required this.items,
+    required this.selected,
+    this.single = false,
+    this.customerSearch,
+  });
+
+  final String title;
+  final List<Map<String, Object?>> items;
+  final Set<String> selected;
+  final bool single;
+  final Future<List<Map<String, Object?>>> Function(String)? customerSearch;
+
+  @override
+  State<_BusinessPickerDialog> createState() => _BusinessPickerDialogState();
+}
+
+class _BusinessPickerDialogState extends State<_BusinessPickerDialog> {
+  final _search = TextEditingController();
+  Timer? _timer;
+  late Set<String> _selected;
+  late List<Map<String, Object?>> _items;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = {...widget.selected}..remove('');
+    _items = widget.items;
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _lookup() async {
+    if (widget.customerSearch == null) {
+      setState(() {});
+      return;
+    }
+    setState(() => _loading = true);
+    try {
+      final items = await widget.customerSearch!(_search.text.trim());
+      if (mounted) {
+        setState(() {
+          _items = items;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _search.text.trim().toLowerCase();
+    final shown = widget.customerSearch == null
+        ? _items
+              .where(
+                (item) =>
+                    '${_text(item['displayName'])} ${_text(item['departmentName'])} ${_text(item['teamName'])}'
+                        .toLowerCase()
+                        .contains(query),
+              )
+              .toList()
+        : _items;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 420,
+        height: 470,
+        child: Column(
+          children: [
+            TextField(
+              controller: _search,
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                labelText: '搜索',
+              ),
+              onChanged: (_) {
+                _timer?.cancel();
+                _timer = Timer(const Duration(milliseconds: 300), _lookup);
+              },
+            ),
+            Row(
+              children: [
+                Text('已选 ${_selected.length} 位'),
+                const Spacer(),
+                TextButton(
+                  onPressed: _selected.isEmpty
+                      ? null
+                      : () => setState(_selected.clear),
+                  child: const Text('清空已选'),
+                ),
+              ],
+            ),
+            if (_loading) const LinearProgressIndicator(),
+            Expanded(
+              child: ListView.builder(
+                itemCount: shown.length,
+                itemBuilder: (context, index) {
+                  final item = shown[index];
+                  final id = _text(item['id']);
+                  return CheckboxListTile(
+                    title: Text(
+                      _text(item['name']).isNotEmpty
+                          ? _text(item['name'])
+                          : _text(item['displayName']),
+                    ),
+                    subtitle: _text(item['departmentName']).isEmpty
+                        ? null
+                        : Text(_text(item['departmentName'])),
+                    value: _selected.contains(id),
+                    onChanged: (_) => setState(() {
+                      if (_selected.contains(id)) {
+                        _selected.remove(id);
+                      } else {
+                        if (widget.single) _selected.clear();
+                        _selected.add(id);
+                      }
+                    }),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _selected),
+          child: const Text('确定'),
         ),
       ],
     );
@@ -2004,7 +2362,9 @@ class _CustomerDialogState extends State<_CustomerDialog> {
     _phone = TextEditingController(text: _text(customer?['phone']));
     _email = TextEditingController(text: _text(customer?['email']));
     _need = TextEditingController(text: _text(customer?['serviceNeed']));
-    _kind = _text(customer?['kind']).isEmpty ? 'company' : _text(customer?['kind']);
+    _kind = _text(customer?['kind']).isEmpty
+        ? 'company'
+        : _text(customer?['kind']);
   }
 
   @override
@@ -2197,7 +2557,8 @@ class _MembershipDialogState extends State<_MembershipDialog> {
   }
 
   Future<void> _pick(TextEditingController controller) async {
-    final initial = CompanyDate.tryParse(controller.text) ??
+    final initial =
+        CompanyDate.tryParse(controller.text) ??
         CompanyDate.fromDateTime(DateTime.now());
     final picked = await showDatePicker(
       context: context,
@@ -2366,7 +2727,8 @@ class _FulfillDialogState extends State<_FulfillDialog> {
   }
 
   Future<void> _pick() async {
-    final initial = CompanyDate.tryParse(_date.text) ??
+    final initial =
+        CompanyDate.tryParse(_date.text) ??
         CompanyDate.fromDateTime(DateTime.now());
     final picked = await showDatePicker(
       context: context,
@@ -2434,13 +2796,12 @@ class _Muted extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Text(text, style: const TextStyle(color: PandoraColors.muted)),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Text(text, style: const TextStyle(color: PandoraColors.muted)),
+  );
 }
 
 void _showError(BuildContext context, Object error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(userMessageFor(error))),
-  );
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(userMessageFor(error))));
 }

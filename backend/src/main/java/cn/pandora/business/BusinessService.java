@@ -79,17 +79,26 @@ public class BusinessService {
         BusinessPermissions.Scope read = permissions.customerReadScope(actor);
         BusinessPermissions.Scope write = permissions.customerWriteScope(actor);
         BusinessPermissions.Scope business = permissions.businessVisibilityScope(actor);
-        if (!read.covers(id) && !write.covers(id) && !business.covers(id))
-            throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在或无权查看");
+        boolean statsRead = false;
+        if (!read.covers(id) && !write.covers(id) && !business.covers(id)) {
+            permissions.requireStats(actor);
+            statsRead = db.find("SELECT 1 AS ok FROM business_record_customers bc "
+                    + "JOIN business_contributions c ON c.organization_id=bc.organization_id AND c.business_id=bc.business_id "
+                    + "WHERE bc.organization_id=? AND bc.customer_id=? LIMIT 1", actor.organizationId(), id) != null;
+            if (!statsRead) throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在或无权查看");
+        }
         var customer = db.find("SELECT c.id,c.kind,c.name,c.phone,c.email,c.service_need,c.row_version,c.created_at,c.updated_at "
                 + "FROM customers c WHERE c.organization_id=? AND c.id=?", actor.organizationId(), id);
         if (customer == null) throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在或无权查看");
         Map<String,Object> result = new LinkedHashMap<>(customer);
         boolean profileRead = read.covers(id);
+        if (!profileRead) {
+            result.remove("phone"); result.remove("email"); result.remove("serviceNeed");
+        }
         result.put("profileReadable", profileRead);
         result.put("contacts", profileRead ? contacts(actor.organizationId(), id) : List.of());
         result.put("memberships", profileRead ? memberships(actor.organizationId(), id, today(actor)) : List.of());
-        result.put("businessRecords", businessRecordHistory(actor, business, id));
+        result.put("businessRecords", statsRead ? List.of() : businessRecordHistory(actor, business, id));
         return result;
     }
 
@@ -217,15 +226,19 @@ public class BusinessService {
 
     @Transactional(readOnly=true, isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> businessRecord(Actor actor, String id) {
-        permissions.requireBusinessView(actor);
+        if (!permissions.canReadBusiness(actor)) permissions.requireStats(actor);
         var row = db.find("SELECT b.id,b.title,b.business_type,b.business_date,b.status,b.owner_employee_id,"
                 + "b.row_version,b.created_at,b.updated_at,o.display_name AS owner_name FROM business_records b "
                 + "JOIN users o ON o.organization_id=b.organization_id AND o.id=b.owner_employee_id "
                 + "WHERE b.organization_id=? AND b.id=?", actor.organizationId(), id);
         if (row == null) throw new ApiException(404, "NOT_FOUND", "业务记录不存在");
         var customerIds = customerIds(actor.organizationId(), id);
-        if (!permissions.businessVisibilityScope(actor).coversAll(customerIds))
-            throw new ApiException(404, "NOT_FOUND", "业务记录不存在");
+        if (!permissions.businessVisibilityScope(actor).coversAll(customerIds)) {
+            permissions.requireStats(actor);
+            if (db.find("SELECT 1 AS ok FROM business_contributions WHERE organization_id=? AND business_id=? LIMIT 1",
+                    actor.organizationId(), id) == null)
+                throw new ApiException(404, "NOT_FOUND", "业务记录不存在");
+        }
         return decorateBusiness(actor.organizationId(), row);
     }
 

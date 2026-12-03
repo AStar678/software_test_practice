@@ -47,7 +47,13 @@ public class AuthFilter extends OncePerRequestFilter {
             return;
         }
         boolean hrPath=req.getRequestURI().startsWith("/api/v1/hr/");
-        boolean hrAllowed=req.getRequestURI().startsWith("/api/v1/auth/") || hrPath;
+        String route=req.getMethod()+" "+req.getRequestURI();
+        boolean personnelPath=actor.hrSession() && (route.equals("GET /api/v1/admin/organization-plans")
+                || route.equals("POST /api/v1/admin/employees/search")
+                || route.equals("POST /api/v1/admin/employees")
+                || route.matches("GET /api/v1/admin/employees/[^/]+/offboarding")
+                || route.matches("POST /api/v1/admin/employees/[^/]+/offboard"));
+        boolean hrAllowed=req.getRequestURI().startsWith("/api/v1/auth/") || hrPath || personnelPath;
         if(actor.hrSession() && !hrAllowed) {
             res.setStatus(403);res.setContentType("application/json;charset=UTF-8");
             mapper.writeValue(res.getOutputStream(),Map.of("code","HR_SESSION_SCOPE_LIMITED",
@@ -60,7 +66,7 @@ public class AuthFilter extends OncePerRequestFilter {
                     "message","请使用员工人事入口登录后访问"));
             return;
         }
-        if(hrPath && !auth.hrAccessActive(actor.organizationId(),actor.id())) {
+        if((hrPath || personnelPath) && !auth.hrAccessActive(actor.organizationId(),actor.id())) {
             res.setStatus(403);res.setContentType("application/json;charset=UTF-8");
             mapper.writeValue(res.getOutputStream(),Map.of("code","HR_ACCESS_REVOKED",
                     "message","人事工作区权限已撤销"));
@@ -76,7 +82,7 @@ public class AuthFilter extends OncePerRequestFilter {
             mapper.writeValue(res.getOutputStream(),Map.of("code","BUSINESS_ROLE_REQUIRED",
                     "message","管理员请使用独立管理端"));return;
         }
-        if(actor.business() && req.getRequestURI().startsWith("/api/v1/admin/")) {
+        if(actor.business() && req.getRequestURI().startsWith("/api/v1/admin/") && !personnelPath) {
             res.setStatus(403);res.setContentType("application/json;charset=UTF-8");
             mapper.writeValue(res.getOutputStream(),Map.of("code","FORBIDDEN","message","需要独立管理员身份"));return;
         }

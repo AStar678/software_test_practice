@@ -9,6 +9,19 @@ import static org.mockito.Mockito.*;
 
 /** Four levels, two departments and four teams; legacy grants/titles never influence decisions. */
 class AccessTest {
+    @Test void personnelCommandsRequireAnActiveHrSessionAndGrant() {
+        var f=new Fixture();
+        Actor employee=f.actor("a1e");
+        assertThrows(cn.pandora.common.ApiException.class,()->f.access.requirePersonnel(employee));
+        Actor hr=employee.withSessionPurpose("hr");
+        when(f.db.find("SELECT 1 AS ok FROM hr_access_grants WHERE organization_id=? AND employee_id=? AND active=1",
+                "org","a1e")).thenReturn(null);
+        assertThrows(cn.pandora.common.ApiException.class,()->f.access.requirePersonnel(hr));
+        when(f.db.find("SELECT 1 AS ok FROM hr_access_grants WHERE organization_id=? AND employee_id=? AND active=1",
+                "org","a1e")).thenReturn(Map.of("ok",1));
+        assertDoesNotThrow(()->f.access.requirePersonnel(hr));
+        assertThrows(cn.pandora.common.ApiException.class,()->f.access.requirePersonnel(employee));
+    }
     private static Map<String,Object> row(Object... fields) {
         var row=new LinkedHashMap<String,Object>();row.put("organizationId","org");
         for(int i=0;i<fields.length;i+=2) row.put((String)fields[i],fields[i+1]);return row;

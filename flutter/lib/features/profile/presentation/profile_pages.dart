@@ -11,13 +11,19 @@ import '../../../core/theme/pandora_theme.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/domain/employee_user.dart';
 import '../domain/avatar_processor.dart';
+import '../../business/presentation/business_providers.dart';
 import 'profile_providers.dart';
 import 'profile_widgets.dart';
 
 class ProfileDetailPage extends ConsumerWidget {
-  const ProfileDetailPage({super.key, required this.personId});
+  const ProfileDetailPage({
+    super.key,
+    required this.personId,
+    this.businessFallback = false,
+  });
 
   final String personId;
+  final bool businessFallback;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,10 +33,67 @@ class ProfileDetailPage extends ConsumerWidget {
       body: SafeArea(
         child: profile.when(
           loading: () => const LoadingView(label: '正在读取资料'),
-          error: (error, _) => ErrorView(
-            error: error,
-            onRetry: () => ref.invalidate(personProfileProvider(personId)),
-          ),
+          error: (error, _) =>
+              businessFallback && error is ApiException && error.isNotFound
+              ? FutureBuilder<Map<String, Object?>>(
+                  future: ref.read(businessApiProvider).candidates(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return ErrorView(
+                        error: snapshot.error!,
+                        onRetry: () =>
+                            ref.invalidate(personProfileProvider(personId)),
+                      );
+                    }
+                    final people = snapshot.data?['items'];
+                    final matches = people is List
+                        ? people
+                              .whereType<Map>()
+                              .where(
+                                (person) =>
+                                    person['id']?.toString() == personId,
+                              )
+                              .toList()
+                        : const <Map>[];
+                    if (matches.isEmpty) {
+                      return snapshot.hasData
+                          ? const EmptyView(message: '当前无法查看该员工资料')
+                          : const LoadingView(label: '正在读取员工资料');
+                    }
+                    final person = matches.first;
+                    return ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        Text(
+                          person['displayName']?.toString() ?? '',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 16),
+                        for (final key in [
+                          'departmentName',
+                          'teamName',
+                          'positionName',
+                        ])
+                          if ((person[key]?.toString() ?? '').isNotEmpty)
+                            ListTile(
+                              title: Text(
+                                {
+                                  'departmentName': '部门',
+                                  'teamName': '团队',
+                                  'positionName': '职位',
+                                }[key]!,
+                              ),
+                              subtitle: Text(person[key].toString()),
+                            ),
+                      ],
+                    );
+                  },
+                )
+              : ErrorView(
+                  error: error,
+                  onRetry: () =>
+                      ref.invalidate(personProfileProvider(personId)),
+                ),
           data: (person) => _ProfileBody(
             person: person,
             actions: [
