@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
 import '../analytics/presentation/analytics_page.dart';
 import '../auth/presentation/password_change_page.dart';
+import '../business/presentation/business_providers.dart';
 import '../profile/presentation/profile_pages.dart';
 import '../profile/presentation/profile_providers.dart';
 import '../schedule/presentation/task_calendar_page.dart';
@@ -44,8 +45,10 @@ class MePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listenTabRefresh(AppTab.me, () {
       ref.invalidate(selfProfileProvider);
+      ref.invalidate(businessPermissionsProvider);
     });
     final user = ref.watch(currentUserProvider);
+    final business = ref.watch(businessPermissionsProvider);
     if (user == null) {
       return const Scaffold(body: Center(child: Text('未登录')));
     }
@@ -57,6 +60,18 @@ class MePage extends ConsumerWidget {
           children: [
             const SelfProfileCard(),
             const SizedBox(height: 12),
+            if (business.asData?.value.entryVisible == true) ...[
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.storefront_outlined),
+                  title: const Text('客户与业务'),
+                  subtitle: const Text('客户、会员履约、业务记录与员工贡献'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => GoRouterHelper.of(context).push('/business'),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Card(
               child: Column(
                 children: [
