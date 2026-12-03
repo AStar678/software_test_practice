@@ -1,0 +1,669 @@
+{
+  "updated": "2026-12-01T05:36:16.988619+00:00",
+  "database": "pandora_e13_business_ca58c34eb1c1",
+  "manifestVersion": 3,
+  "businessDate": "2026-12-01",
+  "preparedAt": "2026-12-01 05:36:16.098022",
+  "identities": {
+    "admin": {
+      "id": "f4548ebe-442e-3dbb-b013-e673708d90ed",
+      "accountType": "admin",
+      "identifier": "admin"
+    },
+    "colleague": {
+      "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+      "accountType": "employee",
+      "identifier": "13800000005"
+    },
+    "employee": {
+      "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+      "accountType": "employee",
+      "identifier": "13800000004"
+    },
+    "market": {
+      "id": "047a865c-e5e9-3b08-af34-e39ebfe84516",
+      "accountType": "employee",
+      "identifier": "13800000003"
+    },
+    "market-employee-1": {
+      "id": "ef3aa9dd-2f75-30a7-b55a-ef44b20da8c7",
+      "accountType": "employee",
+      "identifier": "13800000041"
+    },
+    "market-employee-2": {
+      "id": "b85ffd9b-effd-362f-880f-ad4fe638494a",
+      "accountType": "employee",
+      "identifier": "13800000042"
+    },
+    "market-head-1": {
+      "id": "48298083-6054-387b-b552-b3c37abe49d2",
+      "accountType": "employee",
+      "identifier": "13800000021"
+    },
+    "market-head-2": {
+      "id": "cbcd855b-fe0e-3770-b84e-5e50d42df11f",
+      "accountType": "employee",
+      "identifier": "13800000022"
+    },
+    "marketing": {
+      "id": "0823b201-6a24-3234-8e60-b77e82bb30b9",
+      "accountType": "employee",
+      "identifier": "13800000006"
+    },
+    "middle": {
+      "id": "21ace4e9-c3a1-301b-a6fc-58a3256cefd3",
+      "accountType": "employee",
+      "identifier": "13800000002"
+    },
+    "product-employee-1": {
+      "id": "2299f4c0-cbab-3064-ae60-0284a4b55cb7",
+      "accountType": "employee",
+      "identifier": "13800000031"
+    },
+    "product-employee-2": {
+      "id": "9536f941-546c-31ec-a1a1-2170af2ea8f8",
+      "accountType": "employee",
+      "identifier": "13800000032"
+    },
+    "product-head-1": {
+      "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+      "accountType": "employee",
+      "identifier": "13800000011"
+    },
+    "product-head-2": {
+      "id": "d65cf7c8-e78b-32d3-8ffb-59e4c8573977",
+      "accountType": "employee",
+      "identifier": "13800000012"
+    },
+    "upper": {
+      "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+      "accountType": "employee",
+      "identifier": "13800000001"
+    }
+  },
+  "objects": {
+    "admin": {
+      "id": "f4548ebe-442e-3dbb-b013-e673708d90ed",
+      "type": "admin"
+    },
+    "attachment-1583fd59-2976-3ffc-ad20-d20ce2190460": {
+      "id": "fa5684f2-5a24-3a9d-a8c9-bf32b908d368",
+      "type": "hr_attachment"
+    },
+    "attachment-fc6fa0f3-a461-313e-9f63-a08d2ff49dd9": {
+      "id": "f4baa40c-8f51-333f-b951-d28199822dfc",
+      "type": "hr_attachment"
+    },
+    "benefit-annual-quota": {
+      "id": "ace3a905-feb0-3081-9598-07711cbbdaa1",
+      "type": "membership_benefit"
+    },
+    "benefit-school-service": {
+      "id": "48976524-2a11-3c37-85fd-162cfbf71b1a",
+      "type": "membership_benefit"
+    },
+    "business-order": {
+      "id": "8c01d926-4ed5-3183-b151-fc196ebae8b0",
+      "type": "business_record"
+    },
+    "business-pending": {
+      "id": "18600d53-76ad-352d-8595-9b951ad688de",
+      "type": "business_record"
+    },
+    "business-salon": {
+      "id": "844863f6-1779-3603-bbcf-ce2b0d0ee5fd",
+      "type": "business_record"
+    },
+    "business-visit": {
+      "id": "a5b5b0f9-fe0d-36cc-9fd3-25e7f3c35e81",
+      "type": "business_record"
+    },
+    "colleague": {
+      "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+      "type": "employee"
+    },
+    "company-item-1": {
+      "id": "20064aba-3a43-4b76-b668-6ef0c5ab54cd",
+      "type": "home-item"
+    },
+    "company-item-10": {
+      "id": "afa9d1ee-1791-472d-a5e0-3c1ccd9983a1",
+      "type": "home-item"
+    },
+    "company-item-2": {
+      "id": "6cae111b-d765-4839-819c-e1b32a022a47",
+      "type": "home-item"
+    },
+    "company-item-3": {
+      "id": "97ab02bb-ba50-4dab-8693-038f6fea0080",
+      "type": "home-item"
+    },
+    "company-item-4": {
+      "id": "f651e6e0-271e-45f9-98c7-4fe84adf87e7",
+      "type": "home-item"
+    },
+    "company-item-5": {
+      "id": "6176f8f8-0d59-4958-b484-471cd47f56ae",
+      "type": "home-item"
+    },
+    "company-item-6": {
+      "id": "f488f5c4-9c40-4747-9515-6e5d5965eb43",
+      "type": "home-item"
+    },
+    "company-item-7": {
+      "id": "c6ad5126-4305-4208-96a6-4e8408bce9b2",
+      "type": "home-item"
+    },
+    "company-item-8": {
+      "id": "b0faf2d5-466d-43f7-ab1c-98d917ff3c5f",
+      "type": "home-item"
+    },
+    "company-item-9": {
+      "id": "ee2f5a31-eed4-4c26-b779-2ee0cc08bb75",
+      "type": "home-item"
+    },
+    "contact-school": {
+      "id": "8fbfade3-6b04-38d7-a7ee-f7987669d7a3",
+      "type": "customer_contact"
+    },
+    "contact-studio": {
+      "id": "ca458e1f-2b2d-30f0-ac44-e3ba2343455a",
+      "type": "customer_contact"
+    },
+    "contract-expired": {
+      "id": "453ad2cd-8726-3c52-b374-d577e1aa4f77",
+      "type": "hr_contract"
+    },
+    "contract-expiring": {
+      "id": "fc6fa0f3-a461-313e-9f63-a08d2ff49dd9",
+      "type": "hr_contract"
+    },
+    "contract-open": {
+      "id": "26d8a4b3-4331-3ef6-9934-c565a8b150ac",
+      "type": "hr_contract"
+    },
+    "contract-renewal": {
+      "id": "1583fd59-2976-3ffc-ad20-d20ce2190460",
+      "type": "hr_contract"
+    },
+    "contract-renewed": {
+      "id": "59134444-7168-3102-bd75-b560a6b84685",
+      "type": "hr_contract"
+    },
+    "customer-personal": {
+      "id": "eea905b1-1e1c-34ce-a8ab-b97860fb225b",
+      "type": "customer"
+    },
+    "customer-school": {
+      "id": "7e763332-7b89-352e-b767-56e1916b6120",
+      "type": "customer"
+    },
+    "customer-studio": {
+      "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+      "type": "customer"
+    },
+    "department-production": {
+      "id": "ed9d6159-a326-3df2-b539-b2455cb87eb3",
+      "type": "departments"
+    },
+    "department-story": {
+      "id": "7041c095-3225-3fa0-9dee-08d6f0ae7982",
+      "type": "departments"
+    },
+    "employee": {
+      "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+      "type": "employee"
+    },
+    "fulfillment-annual-0": {
+      "id": "e01a7ac6-69f4-39d3-8a73-cc3300e0d24e",
+      "type": "benefit_fulfillment"
+    },
+    "fulfillment-annual-1": {
+      "id": "be116121-7f30-348f-bcb8-4b16340c6af4",
+      "type": "benefit_fulfillment"
+    },
+    "hr-access-employee": {
+      "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+      "type": "hr_access"
+    },
+    "hr-profile-colleague": {
+      "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+      "type": "hr_profile"
+    },
+    "hr-profile-employee": {
+      "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+      "type": "hr_profile"
+    },
+    "log-employee-0": {
+      "id": "a427efb6-4da2-43ba-a4eb-e679108d5852",
+      "type": "log"
+    },
+    "log-employee-1": {
+      "id": "80ff9cff-5fb0-4acb-aca2-0f07f3590109",
+      "type": "log"
+    },
+    "log-employee-2": {
+      "id": "80c4ceff-857c-4e7f-ae92-8639b53c79cb",
+      "type": "log"
+    },
+    "log-middle-0": {
+      "id": "fae89a4c-7bee-4330-a6ad-dd7586ca51aa",
+      "type": "log"
+    },
+    "log-middle-1": {
+      "id": "09be2cda-55c6-4942-8c46-9d0520e52f3b",
+      "type": "log"
+    },
+    "log-middle-2": {
+      "id": "375a9505-7cc5-4f54-bddf-f4584869cee4",
+      "type": "log"
+    },
+    "log-product-head-1-0": {
+      "id": "17f3c769-327a-4e3e-b7d2-25c1aa6b18fe",
+      "type": "log"
+    },
+    "log-product-head-1-1": {
+      "id": "156fda08-ad23-4a3a-ae99-e5004e436682",
+      "type": "log"
+    },
+    "log-product-head-1-2": {
+      "id": "84ebad3c-1af4-49f2-b3ec-1a7bac131cf3",
+      "type": "log"
+    },
+    "log-upper-0": {
+      "id": "5a2f09e1-7c28-4436-8a9a-7faf0a90173a",
+      "type": "log"
+    },
+    "log-upper-1": {
+      "id": "43bedbdc-2f07-40f9-8249-ac7ce5a00cca",
+      "type": "log"
+    },
+    "log-upper-2": {
+      "id": "92a5df90-faaa-4591-8c04-6cf85db25898",
+      "type": "log"
+    },
+    "market": {
+      "id": "047a865c-e5e9-3b08-af34-e39ebfe84516",
+      "type": "employee"
+    },
+    "market-employee-1": {
+      "id": "ef3aa9dd-2f75-30a7-b55a-ef44b20da8c7",
+      "type": "employee"
+    },
+    "market-employee-2": {
+      "id": "b85ffd9b-effd-362f-880f-ad4fe638494a",
+      "type": "employee"
+    },
+    "market-head-1": {
+      "id": "48298083-6054-387b-b552-b3c37abe49d2",
+      "type": "employee"
+    },
+    "market-head-2": {
+      "id": "cbcd855b-fe0e-3770-b84e-5e50d42df11f",
+      "type": "employee"
+    },
+    "marketing": {
+      "id": "0823b201-6a24-3234-8e60-b77e82bb30b9",
+      "type": "employee"
+    },
+    "membership-annual": {
+      "id": "7862d23a-e805-3bb0-bf66-02d94c0fd069",
+      "type": "membership"
+    },
+    "membership-school": {
+      "id": "73870689-4562-3408-8230-14b1d4bd4842",
+      "type": "membership"
+    },
+    "middle": {
+      "id": "21ace4e9-c3a1-301b-a6fc-58a3256cefd3",
+      "type": "employee"
+    },
+    "product-employee-1": {
+      "id": "2299f4c0-cbab-3064-ae60-0284a4b55cb7",
+      "type": "employee"
+    },
+    "product-employee-2": {
+      "id": "9536f941-546c-31ec-a1a1-2170af2ea8f8",
+      "type": "employee"
+    },
+    "product-head-1": {
+      "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+      "type": "employee"
+    },
+    "product-head-2": {
+      "id": "d65cf7c8-e78b-32d3-8ffb-59e4c8573977",
+      "type": "employee"
+    },
+    "tag-animation": {
+      "id": "f63a48a9-e5f6-33d1-a641-6dd8b9e16ce7",
+      "type": "tag"
+    },
+    "tag-focus": {
+      "id": "39d0d3ff-b9b3-3cf7-914c-8c083f3f0e70",
+      "type": "tag"
+    },
+    "task-chain-leaf": {
+      "id": "20abdb1b-5483-47c6-beb3-f2a280e803c7",
+      "type": "task"
+    },
+    "task-chain-middle": {
+      "id": "62c53e6b-2d1d-4e64-bb58-ac9cca5fb0dc",
+      "type": "task"
+    },
+    "task-chain-parent": {
+      "id": "9a00b479-660b-4002-b443-c2c08a292995",
+      "type": "task"
+    },
+    "task-chain-team": {
+      "id": "96440ba6-9a25-404e-bbb9-6c7cdc3cff74",
+      "type": "task"
+    },
+    "task-comment-revoked": {
+      "id": "7d352187-bd28-42d1-8a51-4c341eec57d7",
+      "type": "task"
+    },
+    "task-completed": {
+      "id": "55719bd4-b9ea-4664-ae1e-20358e0cf053",
+      "type": "task"
+    },
+    "task-creation-expired": {
+      "id": "19e6edca-beaa-459a-a370-28753b5146ec",
+      "type": "task"
+    },
+    "task-creation-pending": {
+      "id": "f1db0ffb-ccdf-4cfe-bf86-303b5912088a",
+      "type": "task"
+    },
+    "task-creation-rejected": {
+      "id": "64d7e348-88dd-4a1d-acd5-942c61cc543c",
+      "type": "task"
+    },
+    "task-creation-withdrawn": {
+      "id": "15d0172d-2711-4ac5-be19-0cb6e4f0b76b",
+      "type": "task"
+    },
+    "task-creator-only": {
+      "id": "d8e2aee9-1b94-4f31-a7a3-62a081c18fbb",
+      "type": "task"
+    },
+    "task-cross-department": {
+      "id": "f71aa99d-84f7-4460-a6b7-ec1d9ba47b41",
+      "type": "task"
+    },
+    "task-cross-month": {
+      "id": "bd5e0d2e-8677-4ace-bc3a-271f7f2b7ac6",
+      "type": "task"
+    },
+    "task-doing": {
+      "id": "45fbda6b-2fb3-45c3-8b90-19d701fe7c4e",
+      "type": "task"
+    },
+    "task-employee-1": {
+      "id": "2887a92d-9d96-448b-ae7c-f56e6200dafd",
+      "type": "task"
+    },
+    "task-employee-2": {
+      "id": "b052f3b4-51e5-434a-8cc4-1b6f95b2872f",
+      "type": "task"
+    },
+    "task-employee-3": {
+      "id": "007c3bec-fa05-49ca-884b-433675b562c9",
+      "type": "task"
+    },
+    "task-employee-4": {
+      "id": "32167591-0fb8-4197-89ed-1458bfd682f8",
+      "type": "task"
+    },
+    "task-employee-5": {
+      "id": "642ae73b-fe84-4289-8e6a-faa28bb0e55f",
+      "type": "task"
+    },
+    "task-employee-6": {
+      "id": "5b737ae2-558f-45a1-9842-760152405f3c",
+      "type": "task"
+    },
+    "task-employee-7": {
+      "id": "59e671bf-1edb-4706-a906-1af108b8084c",
+      "type": "task"
+    },
+    "task-employee-8": {
+      "id": "678578d5-a3d6-47cb-a174-69ee550672f6",
+      "type": "task"
+    },
+    "task-handover": {
+      "id": "610ade42-94cb-4996-a319-2cfe7fed5d26",
+      "type": "task"
+    },
+    "task-middle-1": {
+      "id": "c52b51cb-ee94-4227-87fe-3ce9fa3d8400",
+      "type": "task"
+    },
+    "task-middle-10": {
+      "id": "6b0857f5-21e6-4780-b924-c4f6abc0ff36",
+      "type": "task"
+    },
+    "task-middle-11": {
+      "id": "60989aae-f236-4e80-b8dd-aecdbeb467a7",
+      "type": "task"
+    },
+    "task-middle-12": {
+      "id": "9d9369af-0cfa-4580-a99f-b9df30ca96ed",
+      "type": "task"
+    },
+    "task-middle-2": {
+      "id": "139d767a-9512-4491-9d33-c3e56a251965",
+      "type": "task"
+    },
+    "task-middle-3": {
+      "id": "657b6119-33e8-4901-b6be-f8c5504933f2",
+      "type": "task"
+    },
+    "task-middle-4": {
+      "id": "93c750c2-c3f4-45ff-9a5a-d60da19d9a05",
+      "type": "task"
+    },
+    "task-middle-5": {
+      "id": "5fa9e00d-ee29-4a6e-8616-9ebd6c29f3d4",
+      "type": "task"
+    },
+    "task-middle-6": {
+      "id": "4c8d096d-9936-4ad9-a335-6eb13569a4a9",
+      "type": "task"
+    },
+    "task-middle-7": {
+      "id": "f63f9bc3-5495-42bc-ba59-ac3e13c70bcc",
+      "type": "task"
+    },
+    "task-middle-8": {
+      "id": "a1f3747d-50e3-46da-930d-2023ff14d884",
+      "type": "task"
+    },
+    "task-middle-9": {
+      "id": "ca7f074e-ea87-46bf-9aac-510400a6f672",
+      "type": "task"
+    },
+    "task-pending-complete": {
+      "id": "e9079644-ec67-4bea-9ad5-e2752c878b70",
+      "type": "task"
+    },
+    "task-product-head-1-1": {
+      "id": "a02bfdd6-2b5d-4b31-9c48-3e9e57b0fa6d",
+      "type": "task"
+    },
+    "task-product-head-1-10": {
+      "id": "d5cc4fd5-dad1-401b-a779-f372d6e4bd06",
+      "type": "task"
+    },
+    "task-product-head-1-11": {
+      "id": "be3f067a-d30f-45d8-98a9-5da83b66c709",
+      "type": "task"
+    },
+    "task-product-head-1-12": {
+      "id": "d539ab60-7578-4e55-8fd2-ba473bca6e99",
+      "type": "task"
+    },
+    "task-product-head-1-2": {
+      "id": "006157c7-cec9-4feb-b693-cdcd328c9c67",
+      "type": "task"
+    },
+    "task-product-head-1-3": {
+      "id": "2feb2770-0e58-4d0d-bacf-b33ddc413547",
+      "type": "task"
+    },
+    "task-product-head-1-4": {
+      "id": "67729522-1c41-4654-9d93-e8357fde6d49",
+      "type": "task"
+    },
+    "task-product-head-1-5": {
+      "id": "4e350773-6546-4d6e-bc1d-32ebdcc46e07",
+      "type": "task"
+    },
+    "task-product-head-1-6": {
+      "id": "ecfebe7c-5df2-4726-aed0-3a29cb23c7cf",
+      "type": "task"
+    },
+    "task-product-head-1-7": {
+      "id": "c51f6056-e28a-4db9-a200-d563a55b1dc2",
+      "type": "task"
+    },
+    "task-product-head-1-8": {
+      "id": "8c519184-2cd1-4a5c-817a-59ca1284aa5c",
+      "type": "task"
+    },
+    "task-product-head-1-9": {
+      "id": "f6c342a9-55cc-4e72-827f-5143ffde9cbd",
+      "type": "task"
+    },
+    "task-reopened": {
+      "id": "7d8d08f4-ee73-4e5a-910b-ef1b7fb530be",
+      "type": "task"
+    },
+    "task-takeover": {
+      "id": "420299cd-7f59-4d20-85c3-b4bfcbe9dfde",
+      "type": "task"
+    },
+    "task-upper-1": {
+      "id": "01423a52-78c8-4bbd-8866-dbdb3b90a1e2",
+      "type": "task"
+    },
+    "task-upper-10": {
+      "id": "b02bd8bc-cb0f-4e15-bece-2567bcc3cfb4",
+      "type": "task"
+    },
+    "task-upper-11": {
+      "id": "63363dc9-d1a3-44f0-b906-fe1b2a2122f7",
+      "type": "task"
+    },
+    "task-upper-12": {
+      "id": "f1961033-e86a-4543-871f-fb664b060db3",
+      "type": "task"
+    },
+    "task-upper-2": {
+      "id": "b7cc5375-a269-4655-beaf-3360907dc275",
+      "type": "task"
+    },
+    "task-upper-3": {
+      "id": "3748abbc-c545-4d44-8a7a-5a4025cc5cde",
+      "type": "task"
+    },
+    "task-upper-4": {
+      "id": "5a08557d-38b2-444f-b291-ee1bc8895553",
+      "type": "task"
+    },
+    "task-upper-5": {
+      "id": "40bee381-3d4a-4a8a-9154-013ec9d9645b",
+      "type": "task"
+    },
+    "task-upper-6": {
+      "id": "3a760b46-71b1-4243-8c7f-31c826a18299",
+      "type": "task"
+    },
+    "task-upper-7": {
+      "id": "6b0c9aed-1540-4fe7-b879-8bb60c88e301",
+      "type": "task"
+    },
+    "task-upper-8": {
+      "id": "7ad0ffd2-2d36-4ac7-b4a0-ce11fa0a8948",
+      "type": "task"
+    },
+    "task-upper-9": {
+      "id": "8cc1cb43-ab75-4ad7-8365-4efb4fb25fff",
+      "type": "task"
+    },
+    "team-compositing": {
+      "id": "9b1026c6-5e4a-3985-81a7-6c379205cdfe",
+      "type": "teams"
+    },
+    "team-key-art": {
+      "id": "2d815d02-1a43-3c99-8427-a11345e898b9",
+      "type": "teams"
+    },
+    "team-script": {
+      "id": "f531a8d2-544f-378a-9206-260cb7141510",
+      "type": "teams"
+    },
+    "team-story-board": {
+      "id": "a67ba15c-3f03-3fea-b96d-fe101261c6e8",
+      "type": "teams"
+    },
+    "title-department": {
+      "id": "f0a3ea3b-3271-3cb5-8aff-aebab00bcbf8",
+      "type": "positions"
+    },
+    "title-employee": {
+      "id": "844748c1-01f8-37ed-afe0-fc44aeca6ab4",
+      "type": "positions"
+    },
+    "title-founder": {
+      "id": "d7009935-f865-30da-9221-f6986199f0d5",
+      "type": "positions"
+    },
+    "title-producer": {
+      "id": "5b2689f6-9adf-3356-9230-3e8a976c91ab",
+      "type": "positions"
+    },
+    "title-team": {
+      "id": "ec2e1e15-5a84-37d8-a5db-0ca8e846f5bd",
+      "type": "positions"
+    },
+    "title-writer": {
+      "id": "e1f55f7b-51ad-34cf-842e-e3d25b425d07",
+      "type": "positions"
+    },
+    "upper": {
+      "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+      "type": "employee"
+    }
+  },
+  "counts": {
+    "users": 14,
+    "admin_accounts": 1,
+    "employee_placements": 14,
+    "departments": 2,
+    "teams": 4,
+    "tasks": 62,
+    "task_versions": 72,
+    "approval_requests": 72,
+    "work_logs": 12,
+    "home_items": 10,
+    "task_business_transfers": 1,
+    "handover_requests": 1,
+    "task_log_comments": 2,
+    "notifications": 266,
+    "customers": 3,
+    "customer_contacts": 2,
+    "customer_memberships": 2,
+    "membership_benefits": 2,
+    "benefit_fulfillments": 2,
+    "business_records": 4,
+    "business_record_customers": 5,
+    "business_record_participants": 7,
+    "business_contributions": 9,
+    "customer_business_grants": 5,
+    "customer_business_grant_customers": 2,
+    "hr_access_grants": 1,
+    "hr_employee_profiles": 2,
+    "hr_contracts": 5,
+    "hr_contract_attachments": 2
+  }
+}

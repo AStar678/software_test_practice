@@ -1,0 +1,18 @@
+PASS  same PC login entry distinguishes administrator and employee HR without fallback
+PASS  administrator keeps the original console and sees the HR access entry
+PASS  administrator console has no customer-business module
+PASS  administrator HR access page lists employees and the grant state
+PASS  the granted HR employee is marked in the administrator page
+PASS  administrator logout returns to the same login entry
+PASS  employee HR login enters only the HR workspace
+PASS  HR login loads no administrator data
+PASS  HR navigation has no administrator or customer-business tabs
+PASS  HR employee directory is visible with no login phone or identity number
+PASS  HR opens the employee file without expanding identity access
+PASS  HR saves supplementary duties from the browser
+PASS  HR registers a contract from the browser and reads it back
+PASS  HR contract records expose no file content in the page state
+PASS  HR expiry page renders the company-date contract reminders
+PASS  HR navigation never exposes the customer-business entry
+PASS  administrator can return after an HR session
+PASS  switching identities removes the HR employee page from the visible console

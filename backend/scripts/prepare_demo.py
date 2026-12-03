@@ -5,6 +5,13 @@ First run on an empty database:
   python3 backend/scripts/prepare_demo.py --database pandora_demo --demo-marker local-web-v3 --initialize
 Repeat without --initialize. The marker and manifest version must match on every run.
 The command owns a short-lived packaged service; it does not touch the normal application process.
+
+Phase-two demo identities: founder `13800000001 / 111`; administrator `admin / 111`;
+HR employee `13800000004 / 111` (seeded HR access); ordinary employee
+`13800000005 / 111` (no HR access until granted). The synthetic business data covers a
+personal annual pass, two company customers, a pending service, a happened order, a visit,
+a two-customer salon, scoped customer/business grants, expiring/expired/renewed/open HR
+contracts and PDF attachments. Normal startup/upgrade never creates these examples.
 """
 from __future__ import annotations
 import argparse
@@ -43,7 +50,11 @@ def manifest(db):
             'preparedAt':identity[0][3],'identities':people,'objects':keys,
             'counts':{table:db.scalar('SELECT COUNT(*) FROM '+table) for table in
                       ('users','admin_accounts','employee_placements','departments','teams','tasks','task_versions',
-                       'approval_requests','work_logs','home_items','task_business_transfers','handover_requests','task_log_comments','notifications')}}
+                       'approval_requests','work_logs','home_items','task_business_transfers','handover_requests','task_log_comments','notifications',
+                       'customers','customer_contacts','customer_memberships','membership_benefits','benefit_fulfillments',
+                       'business_records','business_record_customers','business_record_participants','business_contributions',
+                       'customer_business_grants','customer_business_grant_customers','hr_access_grants','hr_employee_profiles',
+                       'hr_contracts','hr_contract_attachments')}}
 
 
 def prepare(database,marker,initialize=False,port=18194,output=None):

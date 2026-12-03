@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/password_change_page.dart';
+import '../../features/business/presentation/business_pages.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/approvals/presentation/approvals_pages.dart';
 import '../../features/daily_items/presentation/daily_item_pages.dart';
@@ -87,6 +88,18 @@ class AppRoutes {
   static String log(String id) => '/logs/$id';
   static String logEdit(String id) => '/logs/$id/edit';
   static const tags = '/tags';
+
+  static const business = '/business';
+  static const businessCustomers = '/business/customers';
+  static const businessRecords = '/business/records';
+  static const businessStats = '/business/stats';
+  static const businessGrants = '/business/grants';
+  static const businessRecordNew = '/business/records/new';
+  static const businessRecordPattern = '/business/records/:id';
+  static const businessRecordEditPattern = '/business/records/:id/edit';
+  static const businessCustomerPattern = '/business/customers/:id';
+  static String businessCustomer(String id) => '/business/customers/$id';
+  static String businessRecord(String id) => '/business/records/$id';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -183,6 +196,61 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.business,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const BusinessWorkspacePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.businessCustomers,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const BusinessWorkspacePage(initialView: 'customers'),
+      ),
+      GoRoute(
+        path: AppRoutes.businessRecords,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const BusinessWorkspacePage(initialView: 'records'),
+      ),
+      GoRoute(
+        path: AppRoutes.businessStats,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const BusinessWorkspacePage(initialView: 'stats'),
+      ),
+      GoRoute(
+        path: AppRoutes.businessGrants,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const BusinessWorkspacePage(initialView: 'grants'),
+      ),
+      GoRoute(
+        path: AppRoutes.businessRecordNew,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const BusinessRecordFormPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.businessRecordEditPattern,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => BusinessRecordFormPage(
+          recordId: state.pathParameters['id'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.businessRecordPattern,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => BusinessRecordPage(
+          recordId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.businessCustomerPattern,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => BusinessCustomerPage(
+          customerId: state.pathParameters['id'] ?? '',
+        ),
       ),
       GoRoute(
         path: AppRoutes.homeEvents,

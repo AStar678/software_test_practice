@@ -1,0 +1,95 @@
+{
+  "updated": "2026-12-01T03:27:31.490918+00:00",
+  "checks": [
+    {
+      "check": "same PC login entry distinguishes administrator and employee HR without fallback",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "administrator keeps the original console and sees the HR access entry",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "administrator console has no customer-business module",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "administrator HR access page lists employees and the grant state",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the granted HR employee is marked in the administrator page",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "administrator logout returns to the same login entry",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "employee HR login enters only the HR workspace",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "HR login loads no administrator data",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "HR navigation has no administrator or customer-business tabs",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "HR employee directory is visible with no login phone or identity number",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "HR opens the employee file without expanding identity access",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "HR saves supplementary duties from the browser",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "HR registers a contract from the browser and reads it back",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "HR contract records expose no file content in the page state",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "HR expiry page renders the company-date contract reminders",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "HR navigation never exposes the customer-business entry",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "administrator can return after an HR session",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "switching identities removes the HR employee page from the visible console",
+      "pass": true,
+      "evidence": "real Chrome"
+    }
+  ]
+}

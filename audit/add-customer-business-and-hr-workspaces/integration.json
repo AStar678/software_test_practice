@@ -1,0 +1,755 @@
+{
+  "updated": "2026-12-01T05:36:26.792962+00:00",
+  "checks": [
+    {
+      "check": "demo identities sign in",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "all phase-two tables exist in the isolated database",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "demo business tables contain synthetic rows only after explicit preparation",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "employee summary is entry-visible and limited to the seeded customer scope",
+      "pass": true,
+      "evidence": {
+        "founder": false,
+        "entryVisible": true,
+        "permissions": {
+          "customer_read": {
+            "granted": true,
+            "scopeType": "selected",
+            "customerIds": [
+              "97aba1ef-c1d9-36c0-8949-c110c41e6429"
+            ]
+          },
+          "customer_write": {
+            "granted": false,
+            "scopeType": null,
+            "customerIds": []
+          },
+          "business_write": {
+            "granted": false,
+            "scopeType": null,
+            "customerIds": []
+          },
+          "employee_stats": {
+            "granted": false,
+            "scopeType": null,
+            "customerIds": []
+          }
+        }
+      }
+    },
+    {
+      "check": "selected reader sees only its granted customer",
+      "pass": true,
+      "evidence": [
+        "青禾文创"
+      ]
+    },
+    {
+      "check": "unauthorized search does not leak a customer or a fake total",
+      "pass": true,
+      "evidence": {
+        "items": [],
+        "total": 0,
+        "limit": 50,
+        "offset": 0,
+        "nextOffset": null
+      }
+    },
+    {
+      "check": "direct customer request outside the scope returns not found",
+      "pass": true,
+      "evidence": {
+        "code": "CUSTOMER_NOT_FOUND",
+        "message": "客户不存在或无权查看"
+      }
+    },
+    {
+      "check": "non-founder cannot delegate a module grant",
+      "pass": true,
+      "evidence": {
+        "code": "FOUNDER_REQUIRED",
+        "message": "只有本公司固定创始人可以维护业务授权"
+      }
+    },
+    {
+      "check": "independent administrator has no customer business route",
+      "pass": true,
+      "evidence": {
+        "code": "BUSINESS_ROLE_REQUIRED",
+        "message": "管理员请使用独立管理端"
+      }
+    },
+    {
+      "check": "customer creation requires full customer maintenance, not a selected scope",
+      "pass": true,
+      "evidence": {
+        "code": "CUSTOMER_SCOPE_REQUIRED",
+        "message": "新建客户需要全客户维护权限"
+      }
+    },
+    {
+      "check": "founder creates a company customer and reads it back",
+      "pass": true,
+      "evidence": {
+        "id": "e6c28faa-d353-4fac-aa8c-5aeeb104da1c",
+        "kind": "company",
+        "name": "验收企业",
+        "phone": "13900001111",
+        "email": "accept@example.test",
+        "serviceNeed": "验收履约",
+        "rowVersion": 1,
+        "createdAt": "2026-12-01T05:36:24.699383Z",
+        "updatedAt": "2026-12-01T05:36:24.699383Z",
+        "profileReadable": true,
+        "contacts": [],
+        "memberships": [],
+        "businessRecords": []
+      }
+    },
+    {
+      "check": "customer idempotent replay returns the same row",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "company contact is saved",
+      "pass": true,
+      "evidence": {
+        "id": "6707e3ce-e4fe-4442-a589-4ec846badbc1",
+        "rowVersion": 1,
+        "customerId": "e6c28faa-d353-4fac-aa8c-5aeeb104da1c"
+      }
+    },
+    {
+      "check": "annual membership is active on the company date",
+      "pass": true,
+      "evidence": "active"
+    },
+    {
+      "check": "quota use records one occurrence and leaves one remaining",
+      "pass": true,
+      "evidence": {
+        "id": "5ec27320-a3f5-4645-8771-016d70cb0db1",
+        "name": "演出核销",
+        "fulfillmentMode": "quota",
+        "quotaTotal": 2,
+        "usedCount": 1,
+        "completedOn": null,
+        "rowVersion": 2,
+        "remaining": 1,
+        "fulfillments": [
+          {
+            "id": "c041df89-72e6-49aa-b61b-990b105c45b6",
+            "occurredOn": "2026-11-30",
+            "action": "use",
+            "amount": 1,
+            "createdAt": "2026-12-01T05:36:24.796555Z"
+          }
+        ]
+      }
+    },
+    {
+      "check": "same idempotency key does not double count",
+      "pass": true,
+      "evidence": {
+        "id": "5ec27320-a3f5-4645-8771-016d70cb0db1",
+        "name": "演出核销",
+        "remaining": 1,
+        "usedCount": 1,
+        "quotaTotal": 2,
+        "rowVersion": 2,
+        "completedOn": null,
+        "fulfillments": [
+          {
+            "id": "c041df89-72e6-49aa-b61b-990b105c45b6",
+            "action": "use",
+            "amount": 1,
+            "createdAt": "2026-12-01T05:36:24.796555Z",
+            "occurredOn": "2026-11-30"
+          }
+        ],
+        "fulfillmentMode": "quota"
+      }
+    },
+    {
+      "check": "quota overage is refused without changing history",
+      "pass": true,
+      "evidence": {
+        "code": "QUOTA_EXCEEDED",
+        "message": "使用次数不能超过权益额度"
+      }
+    },
+    {
+      "check": "future actual occurrence is refused",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "履约日期不能晚于公司今天"
+      }
+    },
+    {
+      "check": "completion fulfillment records the occurrence without quota",
+      "pass": true,
+      "evidence": {
+        "id": "81a5d2d4-b037-482e-a261-38af706af0e1",
+        "name": "工作坊完成",
+        "fulfillmentMode": "completion",
+        "quotaTotal": null,
+        "usedCount": 0,
+        "completedOn": "2026-12-01",
+        "rowVersion": 2,
+        "remaining": 0,
+        "fulfillments": [
+          {
+            "id": "8854489d-0b58-48fe-bbfa-6101cf6490cc",
+            "occurredOn": "2026-12-01",
+            "action": "complete",
+            "amount": 0,
+            "createdAt": "2026-12-01T05:36:24.860371Z"
+          }
+        ]
+      }
+    },
+    {
+      "check": "completion cannot be recorded twice",
+      "pass": true,
+      "evidence": {
+        "code": "ALREADY_COMPLETED",
+        "message": "该权益已完成"
+      }
+    },
+    {
+      "check": "founder records a pending business with one owner and one participant",
+      "pass": true,
+      "evidence": {
+        "id": "fa3362bf-533d-428a-97bc-7fb359354dc2",
+        "title": "验收待开展业务",
+        "businessType": "service",
+        "businessDate": "2026-12-03",
+        "status": "pending",
+        "ownerEmployeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "rowVersion": 1,
+        "createdAt": "2026-12-01T05:36:24.886823Z",
+        "updatedAt": "2026-12-01T05:36:24.886823Z",
+        "ownerName": "亚里士多德",
+        "customers": [
+          {
+            "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "name": "青禾文创",
+            "kind": "company"
+          }
+        ],
+        "participants": [
+          {
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "欧几里得"
+          }
+        ]
+      }
+    },
+    {
+      "check": "duplicate customer association is rejected",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "客户不能重复关联"
+      }
+    },
+    {
+      "check": "marking happened freezes the actual date and roster",
+      "pass": true,
+      "evidence": {
+        "id": "fa3362bf-533d-428a-97bc-7fb359354dc2",
+        "title": "验收待开展业务",
+        "businessType": "service",
+        "businessDate": "2026-11-30",
+        "status": "happened",
+        "ownerEmployeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "rowVersion": 2,
+        "createdAt": "2026-12-01T05:36:24.886823Z",
+        "updatedAt": "2026-12-01T05:36:24.916587Z",
+        "ownerName": "亚里士多德",
+        "customers": [
+          {
+            "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "name": "青禾文创",
+            "kind": "company"
+          }
+        ],
+        "participants": [
+          {
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "欧几里得"
+          }
+        ]
+      }
+    },
+    {
+      "check": "happened business cannot be rewritten",
+      "pass": true,
+      "evidence": {
+        "code": "BUSINESS_RECORD_FROZEN",
+        "message": "已发生或已取消的业务记录不能修改"
+      }
+    },
+    {
+      "check": "employee stats count owner and participant once with a truthful total",
+      "pass": true,
+      "evidence": {
+        "employee": {
+          "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "displayName": "亚里士多德"
+        },
+        "from": "2026-11-26",
+        "to": "2026-12-01",
+        "total": 4,
+        "ownerCount": 1,
+        "participantCount": 3,
+        "items": [
+          {
+            "businessId": "844863f6-1779-3603-bbcf-ce2b0d0ee5fd",
+            "businessType": "salon",
+            "businessDate": "2026-11-30",
+            "contributionRole": "participant",
+            "summary": "沙龙 · 2026-11-30"
+          },
+          {
+            "businessId": "fa3362bf-533d-428a-97bc-7fb359354dc2",
+            "businessType": "service",
+            "businessDate": "2026-11-30",
+            "contributionRole": "owner",
+            "summary": "会员服务 · 2026-11-30"
+          },
+          {
+            "businessId": "a5b5b0f9-fe0d-36cc-9fd3-25e7f3c35e81",
+            "businessType": "visit",
+            "businessDate": "2026-11-29",
+            "contributionRole": "participant",
+            "summary": "企业参访 · 2026-11-29"
+          },
+          {
+            "businessId": "8c01d926-4ed5-3183-b151-fc196ebae8b0",
+            "businessType": "order",
+            "businessDate": "2026-11-26",
+            "contributionRole": "participant",
+            "summary": "订单 · 2026-11-26"
+          }
+        ],
+        "limit": 50,
+        "offset": 0,
+        "nextOffset": null
+      }
+    },
+    {
+      "check": "stats rows never contain customer names or business titles",
+      "pass": true,
+      "evidence": [
+        {
+          "businessId": "844863f6-1779-3603-bbcf-ce2b0d0ee5fd",
+          "businessType": "salon",
+          "businessDate": "2026-11-30",
+          "contributionRole": "participant",
+          "summary": "沙龙 · 2026-11-30"
+        },
+        {
+          "businessId": "fa3362bf-533d-428a-97bc-7fb359354dc2",
+          "businessType": "service",
+          "businessDate": "2026-11-30",
+          "contributionRole": "owner",
+          "summary": "会员服务 · 2026-11-30"
+        },
+        {
+          "businessId": "a5b5b0f9-fe0d-36cc-9fd3-25e7f3c35e81",
+          "businessType": "visit",
+          "businessDate": "2026-11-29",
+          "contributionRole": "participant",
+          "summary": "企业参访 · 2026-11-29"
+        },
+        {
+          "businessId": "8c01d926-4ed5-3183-b151-fc196ebae8b0",
+          "businessType": "order",
+          "businessDate": "2026-11-26",
+          "contributionRole": "participant",
+          "summary": "订单 · 2026-11-26"
+        }
+      ]
+    },
+    {
+      "check": "stats paging preserves the eligible total and next offset",
+      "pass": true,
+      "evidence": {
+        "employee": {
+          "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "displayName": "亚里士多德"
+        },
+        "from": "2026-11-26",
+        "to": "2026-12-01",
+        "total": 4,
+        "ownerCount": 1,
+        "participantCount": 3,
+        "items": [
+          {
+            "businessId": "844863f6-1779-3603-bbcf-ce2b0d0ee5fd",
+            "businessType": "salon",
+            "businessDate": "2026-11-30",
+            "contributionRole": "participant",
+            "summary": "沙龙 · 2026-11-30"
+          }
+        ],
+        "limit": 1,
+        "offset": 0,
+        "nextOffset": 1
+      }
+    },
+    {
+      "check": "stats-only employee cannot open customer business details",
+      "pass": true,
+      "evidence": {
+        "code": "FORBIDDEN",
+        "message": "当前账号无客户与业务访问权限"
+      }
+    },
+    {
+      "check": "stats-only employee can choose an employee without customer data",
+      "pass": true,
+      "evidence": [
+        {
+          "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "displayName": "亚里士多德",
+          "departmentName": "故事部",
+          "teamName": "分镜组",
+          "positionName": "动画师"
+        }
+      ]
+    },
+    {
+      "check": "founder grants selected business write scope",
+      "pass": true,
+      "evidence": {
+        "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "permission": "business_write",
+        "scopeType": "selected",
+        "customerIds": [
+          "97aba1ef-c1d9-36c0-8949-c110c41e6429"
+        ],
+        "updated": true
+      }
+    },
+    {
+      "check": "pending association edit checks both the old and new customer sets",
+      "pass": true,
+      "evidence": {
+        "code": "FORBIDDEN",
+        "message": "业务记录超出当前业务维护范围"
+      }
+    },
+    {
+      "check": "multi-customer salon is hidden from a single-customer scope",
+      "pass": true,
+      "evidence": [
+        "关联范围验收",
+        "验收待开展业务",
+        "商城订单 · 青禾文创"
+      ]
+    },
+    {
+      "check": "selected business writer creates a record before revocation",
+      "pass": true,
+      "evidence": {
+        "id": "6d1e75f1-e478-4b1a-9985-303102b7952c",
+        "title": "旧会话业务",
+        "businessType": "visit",
+        "businessDate": "2026-12-01",
+        "status": "pending",
+        "ownerEmployeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "rowVersion": 1,
+        "createdAt": "2026-12-01T05:36:25.034771Z",
+        "updatedAt": "2026-12-01T05:36:25.034771Z",
+        "ownerName": "亚里士多德",
+        "customers": [
+          {
+            "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "name": "青禾文创",
+            "kind": "company"
+          }
+        ],
+        "participants": []
+      }
+    },
+    {
+      "check": "founder revokes the selected business write",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "regrant succeeds without changing the old session token",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "old write replay cannot reuse a pre-revocation response",
+      "pass": true,
+      "evidence": {
+        "code": "AUTHORIZATION_CHANGED",
+        "message": "权限已变化，请使用新请求"
+      }
+    },
+    {
+      "check": "changing associations checks the old and new customer sets",
+      "pass": true,
+      "evidence": {
+        "code": "BUSINESS_RECORD_FROZEN",
+        "message": "已发生或已取消的业务记录不能修改"
+      }
+    },
+    {
+      "check": "ordinary app session cannot read HR data",
+      "pass": true,
+      "evidence": {
+        "code": "HR_SESSION_REQUIRED",
+        "message": "请使用员工人事入口登录后访问"
+      }
+    },
+    {
+      "check": "HR session cannot use the original task APIs",
+      "pass": true,
+      "evidence": {
+        "code": "HR_SESSION_SCOPE_LIMITED",
+        "message": "人事会话只能访问人事工作区和本人账号"
+      }
+    },
+    {
+      "check": "independent administrator cannot read HR files",
+      "pass": true,
+      "evidence": {
+        "code": "HR_SESSION_REQUIRED",
+        "message": "请使用员工人事入口登录后访问"
+      }
+    },
+    {
+      "check": "employee without grant cannot create an HR session",
+      "pass": true,
+      "evidence": {
+        "code": "HR_ACCESS_REQUIRED",
+        "message": "当前账号没有人事工作区权限"
+      }
+    },
+    {
+      "check": "administrator sees the HR access inventory without HR content",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "administrator grants HR access",
+      "pass": true,
+      "evidence": {
+        "displayName": "欧几里得",
+        "active": true,
+        "employeeId": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+      }
+    },
+    {
+      "check": "newly granted employee signs in with an HR-purpose session",
+      "pass": true,
+      "evidence": "hr"
+    },
+    {
+      "check": "HR file contains current organization and identity fields only",
+      "pass": true,
+      "evidence": {
+        "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "displayName": "亚里士多德",
+        "active": true,
+        "hireDate": "2023-05-18",
+        "departmentId": "7041c095-3225-3fa0-9dee-08d6f0ae7982",
+        "teamId": "a67ba15c-3f03-3fea-b96d-fe101261c6e8",
+        "positionId": "844748c1-01f8-37ed-afe0-fc44aeca6ab4",
+        "departmentName": "故事部",
+        "teamName": "分镜组",
+        "positionName": "动画师",
+        "duties": "负责合成组日常协作与制作档案维护。",
+        "profileRowVersion": 1
+      }
+    },
+    {
+      "check": "HR saves supplementary duties with version check",
+      "pass": true,
+      "evidence": {
+        "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "displayName": "亚里士多德",
+        "active": true,
+        "hireDate": "2023-05-18",
+        "departmentId": "7041c095-3225-3fa0-9dee-08d6f0ae7982",
+        "teamId": "a67ba15c-3f03-3fea-b96d-fe101261c6e8",
+        "positionId": "844748c1-01f8-37ed-afe0-fc44aeca6ab4",
+        "departmentName": "故事部",
+        "teamName": "分镜组",
+        "positionName": "动画师",
+        "duties": "验收后的工作职责",
+        "profileRowVersion": 2
+      }
+    },
+    {
+      "check": "stale HR duty edit is refused",
+      "pass": true,
+      "evidence": {
+        "code": "VERSION_CONFLICT",
+        "message": "内容已更新，请刷新后重试"
+      }
+    },
+    {
+      "check": "HR creates a fixed-term contract at the 30-day boundary",
+      "pass": true,
+      "evidence": {
+        "id": "e2ac05e0-582f-41d7-8f41-99fc2e3a364b",
+        "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "contractCode": "验收合同",
+        "startDate": "2026-08-23",
+        "endDate": "2026-12-31",
+        "renewalOfContractId": null,
+        "rowVersion": 1,
+        "createdAt": "2026-12-01T05:36:25.613113Z",
+        "updatedAt": "2026-12-01T05:36:25.613113Z",
+        "displayName": "亚里士多德",
+        "attachments": []
+      }
+    },
+    {
+      "check": "HR uploads a real PDF under version/idempotency protection",
+      "pass": true,
+      "evidence": {
+        "contractId": "e2ac05e0-582f-41d7-8f41-99fc2e3a364b",
+        "attachmentId": "d6f0be92-c692-4fe6-9fc7-a175a3005750",
+        "fileName": "验收合同.pdf",
+        "byteSize": 69,
+        "rowVersion": 2
+      }
+    },
+    {
+      "check": "authorized HR downloads the exact private PDF",
+      "pass": true,
+      "evidence": 69
+    },
+    {
+      "check": "non-PDF upload is rejected without an orphan file",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "合同附件必须是真正的PDF文件"
+      }
+    },
+    {
+      "check": "renewal references the same employee contract",
+      "pass": true,
+      "evidence": {
+        "id": "ba4a895f-ba66-4d00-aa26-5e6ded5fb606",
+        "employeeId": "0823b201-6a24-3234-8e60-b77e82bb30b9",
+        "contractCode": "验收续签",
+        "startDate": "2026-11-22",
+        "endDate": "2027-03-11",
+        "renewalOfContractId": "59134444-7168-3102-bd75-b560a6b84685",
+        "rowVersion": 1,
+        "createdAt": "2026-12-01T05:36:25.713303Z",
+        "updatedAt": "2026-12-01T05:36:25.713303Z",
+        "displayName": "阿基米德",
+        "attachments": []
+      }
+    },
+    {
+      "check": "cross-employee renewal is refused",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "续签只能引用同一员工的合同"
+      }
+    },
+    {
+      "check": "expiry list includes expiring and expired contracts but suppresses covered renewal chains",
+      "pass": true,
+      "evidence": [
+        "劳动合同 2023-2025",
+        "劳动合同 2024-2026",
+        "验收合同"
+      ]
+    },
+    {
+      "check": "default warning window is inclusive and configurable",
+      "pass": true,
+      "evidence": [
+        "劳动合同 2023-2025",
+        "劳动合同 2024-2026"
+      ]
+    },
+    {
+      "check": "administrator revokes HR access",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "old HR session is rejected after revocation",
+      "pass": true,
+      "evidence": {
+        "code": "HR_ACCESS_REVOKED",
+        "message": "人事工作区权限已撤销"
+      }
+    },
+    {
+      "check": "administrator cannot download HR attachments",
+      "pass": true,
+      "evidence": 403
+    },
+    {
+      "check": "HR grant and contract mutations leave audit facts without file content",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "pending business creation rejects an inactive owner with a Chinese validation error",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "业务主责和参与人必须是本公司有效员工"
+      }
+    },
+    {
+      "check": "pending business creation rejects an inactive participant with a Chinese validation error",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "业务主责和参与人必须是本公司有效员工"
+      }
+    },
+    {
+      "check": "rejected inactive rosters write no business rows",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "existing employee profile/login projection remains available",
+      "pass": true,
+      "evidence": "苏景昕"
+    },
+    {
+      "check": "existing task list remains available",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "existing home/company data remains available",
+      "pass": true,
+      "evidence": null
+    }
+  ],
+  "database": "pandora_e13_business_ca58c34eb1c1"
+}

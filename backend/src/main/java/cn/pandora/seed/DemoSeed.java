@@ -72,6 +72,7 @@ public class DemoSeed implements ApplicationRunner {
             db.one("SELECT id FROM organizations WHERE id=? FOR UPDATE",ORG);
             prepareOrganization();
             prepareBusiness();
+            prepareCustomerBusinessAndHr();
             db.update("UPDATE demo_database_identity SET prepared_at=UTC_TIMESTAMP(6) WHERE singleton=1");
         });
     }
@@ -309,6 +310,110 @@ public class DemoSeed implements ApplicationRunner {
                 db.update("UPDATE notifications SET read_at=UTC_TIMESTAMP(6) WHERE id=?", s(messages.get(i), "id"));
         }
     }
+    /** Synthetic phase-two examples; normal startup/upgrade never calls this method. */
+    private void prepareCustomerBusinessAndHr() {
+        String founder=stable("upper"), employee=stable("employee"), colleague=stable("colleague");
+        String middle=stable("middle"), marketing=stable("marketing"), admin=stable("admin");
+        String personal=stable("customer-personal");
+        String studio=stable("customer-studio");
+        String school=stable("customer-school");
+        db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,service_need,created_by) VALUES(?,?,'personal',?,?,?,?,?)",
+                personal,ORG,"林舟","13800009901","linzhou@demo.example.test","个人年度观影与活动服务",founder);
+        db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,service_need,created_by) VALUES(?,?,'company',?,?,?,?,?)",
+                studio,ORG,"青禾文创","021-55550001","hello@qinghe.demo.example.test","企业参访、沙龙与员工年度会员",founder);
+        db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,service_need,created_by) VALUES(?,?,'company',?,?,?,?,?)",
+                school,ORG,"远山学校","021-55550002","office@yuanshan.demo.example.test","校园演出年卡与会员服务",founder);
+        remember("customer-personal","customer",personal);remember("customer-studio","customer",studio);remember("customer-school","customer",school);
+        db.update("INSERT INTO customer_contacts(id,organization_id,customer_id,name,title,phone,email) VALUES(?,?,?,?,?,?,?)",
+                stable("contact-studio"),ORG,studio,"周宁","行政负责人","021-55550001","ning@qinghe.demo.example.test");
+        db.update("INSERT INTO customer_contacts(id,organization_id,customer_id,name,title,phone,email) VALUES(?,?,?,?,?,?,?)",
+                stable("contact-school"),ORG,school,"许老师","活动负责人","021-55550002","xu@yuanshan.demo.example.test");
+        remember("contact-studio","customer_contact",stable("contact-studio"));remember("contact-school","customer_contact",stable("contact-school"));
+
+        String annual=stable("membership-annual"), schoolCard=stable("membership-school");
+        db.update("INSERT INTO customer_memberships(id,organization_id,customer_id,membership_type,start_date,end_date,created_by) VALUES(?,?,?,?,?,?,?)",
+                annual,ORG,personal,"演出年卡",java.sql.Date.valueOf(today.minusDays(30)),java.sql.Date.valueOf(today.plusDays(335)),founder);
+        db.update("INSERT INTO customer_memberships(id,organization_id,customer_id,membership_type,start_date,end_date,created_by) VALUES(?,?,?,?,?,?,?)",
+                schoolCard,ORG,school,"校园会员服务",java.sql.Date.valueOf(today.minusDays(60)),java.sql.Date.valueOf(today.plusDays(305)),founder);
+        remember("membership-annual","membership",annual);remember("membership-school","membership",schoolCard);
+        String quota=stable("benefit-annual-quota"), completion=stable("benefit-school-service");
+        db.update("INSERT INTO membership_benefits(id,organization_id,membership_id,name,fulfillment_mode,quota_total,used_count) VALUES(?,?,?,?,'quota',12,2)",
+                quota,ORG,annual,"年度演出核销");
+        db.update("INSERT INTO membership_benefits(id,organization_id,membership_id,name,fulfillment_mode) VALUES(?,?,?,?,'completion')",
+                completion,ORG,schoolCard,"校园工作坊服务");
+        remember("benefit-annual-quota","membership_benefit",quota);remember("benefit-school-service","membership_benefit",completion);
+        for(int i=0;i<2;i++) {
+            db.update("INSERT INTO benefit_fulfillments(id,organization_id,benefit_id,occurred_on,action,amount,created_by) VALUES(?,?,?,?,?,?,?)",
+                    stable("fulfillment-annual-"+i),ORG,quota,java.sql.Date.valueOf(today.minusDays(2-i)),"use",1,founder);
+            remember("fulfillment-annual-"+i,"benefit_fulfillment",stable("fulfillment-annual-"+i));
+        }
+
+        String order=stable("business-order"), pending=stable("business-pending"), visit=stable("business-visit"), salon=stable("business-salon");
+        businessRecord(order,"商城订单 · 青禾文创", "order", today.minusDays(5), "happened", middle, List.of(studio), List.of(employee, colleague));
+        businessRecord(pending,"会员服务 · 远山学校", "service", today.plusDays(3), "pending", colleague, List.of(school), List.of(marketing));
+        businessRecord(visit,"企业参访 · 远山学校", "visit", today.minusDays(2), "happened", marketing, List.of(school), List.of(employee));
+        businessRecord(salon,"双客户沙龙", "salon", today.minusDays(1), "happened", middle, List.of(studio, school), List.of(employee, colleague, marketing));
+        remember("business-order","business_record",order);remember("business-pending","business_record",pending);
+        remember("business-visit","business_record",visit);remember("business-salon","business_record",salon);
+
+        grant(employee,"customer_read","selected",List.of(studio),founder);
+        grant(middle,"customer_write","all",List.of(),founder);
+        grant(middle,"business_write","all",List.of(),founder);
+        grant(colleague,"business_write","selected",List.of(school),founder);
+        grant(marketing,"employee_stats","all",List.of(),founder);
+        db.update("UPDATE organizations SET customer_business_version=customer_business_version+1 WHERE id=?",ORG);
+
+        db.update("INSERT INTO hr_access_grants(organization_id,employee_id,active,granted_by) VALUES(?,?,1,?)",ORG,employee,admin);
+        remember("hr-access-employee","hr_access",employee);
+        db.update("INSERT INTO hr_employee_profiles(organization_id,employee_id,duties) VALUES(?,?,?)",ORG,employee,"负责合成组日常协作与制作档案维护。");
+        db.update("INSERT INTO hr_employee_profiles(organization_id,employee_id,duties) VALUES(?,?,?)",ORG,colleague,"负责分镜组项目协调与资料归档。");
+        remember("hr-profile-employee","hr_profile",employee);remember("hr-profile-colleague","hr_profile",colleague);
+        String expiring=stable("contract-expiring"), expired=stable("contract-expired"), renewed=stable("contract-renewed"),
+                renewal=stable("contract-renewal"), open=stable("contract-open");
+        hrContract(expiring,employee,"劳动合同 2024-2026",today.minusDays(500),today.plusDays(20),null,founder);
+        hrContract(expired,middle,"劳动合同 2023-2025",today.minusDays(700),today.minusDays(5),null,founder);
+        hrContract(renewed,marketing,"劳动合同 2023-2025",today.minusDays(680),today.minusDays(10),null,founder);
+        hrContract(renewal,marketing,"续签合同 2025-2026",today.minusDays(9),today.plusDays(90),renewed,founder);
+        hrContract(open,colleague,"无固定期限合同",today.minusDays(400),null,null,founder);
+        remember("contract-expiring","hr_contract",expiring);remember("contract-expired","hr_contract",expired);
+        remember("contract-renewed","hr_contract",renewed);remember("contract-renewal","hr_contract",renewal);
+        remember("contract-open","hr_contract",open);
+        byte[] pdf="%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n".getBytes(StandardCharsets.UTF_8);
+        hrAttachment(expiring,employee,"劳动合同-演示.pdf",pdf,founder);
+        hrAttachment(renewal,marketing,"续签合同-演示.pdf",pdf,founder);
+        db.update("UPDATE organizations SET hr_access_version=hr_access_version+1 WHERE id=?",ORG);
+    }
+
+    private void businessRecord(String id,String title,String type,LocalDate date,String status,String owner,
+                                List<String> customerIds,List<String> participants) {
+        db.update("INSERT INTO business_records(id,organization_id,title,business_type,business_date,status,owner_employee_id,created_by) VALUES(?,?,?,?,?,?,?,?)",
+                id,ORG,title,type,java.sql.Date.valueOf(date),status,owner,stable("upper"));
+        for(String customer:customerIds) db.update("INSERT INTO business_record_customers(organization_id,business_id,customer_id) VALUES(?,?,?)",ORG,id,customer);
+        for(String participant:participants) db.update("INSERT INTO business_record_participants(organization_id,business_id,employee_id) VALUES(?,?,?)",ORG,id,participant);
+        if(!"happened".equals(status)) return;
+        db.update("INSERT INTO business_contributions(organization_id,business_id,employee_id,contribution_role,business_date,business_type) VALUES(?,?,?,'owner',?,?)",ORG,id,owner,java.sql.Date.valueOf(date),type);
+        for(String participant:participants) db.update("INSERT INTO business_contributions(organization_id,business_id,employee_id,contribution_role,business_date,business_type) VALUES(?,?,?,'participant',?,?)",ORG,id,participant,java.sql.Date.valueOf(date),type);
+    }
+
+    private void grant(String employee,String permission,String scope,List<String> customers,String grantedBy) {
+        db.update("INSERT INTO customer_business_grants(organization_id,employee_id,permission_code,scope_type,granted_by) VALUES(?,?,?,?,?)",
+                ORG,employee,permission,scope,grantedBy);
+        for(String customer:customers) db.update("INSERT INTO customer_business_grant_customers(organization_id,employee_id,permission_code,customer_id) VALUES(?,?,?,?)",
+                ORG,employee,permission,customer);
+    }
+
+    private void hrContract(String id,String employee,String code,LocalDate start,LocalDate end,String renewal,String createdBy) {
+        db.update("INSERT INTO hr_contracts(id,organization_id,employee_id,contract_code,start_date,end_date,renewal_of_contract_id,created_by) VALUES(?,?,?,?,?,?,?,?)",
+                id,ORG,employee,code,java.sql.Date.valueOf(start),end==null?null:java.sql.Date.valueOf(end),renewal,createdBy);
+    }
+
+    private void hrAttachment(String contract,String employee,String name,byte[] pdf,String createdBy) {
+        String id=stable("attachment-"+contract);
+        db.update("INSERT INTO hr_contract_attachments(id,organization_id,contract_id,employee_id,file_name,content_type,byte_size,sha256,content,created_by) VALUES(?,?,?,?,?,'application/pdf',?,?,?,?)",
+                id,ORG,contract,employee,name,pdf.length,AuthService.hash(new String(pdf,StandardCharsets.UTF_8)),pdf,createdBy);
+        remember("attachment-"+contract,"hr_attachment",id);
+    }
+
     private String displayName(String key) {
         return switch (key) {
             case "upper" -> "苏景昕"; case "middle" -> "苏格拉底";

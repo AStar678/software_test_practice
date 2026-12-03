@@ -118,6 +118,10 @@
 <main>
   <div id="login" class="card">
     <div class="row">
+      <select id="loginType" aria-label="登录身份">
+        <option value="admin">独立管理员</option>
+        <option value="employee">员工人事</option>
+      </select>
       <input id="accountName" placeholder="管理员账号" autocomplete="username">
       <input id="password" type="password" placeholder="密码" autocomplete="current-password">
       <button class="primary" id="loginButton">登录</button>
@@ -227,6 +231,66 @@
       <div class="row" id="notificationPager"></div>
     </section>
 
+    <section id="tab-hr-employees">
+      <h2>人事档案</h2>
+      <div class="row">
+        <input id="hrQuery" type="search" placeholder="搜索姓名、部门或团队" autocomplete="off">
+        <select id="hrActive" aria-label="在职状态"><option value="">全部状态</option><option value="true">在任</option><option value="false">已离职</option></select>
+        <button class="ghost" id="hrRefresh">刷新</button>
+      </div>
+      <p class="muted" id="hrHint"></p>
+      <table><thead><tr><th>姓名</th><th>部门/团队</th><th>职位</th><th>入职日期</th><th>状态</th><th></th></tr></thead><tbody id="hrRows"></tbody></table>
+    </section>
+
+    <section id="tab-hr-employee">
+      <div class="row"><button class="ghost" id="hrBack">返回人事档案</button></div>
+      <h2 id="hrEmployeeTitle">员工人事档案</h2>
+      <div id="hrEmployeeBody"></div>
+      <label for="hrDuties">工作职责说明</label>
+      <textarea id="hrDuties" rows="4" maxlength="4000" placeholder="人事补充的工作职责说明"></textarea>
+      <div class="error" id="hrDutiesError" role="alert"></div>
+      <div class="row"><button class="primary" id="hrDutiesSave">保存职责说明</button></div>
+      <h3>劳动合同</h3>
+      <div id="hrContracts"></div>
+      <div class="card">
+        <h3>登记合同</h3>
+        <div class="grid2">
+          <div><label for="hrContractCode">合同标识</label><input id="hrContractCode" maxlength="100"></div>
+          <div><label for="hrContractStart">开始日期</label><input id="hrContractStart" type="date"></div>
+          <div><label for="hrContractEnd">截止日期（不填表示无固定期限）</label><input id="hrContractEnd" type="date"></div>
+          <div><label for="hrContractRenewal">续签自</label><select id="hrContractRenewal"><option value="">新合同</option></select></div>
+        </div>
+        <div class="error" id="hrContractError" role="alert"></div>
+        <div class="row"><button class="primary" id="hrContractCreate">保存合同</button></div>
+      </div>
+    </section>
+
+    <section id="tab-hr-expiry">
+      <h2>合同到期</h2>
+      <div class="row">
+        <label for="hrExpiryDays">提前天数</label>
+        <input id="hrExpiryDays" type="number" min="0" max="365" value="30">
+        <button class="ghost" id="hrExpiryRefresh">刷新</button>
+      </div>
+      <p class="muted">按公司日期计算；截止当天为即将到期，次日为已到期；已连续续签覆盖的合同不重复提示。</p>
+      <table><thead><tr><th>员工</th><th>合同</th><th>开始</th><th>截止</th><th>状态</th><th>剩余天数</th></tr></thead><tbody id="hrExpiryRows"></tbody></table>
+    </section>
+
+    <section id="tab-hr-account">
+      <h2>本人账号</h2>
+      <p class="muted" id="hrAccountName"></p>
+      <label for="hrCurrentPassword">当前密码</label><input id="hrCurrentPassword" type="password" autocomplete="current-password">
+      <label for="hrNewPassword">新密码（至少10字符，含字母和数字，最多72字节）</label><input id="hrNewPassword" type="password" autocomplete="new-password">
+      <div class="error" id="hrAccountError" role="alert"></div>
+      <div class="row"><button class="primary" id="hrPasswordSave">修改密码并重新登录</button></div>
+    </section>
+
+    <section id="tab-hr-access">
+      <h2>人事访问</h2>
+      <p class="muted">只有独立管理员可以授予或撤销人事访问。人事权限不影响客户业务，也不提供管理员或原任务权限。</p>
+      <table><thead><tr><th>员工</th><th>部门/团队</th><th>状态</th><th>操作</th></tr></thead><tbody id="hrAccessRows"></tbody></table>
+    </section>
+
     <section id="tab-company">
       <h2>公司信息</h2>
       <div class="row">
@@ -294,11 +358,13 @@
 </dialog>
 
 <script>
-const state = { token: null, user: null, structure: null, employees: [], employeeTotal: 0, editing: null, transferring: null, history: { offset: 0, total: 0 }, notifications: { offset: 0, total: 0 }, tabs: [
-  ['employees','员工'], ['organization','组织调整'], ['positions','展示职位'],
+const ADMIN_TABS = [
+  ['employees','员工'], ['hr-access','人事访问'], ['organization','组织调整'], ['positions','展示职位'],
   ['account','管理员账号'], ['company','公司信息'],
   ['history','任务历史'], ['notifications','通知管理']
-] };
+];
+const HR_TABS = [['hr-employees','人事档案'], ['hr-expiry','合同到期'], ['hr-account','本人账号']];
+const state = { token: null, user: null, sessionPurpose: 'app', structure: null, employees: [], employeeTotal: 0, editing: null, transferring: null, history: { offset: 0, total: 0 }, notifications: { offset: 0, total: 0 }, tabs: [], hrEmployees: [], hrEmployee: null, hrContracts: [], hrAccess: null };
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -316,7 +382,11 @@ async function api(method, path, body, options = {}) {
     if(epoch!==(state.epoch||0))throw new Error('账号已切换，请重新读取');
     if (!response.ok) { const error = new Error(payload.message || ('请求失败 ' + response.status)); error.status = response.status; error.code = payload.code;error.details=payload;error.technical=!payload.message; throw error; }
     return { body: payload, headers: response.headers };
-  } catch(error) {error.epoch=epoch;error.originTab=originTab;throw error;}
+  } catch(error) {
+    error.epoch=epoch;error.originTab=originTab;
+    if(error.status===401||(error.status===403&&state.sessionPurpose==='hr')){logout();$('loginError').textContent=safeAdminMessage(error);}
+    throw error;
+  }
 }
 
 const newKey = () => 'admin-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
@@ -446,14 +516,20 @@ function clearEmployeeFieldErrors(prefix) {
 
 function login() {
   $('loginError').textContent = '';
+  const type = $('loginType').value;
+  const identifier = $('accountName').value.trim();
+  const body = type === 'employee'
+    ? { accountType: 'employee', phone: identifier, password: $('password').value, purpose: 'hr' }
+    : { accountType: 'admin', accountName: identifier, password: $('password').value };
   fetch('/api/v1/auth/sessions', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ accountName: $('accountName').value.trim(), password: $('password').value, accountType: 'admin' })
+    body: JSON.stringify(body)
   }).then(async (response) => {
     const payload = await response.json();
     if (!response.ok) { $('loginError').textContent = safeAdminMessage({status:response.status,code:payload.code,message:payload.message,technical:!payload.message}); return; }
     state.epoch=(state.epoch||0)+1;state.planDraft=null;state.token = payload.token;
     state.user = payload.user;
+    state.sessionPurpose = payload.sessionPurpose === 'hr' ? 'hr' : 'app';
     localStorage.setItem('pandora.admin.token', payload.token);
     enterConsole();
   });
@@ -462,9 +538,25 @@ function login() {
 function enterConsole() {
   $('login').hidden = true;
   $('console').hidden = false;
-  $('who').textContent = (state.user.displayName || "管理员") + '（' + (state.user.role || '') + '）';
+  if (state.sessionPurpose === 'hr') enterHrConsole(); else enterAdminConsole();
+}
+
+function enterAdminConsole() {
+  state.sessionPurpose = 'app';
+  state.tabs = ADMIN_TABS;
+  $('who').textContent = (state.user.displayName || '管理员') + '（' + (state.user.role || '') + '）';
   renderTabs();
   if(state.user.mustChangePassword){selectTab('account',document.querySelector('[data-tab="account"]'));$('adminAccountSave').hidden=true;}else{$('adminAccountSave').hidden=false;reloadAll();}
+}
+
+function enterHrConsole() {
+  state.sessionPurpose = 'hr';
+  state.tabs = state.user.mustChangePassword ? [['hr-account','本人账号']] : HR_TABS;
+  $('who').textContent = (state.user.displayName || '人事') + '（人事）';
+  $('hrAccountName').textContent = (state.user.displayName || '');
+  renderTabs();
+  if (state.user.mustChangePassword) selectTab('hr-account', document.querySelector('[data-tab="hr-account"]'));
+  else loadHrEmployees();
 }
 
 function renderTabs() {
@@ -477,7 +569,7 @@ function renderTabs() {
     button.onclick = () => selectTab(id, button);
     nav.appendChild(button);
   });
-  selectTab('employees', nav.firstChild);
+  selectTab(state.tabs[0][0], nav.firstChild);
 }
 
 function selectTab(id, button) {
@@ -490,6 +582,8 @@ function selectTab(id, button) {
   if (id === 'history') loadHistory(0);
   if (id === 'notifications') loadNotifications(0);
   if (id === 'account') loadAdminAccount();
+  if (id === 'hr-access') loadHrAccess();
+  if (id === 'hr-expiry') loadHrExpiry();
 }
 
 async function reloadAll() {
@@ -1481,16 +1575,181 @@ $('holidayRefreshForm').onsubmit = async (event) => {
   }
 };
 
+
+let hrLoadTimer=null;
+function hrQueryString() {
+  const params=new URLSearchParams();
+  const query=$('hrQuery').value.trim();
+  if(query)params.set('q',query);
+  if($('hrActive').value)params.set('active',$('hrActive').value);
+  const text=params.toString();
+  return text?'?'+text:'';
+}
+async function loadHrEmployees() {
+  try {
+    const result=(await api('GET','/api/v1/hr/employees'+hrQueryString())).body;
+    state.hrEmployees=result.items||[];
+    $('hrHint').className='muted';
+    $('hrHint').textContent='共 '+(result.total||0)+' 位员工';
+    renderHrEmployees();
+  } catch(error) {
+    $('hrHint').className='error';
+    $('hrHint').textContent=safeAdminMessage(error);
+  }
+}
+function renderHrEmployees() {
+  $('hrRows').innerHTML=state.hrEmployees.map(e=>`<tr>
+    <td>${esc(e.displayName)}</td>
+    <td>${esc([e.departmentName,e.teamName].filter(Boolean).join(' / ')||'未设置')}</td>
+    <td>${esc(e.positionName||'未设置')}</td>
+    <td>${esc(e.hireDate||'未设置')}</td>
+    <td>${e.active?'在任':'已离职'}</td>
+    <td><button class="ghost" data-hr-open="${esc(e.id)}">查看档案</button></td></tr>`).join('');
+  document.querySelectorAll('[data-hr-open]').forEach(button=>button.onclick=()=>openHrEmployee(button.dataset.hrOpen));
+}
+async function openHrEmployee(id) {
+  try {
+    state.hrEmployeeId=id;
+    state.hrEmployee=(await api('GET','/api/v1/hr/employees/'+id)).body;
+    state.hrContracts=(await api('GET','/api/v1/hr/employees/'+id+'/contracts')).body.items||[];
+    $('hrEmployeeTitle').textContent=state.hrEmployee.displayName+' · 人事档案';
+    $('hrEmployeeBody').innerHTML=`<div class="card">
+      <div><strong>${esc(state.hrEmployee.displayName)}</strong> · ${state.hrEmployee.active?'在任':'已离职'}</div>
+      <p class="muted">部门：${esc(state.hrEmployee.departmentName||'未设置')} ｜ 团队：${esc(state.hrEmployee.teamName||'未设置')} ｜ 职位：${esc(state.hrEmployee.positionName||'未设置')} ｜ 入职日期：${esc(state.hrEmployee.hireDate||'未设置')}</p>
+      </div>`;
+    $('hrDuties').value=state.hrEmployee.duties||'';
+    $('hrDutiesError').textContent='';
+    $('hrContractError').textContent='';
+    $('hrContractCode').value='';
+    $('hrContractStart').value='';
+    $('hrContractEnd').value='';
+    renderHrContractOptions();
+    renderHrContracts();
+    selectTab('hr-employee',null);
+  } catch(error) { fail(error); }
+}
+function renderHrContractOptions() {
+  const select=$('hrContractRenewal');
+  select.innerHTML='<option value="">新合同</option>'+state.hrContracts.map(c=>`<option value="${esc(c.id)}">${esc(c.contractCode)}（${esc(c.startDate)}）</option>`).join('');
+}
+function renderHrContracts() {
+  if(!state.hrContracts.length){$('hrContracts').innerHTML='<p class="muted">暂无合同记录。</p>';return;}
+  $('hrContracts').innerHTML=state.hrContracts.map(c=>`<div class="card">
+    <div><strong>${esc(c.contractCode)}</strong> ｜ ${esc(c.startDate)} 至 ${c.endDate?esc(c.endDate):'无固定期限'}</div>
+    ${c.renewalOfContractId?`<p class="muted">续签自 ${esc(c.renewalOfContractId)}</p>`:''}
+    <div class="muted">PDF 附件：${(c.attachments||[]).length} 份</div>
+    ${(c.attachments||[]).map(a=>`<div class="row"><span>${esc(a.fileName)}（${Math.ceil((a.byteSize||0)/1024)} KiB）</span><button class="ghost" data-hr-download="${esc(a.id)}" data-hr-file="${esc(a.fileName)}">下载</button></div>`).join('')}
+    <div class="row"><input type="file" accept="application/pdf" data-hr-upload="${esc(c.id)}"><button class="ghost" data-hr-upload-submit="${esc(c.id)}">上传PDF</button></div>
+    </div>`).join('');
+  document.querySelectorAll('[data-hr-download]').forEach(button=>button.onclick=()=>downloadHrAttachment(button.dataset.hrDownload,button.dataset.hrFile));
+  document.querySelectorAll('[data-hr-upload-submit]').forEach(button=>button.onclick=()=>uploadHrAttachment(button.dataset.hrUploadSubmit));
+}
+async function saveHrDuties() {
+  if(!state.hrEmployee)return;
+  const body={duties:$('hrDuties').value};
+  try {
+    await api('PATCH','/api/v1/hr/employees/'+state.hrEmployeeId,body,{key:newKey(),ifMatch:'"'+state.hrEmployee.profileRowVersion+'"'});
+    ok('工作职责说明已保存');
+    await openHrEmployee(state.hrEmployeeId);
+  } catch(error) {$('hrDutiesError').textContent=safeAdminMessage(error);}
+}
+async function createHrContract() {
+  if(!state.hrEmployee)return;
+  $('hrContractError').textContent='';
+  const code=$('hrContractCode').value.trim(), start=$('hrContractStart').value, end=$('hrContractEnd').value;
+  if(!code||!start){$('hrContractError').textContent='请填写合同标识和开始日期。';return;}
+  const body={contractCode:code,startDate:start,endDate:end||null,renewalOfContractId:$('hrContractRenewal').value||null};
+  try {
+    await api('POST','/api/v1/hr/employees/'+state.hrEmployeeId+'/contracts',body,{key:newKey()});
+    ok('合同已登记');
+    await openHrEmployee(state.hrEmployeeId);
+  } catch(error) {$('hrContractError').textContent=safeAdminMessage(error);}
+}
+async function uploadHrAttachment(contractId) {
+  const input=document.querySelector('[data-hr-upload="'+contractId+'"]');
+  if(!input||!input.files||!input.files[0]){fail('请选择PDF文件');return;}
+  const contract=state.hrContracts.find(c=>c.id===contractId);
+  const form=new FormData();form.append('file',input.files[0]);
+  try {
+    const response=await fetch('/api/v1/hr/contracts/'+contractId+'/attachments',{method:'POST',headers:{Authorization:'Bearer '+state.token,'Idempotency-Key':newKey(),'If-Match':'"'+contract.rowVersion+'"'},body:form});
+    const text=await response.text();const payload=text?JSON.parse(text):{};
+    if(!response.ok)throw Object.assign(new Error(payload.message||'上传失败'),{status:response.status,code:payload.code,message:payload.message});
+    ok('PDF 附件已上传');
+    await openHrEmployee(state.hrEmployeeId);
+  } catch(error){fail(error);}
+}
+async function downloadHrAttachment(id,fileName) {
+  try {
+    const response=await fetch('/api/v1/hr/attachments/'+id+'/download',{headers:{Authorization:'Bearer '+state.token}});
+    if(!response.ok){const text=await response.text();throw new Error(text||'下载失败');}
+    const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');
+    a.href=url;a.download=fileName||'contract.pdf';a.click();URL.revokeObjectURL(url);
+  } catch(error){fail(error);}
+}
+async function loadHrExpiry() {
+  try {
+    const days=$('hrExpiryDays').value||'30';
+    const result=(await api('GET','/api/v1/hr/contracts/expiry?days='+encodeURIComponent(days))).body;
+    const items=result.items||[];
+    $('hrExpiryRows').innerHTML=items.length?items.map(c=>`<tr>
+      <td>${esc(c.displayName)}</td><td>${esc(c.contractCode)}</td><td>${esc(c.startDate)}</td><td>${esc(c.endDate)}</td>
+      <td>${c.expiryStatus==='expired'?'已到期':'即将到期'}</td><td>${esc(String(c.daysLeft))}</td></tr>`).join(''):'<tr><td colspan="6" class="muted">暂无到期合同。</td></tr>';
+  } catch(error){fail(error);}
+}
+function hrGranted(employeeId) {
+  const grants=(state.hrAccess&&state.hrAccess.items)||[];
+  return grants.some(g=>g.employeeId===employeeId&&g.active);
+}
+async function loadHrAccess() {
+  try {
+    state.hrAccess=(await api('GET','/api/v1/admin/hr-access')).body;
+    const employees=state.hrAccess.employees||[];
+    $('hrAccessRows').innerHTML=employees.map(e=>`<tr>
+      <td>${esc(e.displayName)}</td><td>${esc([e.departmentName,e.teamName].filter(Boolean).join(' / ')||'未设置')}</td>
+      <td>${e.active?(hrGranted(e.id)?'已授权人事':'未授权'):'已离职'}</td>
+      <td>${e.active?`<button class="${hrGranted(e.id)?'ghost':'primary'}" data-hr-access="${esc(e.id)}" data-hr-granted="${hrGranted(e.id)?'true':'false'}">${hrGranted(e.id)?'撤销人事访问':'授予人事访问'}</button>`:''}</td></tr>`).join('');
+    document.querySelectorAll('[data-hr-access]').forEach(button=>button.onclick=()=>toggleHrAccess(button.dataset.hrAccess,button.dataset.hrGranted==='true'));
+  } catch(error){fail(error);}
+}
+async function toggleHrAccess(employeeId,current) {
+  if(current){
+    if(!await askConfirmation('撤销该员工的人事访问？旧人事会话将无法继续读取档案或合同。',{title:'撤销人事访问',confirmText:'撤销'}))return;
+  }
+  try {
+    if(current)await api('DELETE','/api/v1/admin/hr-access/'+employeeId,undefined,{key:newKey()});
+    else await api('PUT','/api/v1/admin/hr-access/'+employeeId,{}, {key:newKey()});
+    ok(current?'已撤销人事访问':'已授予人事访问');
+    await loadHrAccess();
+  } catch(error){fail(error);}
+}
+
 function logout() {
   dismissMessages();ok('');
   if(state.token)fetch('/api/v1/auth/sessions/current',{method:'DELETE',headers:{Authorization:'Bearer '+state.token}}).catch(()=>{});
-  state.epoch=(state.epoch||0)+1;state.token = null; state.user = null;state.planDraft=null;state.structure=null;state.employees=[];state.allEmployees=[];state.offboarding=null;
-  document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('employeeSecret').textContent='';$('employeeSecret').hidden=true;$('scope').textContent='';$('offboardingBody').textContent='';$('historyDetail').textContent='';
+  state.epoch=(state.epoch||0)+1;state.token = null; state.user = null;state.sessionPurpose='app';state.planDraft=null;state.structure=null;state.employees=[];state.allEmployees=[];state.employeeTotal=0;state.offboarding=null;state.hrEmployees=[];state.hrEmployee=null;state.hrContracts=[];state.hrAccess=null;state.history={offset:0,total:0};state.notifications={offset:0,total:0};
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('employeeSecret').textContent='';$('employeeSecret').hidden=true;$('scope').textContent='';$('offboardingBody').textContent='';$('historyDetail').textContent='';$('hrRows').innerHTML='';$('hrEmployeeBody').textContent='';$('hrContracts').textContent='';$('hrExpiryRows').innerHTML='';$('hrAccessRows').innerHTML='';$('hrDuties').value='';$('hrAccountError').textContent='';
   localStorage.removeItem('pandora.admin.token');
   $('console').hidden = true; $('login').hidden = false;
   $('password').value = '';
   $('holidayResult').textContent = '';
 }
+
+
+$('loginType').onchange=()=>{const hr=$('loginType').value==='employee';$('accountName').placeholder=hr?'员工手机号':'管理员账号';$('accountName').autocomplete=hr?'tel':'username';$('loginError').textContent='';};
+$('hrRefresh').onclick=loadHrEmployees;
+$('hrQuery').addEventListener('keydown',event=>{if(event.key==='Enter')loadHrEmployees();});
+$('hrActive').onchange=loadHrEmployees;
+$('hrBack').onclick=()=>selectTab('hr-employees',document.querySelector('[data-tab="hr-employees"]'));
+$('hrDutiesSave').onclick=saveHrDuties;
+$('hrContractCreate').onclick=createHrContract;
+$('hrExpiryRefresh').onclick=loadHrExpiry;
+$('hrPasswordSave').onclick=async()=>{
+  $('hrAccountError').textContent='';
+  try{
+    await api('POST','/api/v1/auth/password',{currentPassword:$('hrCurrentPassword').value,newPassword:$('hrNewPassword').value},{key:newKey()});
+    logout();$('loginError').textContent='密码已更新，请重新登录';
+  }catch(error){$('hrAccountError').textContent=safeAdminMessage(error);}
+};
 
 (async function boot() {
   const saved = localStorage.getItem('pandora.admin.token');
@@ -1502,6 +1761,8 @@ function logout() {
     const me = await response.json();
     state.token = saved;
     state.user = { displayName: me.displayName, accountType: me.accountType, role: me.role, mustChangePassword: me.mustChangePassword };
+    state.sessionPurpose = me.sessionPurpose === 'hr' ? 'hr' : 'app';
+    if (state.sessionPurpose !== 'hr' && me.accountType !== 'admin') { localStorage.removeItem('pandora.admin.token'); return; }
     enterConsole();
   } catch (error) { localStorage.removeItem('pandora.admin.token'); }
 })();
