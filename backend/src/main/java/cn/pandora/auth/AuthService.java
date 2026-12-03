@@ -63,9 +63,18 @@ public class AuthService {
         if (!(type instanceof String accountType) || !Set.of("admin","employee").contains(accountType))
             throw loginContract();
         String identifierKey="admin".equals(accountType)?"accountName":"phone";
-        if (!input.keySet().equals(Set.of("accountType",identifierKey,"password"))
+        Set<String> allowed = "admin".equals(accountType)
+                ? Set.of("accountType",identifierKey,"password")
+                : Set.of("accountType",identifierKey,"password","purpose");
+        if (!allowed.containsAll(input.keySet()) || !input.keySet().containsAll(Set.of("accountType",identifierKey,"password"))
                 || !(input.get(identifierKey) instanceof String) || !(input.get("password") instanceof String))
             throw loginContract();
+        String purpose="app";
+        if ("employee".equals(accountType) && input.get("purpose")!=null) {
+            if (!(input.get("purpose") instanceof String requested) || !Set.of("app","hr").contains(requested))
+                throw new ApiException(400,"INVALID_SESSION_PURPOSE","会话用途无效");
+            purpose=requested;
+        }
         String identifier=(String)input.get(identifierKey), password=(String)input.get("password");
         if(identifier.isBlank() || password.isEmpty() || identifier.length()>80
                 || password.getBytes(StandardCharsets.UTF_8).length>72) throw badCredentials();
@@ -85,7 +94,9 @@ public class AuthService {
         }
         boolean matches=PASSWORDS.matches(password,account==null?dummyHash:s(account,"passwordHash"));
         if(account==null || !matches) throw badCredentials();
-        return issue(account);
+        if ("hr".equals(purpose) && !hrAccessActive(s(account,"organizationId"),s(account,"id")))
+            throw new ApiException(403,"HR_ACCESS_REQUIRED","当前账号没有人事工作区权限");
+        return issue(account,purpose);
     }
 
     private static ApiException loginContract() {
@@ -93,15 +104,16 @@ public class AuthService {
     }
 
     private static ApiException badCredentials() { return new ApiException(401,"BAD_CREDENTIALS","账号或密码不正确"); }
-    private Map<String,Object> issue(Map<String,Object> u) {
+    private Map<String,Object> issue(Map<String,Object> u,String purpose) {
         byte[] bytes=new byte[32];new SecureRandom().nextBytes(bytes);
         String token=Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         Instant expires=Instant.now().plusSeconds(8*3600);
-        db.update("INSERT INTO auth_sessions(id,organization_id,user_id,token_hash,expires_at) VALUES(?,?,?,?,?)",id(),s(u,"organizationId"),s(u,"id"),hash(token),Timestamp.from(expires));
+        db.update("INSERT INTO auth_sessions(id,organization_id,user_id,token_hash,expires_at,purpose) VALUES(?,?,?,?,?,?)",id(),s(u,"organizationId"),s(u,"id"),hash(token),Timestamp.from(expires),purpose);
         Map<String,Object> result=new LinkedHashMap<>();
         result.put("token",token);
         result.put("tokenType","Bearer");
         result.put("expiresAt",expires.toString());
+        result.put("sessionPurpose",purpose);
         result.put("user",sessionUser(u));
         // A restricted session is announced up front so the client never loads the workspace first.
         result.put("passwordChangeRequired",truthy(u.get("mustChangePassword")));
@@ -109,10 +121,18 @@ public class AuthService {
     }
     public Actor authenticate(String token) {
         if(token==null || token.length()>256) throw new ApiException(401,"UNAUTHENTICATED","请先登录");
-        var principal=db.find("SELECT p.* FROM auth_sessions s JOIN principals p ON p.id=s.user_id AND p.organization_id=s.organization_id "
+        var principal=db.find("SELECT p.*,s.purpose FROM auth_sessions s JOIN principals p ON p.id=s.user_id AND p.organization_id=s.organization_id "
                 + "WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>UTC_TIMESTAMP(6) AND p.active=1",hash(token));
         if(principal==null) throw new ApiException(401,"UNAUTHENTICATED","登录已失效，请重新登录");
-        return actor(account(s(principal,"organizationId"),s(principal,"id"),s(principal,"accountType"),false));
+        String purpose=s(principal,"purpose");
+        return actor(account(s(principal,"organizationId"),s(principal,"id"),s(principal,"accountType"),false))
+                .withSessionPurpose(purpose==null?"app":purpose);
+    }
+
+    /** HR access is current state, checked again for every PC HR request and at HR login. */
+    public boolean hrAccessActive(String organizationId,String employeeId) {
+        return db.find("SELECT 1 AS ok FROM hr_access_grants WHERE organization_id=? AND employee_id=? AND active=1",
+                organizationId,employeeId)!=null;
     }
 
     /** Resolve only the principal's declared account namespace; administrators have no employee row. */
@@ -132,7 +152,9 @@ public class AuthService {
 
     /** Identity for the restricted password screen; reads no business data. */
     public Map<String,Object> session(Actor actor) {
-        return sessionUser(account(actor));
+        Map<String,Object> result=new LinkedHashMap<>(sessionUser(account(actor)));
+        result.put("sessionPurpose",actor.sessionPurpose());
+        return result;
     }
 
     @Transactional
@@ -140,7 +162,7 @@ public class AuthService {
         Actor a=authenticate(token);
         int changed=db.update("UPDATE auth_sessions SET revoked_at=UTC_TIMESTAMP(6) WHERE token_hash=? AND revoked_at IS NULL",hash(token));
         if(changed!=1) throw new ApiException(401,"UNAUTHENTICATED","会话已被使用或撤销");
-        return issue(account(a));
+        return issue(account(a),a.sessionPurpose());
     }
     public void logout(String token) {db.update("UPDATE auth_sessions SET revoked_at=UTC_TIMESTAMP(6) WHERE token_hash=? AND revoked_at IS NULL",hash(token));}
 

@@ -46,6 +46,26 @@ public class AuthFilter extends OncePerRequestFilter {
                     "message","首次登录或管理员重置后必须修改密码，当前会话仅可改密或退出"));
             return;
         }
+        boolean hrPath=req.getRequestURI().startsWith("/api/v1/hr/");
+        boolean hrAllowed=req.getRequestURI().startsWith("/api/v1/auth/") || hrPath;
+        if(actor.hrSession() && !hrAllowed) {
+            res.setStatus(403);res.setContentType("application/json;charset=UTF-8");
+            mapper.writeValue(res.getOutputStream(),Map.of("code","HR_SESSION_SCOPE_LIMITED",
+                    "message","人事会话只能访问人事工作区和本人账号"));
+            return;
+        }
+        if(hrPath && (!actor.hrSession() || actor.administrator())) {
+            res.setStatus(403);res.setContentType("application/json;charset=UTF-8");
+            mapper.writeValue(res.getOutputStream(),Map.of("code","HR_SESSION_REQUIRED",
+                    "message","请使用员工人事入口登录后访问"));
+            return;
+        }
+        if(hrPath && !auth.hrAccessActive(actor.organizationId(),actor.id())) {
+            res.setStatus(403);res.setContentType("application/json;charset=UTF-8");
+            mapper.writeValue(res.getOutputStream(),Map.of("code","HR_ACCESS_REVOKED",
+                    "message","人事工作区权限已撤销"));
+            return;
+        }
         // The shared official holiday labels are the one business-neutral read an independent
         // administrator may perform outside /admin; their employee-management console uses it too.
         boolean adminHolidayRead = actor.administrator() && "GET".equals(req.getMethod())
