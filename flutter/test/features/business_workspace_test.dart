@@ -1,7 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:pandora_employee/core/providers.dart';
+import 'package:pandora_employee/core/theme/pandora_theme.dart';
 import 'package:pandora_employee/features/business/presentation/business_pages.dart';
 import 'package:pandora_employee/features/shell/destination_pages.dart';
 
@@ -465,4 +469,246 @@ void main() {
     expect(find.text('7'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('summary detail renders only type, date and generated summary', (
+    tester,
+  ) async {
+    final backend = FakeBackend();
+    backend.on(
+      'GET',
+      '/business/permissions',
+      (_) => FakeResponse(
+        _permissions(
+          permissions: {
+            'business_write': _grant('all'),
+            'employee_stats': _grant('all'),
+          },
+        ),
+      ),
+    );
+    backend.on(
+      'GET',
+      '/business/business-records/b1',
+      (_) => FakeResponse(_summaryRecord()),
+    );
+    final container = buildTestContainer(
+      backend: backend,
+      user: employeeUser(),
+      accountEpoch: () => 1,
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      wrapWithScope(container, const BusinessRecordPage(recordId: 'b1')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('沙龙 · 2026-01-02'), findsOneWidget);
+    expect(find.text('类型'), findsOneWidget);
+    expect(find.text('发生日期'), findsOneWidget);
+    expect(find.textContaining('统计授权下仅显示'), findsOneWidget);
+    expect(find.text('客户'), findsNothing);
+    expect(find.text('参与人'), findsNothing);
+    expect(find.text('主责'), findsNothing);
+    expect(find.text('青禾文创'), findsNothing);
+    expect(find.byTooltip('编辑业务'), findsNothing);
+    expect(find.byTooltip('刷新'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('full detail keeps title, status, customer and people entries', (
+    tester,
+  ) async {
+    final backend = FakeBackend();
+    backend.on(
+      'GET',
+      '/business/permissions',
+      (_) => FakeResponse(
+        _permissions(permissions: {'business_write': _grant('all')}),
+      ),
+    );
+    backend.on(
+      'GET',
+      '/business/business-records/b1',
+      (_) => FakeResponse(_fullRecord()),
+    );
+    final container = buildTestContainer(
+      backend: backend,
+      user: employeeUser(),
+      accountEpoch: () => 1,
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      wrapWithScope(container, const BusinessRecordPage(recordId: 'b1')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('双客户沙龙'), findsOneWidget);
+    expect(find.text('待开展'), findsOneWidget);
+    expect(find.text('客户'), findsOneWidget);
+    expect(find.text('参与人'), findsOneWidget);
+    expect(find.text('主责'), findsOneWidget);
+    expect(find.text('青禾文创'), findsOneWidget);
+    expect(find.text('远山学校'), findsOneWidget);
+    expect(find.text('欧几里得'), findsOneWidget);
+    expect(find.byTooltip('编辑业务'), findsOneWidget);
+    expect(find.textContaining('统计授权下仅显示'), findsNothing);
+  });
+
+  testWidgets('a lowered authorization on refresh replaces the full detail', (
+    tester,
+  ) async {
+    final backend = FakeBackend();
+    var limited = false;
+    backend.on(
+      'GET',
+      '/business/permissions',
+      (_) => FakeResponse(
+        _permissions(permissions: {'business_write': _grant('all')}),
+      ),
+    );
+    backend.on(
+      'GET',
+      '/business/business-records/b1',
+      (_) => FakeResponse(limited ? _summaryRecord() : _fullRecord()),
+    );
+    final container = buildTestContainer(
+      backend: backend,
+      user: employeeUser(),
+      accountEpoch: () => 1,
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      wrapWithScope(container, const BusinessRecordPage(recordId: 'b1')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('双客户沙龙'), findsOneWidget);
+
+    limited = true;
+    await tester.tap(find.byTooltip('刷新'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('双客户沙龙'), findsNothing);
+    expect(find.text('青禾文创'), findsNothing);
+    expect(find.text('沙龙 · 2026-01-02'), findsOneWidget);
+    expect(find.byTooltip('编辑业务'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('returning from a stats entry keeps the statistics result', (
+    tester,
+  ) async {
+    final backend = FakeBackend();
+    backend.on(
+      'GET',
+      '/business/permissions',
+      (_) => FakeResponse(
+        _permissions(permissions: {'employee_stats': _grant('all')}),
+      ),
+    );
+    backend.on(
+      'GET',
+      '/business/candidates',
+      (_) => FakeResponse({
+        'items': [
+          {'id': 'u1', 'displayName': '员工甲', 'departmentName': '部门'},
+        ],
+      }),
+    );
+    backend.on(
+      'GET',
+      '/business/employee-stats',
+      (_) => FakeResponse({
+        'ownerCount': 2,
+        'participantCount': 3,
+        'total': 5,
+        'items': [
+          {
+            'businessId': 'b1',
+            'businessType': 'salon',
+            'businessDate': '2026-01-02',
+            'contributionRole': 'owner',
+            'summary': '沙龙 · 2026-01-02',
+          },
+        ],
+      }),
+    );
+    backend.on(
+      'GET',
+      '/business/business-records/b1',
+      (_) => FakeResponse(_summaryRecord()),
+    );
+    final container = buildTestContainer(
+      backend: backend,
+      user: employeeUser(),
+      accountEpoch: () => 1,
+    );
+    addTearDown(container.dispose);
+    final router = GoRouter(
+      initialLocation: '/business/stats',
+      routes: [
+        GoRoute(
+          path: '/business/stats',
+          builder: (context, state) =>
+              const BusinessWorkspacePage(initialView: 'stats'),
+        ),
+        GoRoute(
+          path: '/business/records/:id',
+          builder: (context, state) =>
+              BusinessRecordPage(recordId: state.pathParameters['id']!),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: PandoraTheme.build(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('查询'));
+    await tester.pumpAndSettle();
+    expect(find.text('合计'), findsOneWidget);
+    await tester.tap(find.text('沙龙 · 2026-01-02'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('统计授权下仅显示'), findsOneWidget);
+    expect(find.text('客户'), findsNothing);
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    expect(find.text('合计'), findsOneWidget, reason: '返回后保留统计查询结果');
+    expect(find.text('沙龙 · 2026-01-02'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
+
+Map<String, Object?> _summaryRecord() => {
+  'id': 'b1',
+  'view': 'summary',
+  'businessType': 'salon',
+  'businessDate': '2026-01-02',
+  'summary': '沙龙 · 2026-01-02',
+};
+
+Map<String, Object?> _fullRecord() => {
+  'id': 'b1',
+  'view': 'full',
+  'title': '双客户沙龙',
+  'businessType': 'salon',
+  'businessDate': '2026-01-02',
+  'status': 'pending',
+  'ownerEmployeeId': 'u9',
+  'ownerName': '苏格拉底',
+  'rowVersion': 1,
+  'customers': const [
+    {'id': 'c1', 'name': '青禾文创', 'kind': 'company'},
+    {'id': 'c2', 'name': '远山学校', 'kind': 'company'},
+  ],
+  'participants': const [
+    {'id': 'u3', 'displayName': '欧几里得'},
+  ],
+};

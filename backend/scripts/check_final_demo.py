@@ -24,7 +24,11 @@ def main():
         return {table:db.rows('SELECT * FROM '+table+' ORDER BY '+key) for table,key in
                 (('users','id'),('employee_placements','employee_id'),('tasks','id'),('task_versions','id'),
                  ('demo_seed_keys','seed_key'),('task_business_transfers','id'),('home_items','id'),('work_logs','id'),
-                 ('work_log_tags','log_id,ordinal'),('daily_items','id'))}
+                 ('work_log_tags','log_id,ordinal'),('daily_items','id'),('customers','id'),('customer_contacts','id'),
+                 ('business_records','id'),('business_record_customers','business_id,customer_id'),
+                 ('business_contributions','business_id,employee_id'),
+                 ('customer_business_grants','employee_id,permission_code'),
+                 ('hr_access_grants','employee_id'),('hr_employee_profiles','employee_id'),('hr_contracts','id'))}
     try:
         admin.server_side(f'CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci')
         values=database_env()
@@ -35,8 +39,17 @@ def main():
             check('preparation refuses missing explicit database/marker arguments',result.returncode!=0)
         manifest=prepare(name,'owned-demo-v3',True,18194)
         before=snapshot();repeat=prepare(name,'owned-demo-v3',False,18194)
-        check('two preparations preserve all business rows, placements, stable seed keys and IDs',before==snapshot())
+        check('two preparations preserve all business and HR rows, placements, stable seed keys and IDs',before==snapshot())
         check('two preparations preserve original business date, seed completion and counts',manifest['businessDate']==repeat['businessDate'] and manifest['counts']==repeat['counts'])
+        check('repeat preparation reports the current manifest version from the stored identity',
+              manifest['manifestVersion']==4 and repeat['manifestVersion']==4, manifest.get('manifestVersion'))
+        repeated=subprocess.run([sys.executable,str(BASE/'scripts/prepare_demo.py'),'--database',name,
+                                 '--demo-marker','owned-demo-v3','--port','18194',
+                                 '--output',str(OUTPUT.with_name('demo-repeat-manifest.json'))],
+                                capture_output=True,text=True)
+        reported=json.loads(repeated.stdout.strip().splitlines()[-1]) if repeated.returncode==0 and repeated.stdout.strip() else {}
+        check('the preparation command prints the actual stored manifest version',
+              reported.get('manifestVersion')==manifest['manifestVersion'],repeated.stdout[-800:]+repeated.stderr[-800:])
         try:prepare(name,'wrong-marker',False,18194)
         except ValueError:check('mismatched demo marker refuses preparation without business mutation',before==snapshot())
         else:check('mismatched demo marker refuses preparation without business mutation',False)
@@ -51,8 +64,35 @@ def main():
         check('read-only current precheck accepts the stored fixed organization',fixed_precheck(db)['status']=='ready')
         result=subprocess.run([sys.executable,str(BASE/'scripts/check_database.py'),'--database',name,'--output',str(OUTPUT.with_name('demo-integrity.json'))],capture_output=True,text=True)
         check('persistent demo satisfies all read-only database integrity checks',result.returncode==0)
-        check('demo has two departments, four teams and complete single-position staff',db.scalar('SELECT COUNT(*) FROM departments')==2 and db.scalar('SELECT COUNT(*) FROM teams')==4 and db.scalar('SELECT COUNT(*) FROM users')==db.scalar('SELECT COUNT(*) FROM employee_placements'))
-        check('every department and team has exactly one head',db.scalar("SELECT COUNT(*) FROM employee_placements WHERE placement_type='department_head'")==2 and db.scalar("SELECT COUNT(*) FROM employee_placements WHERE placement_type='team_head'")==4)
+        check('demo has the two original departments plus the HR department and four teams',
+              {row[0] for row in db.rows('SELECT name FROM departments')}=={'故事部','制作部','人事部'}
+              and db.scalar('SELECT COUNT(*) FROM departments')==3 and db.scalar('SELECT COUNT(*) FROM teams')==4
+              and db.scalar('SELECT COUNT(*) FROM users')==db.scalar('SELECT COUNT(*) FROM employee_placements'),
+              db.rows('SELECT name FROM departments'))
+        check('every department and team has exactly one head',
+              db.scalar("SELECT COUNT(*) FROM employee_placements WHERE placement_type='department_head'")==3
+              and db.scalar("SELECT COUNT(*) FROM employee_placements WHERE placement_type='team_head'")==4)
+        department_heads={row[0]:row[1] for row in db.rows(
+            "SELECT u.display_name,d.name FROM users u JOIN employee_placements ep ON ep.organization_id=u.organization_id "
+            "AND ep.employee_id=u.id JOIN departments d ON d.organization_id=ep.organization_id AND d.id=ep.department_id "
+            "WHERE ep.placement_type='department_head'")}
+        check('department heads remain the two original leads plus the HR head',
+              department_heads=={'苏格拉底':'故事部','毕达哥拉斯':'制作部','孟柯':'人事部'},department_heads)
+        team_heads={row[0]:row[1] for row in db.rows(
+            "SELECT u.display_name,t.name FROM users u JOIN employee_placements ep ON ep.organization_id=u.organization_id "
+            "AND ep.employee_id=u.id JOIN teams t ON t.organization_id=ep.organization_id AND t.id=ep.team_id "
+            "WHERE ep.placement_type='team_head'")}
+        check('the four team heads stay bound to their original teams',
+              team_heads=={'柏拉图':'分镜组','芝诺':'剧本组','泰勒斯':'原画组','赫拉克利特':'合成组'},team_heads)
+        check('the demo HR head account is seeded for the HR workspace',
+              manifest['identities'].get('hr-head',{}).get('identifier')=='13800000051'
+              and db.scalar("SELECT COUNT(*) FROM hr_access_grants WHERE employee_id="
+                            +quote(manifest['identities']['hr-head']['id'])+" AND active=1")==1,
+              manifest['identities'].get('hr-head'))
+        check('HR grants cover the employee and HR head exactly once after repeat preparation',
+              db.scalar('SELECT COUNT(*) FROM hr_access_grants WHERE active=1')==2
+              and db.scalar('SELECT COUNT(DISTINCT employee_id) FROM hr_access_grants')==2
+              and db.scalar('SELECT COUNT(*) FROM hr_contracts')==5)
         check('administrator is independent and absent from staff/placements',db.scalar('SELECT COUNT(*) FROM admin_accounts')==1 and db.scalar('SELECT COUNT(*) FROM admin_accounts a JOIN users u ON a.id=u.id')==0)
         statuses={row[0] for row in db.rows('SELECT DISTINCT status FROM approval_requests')}
         check('seed contains approved, direct, pending, rejected, withdrawn and expired applications',statuses=={'approved','direct','pending','rejected','withdrawn','expired'},sorted(statuses))
@@ -73,6 +113,19 @@ def main():
             for key,identity in manifest['identities'].items():
                 status,session=f.login(key,'111');tokens[key]=session.get('token')
                 check(key+' authenticates through its real declared account namespace after restart',status==200 and session['user']['id']==identity['id'] and 'username' not in session['user'])
+            hr_login=f.call('POST','/auth/sessions',{'accountType':'employee',
+                'phone':manifest['identities']['hr-head']['identifier'],'password':'111','purpose':'hr'})
+            hr_token=(hr_login[1] or {}).get('token')
+            status,hr_files=f.call('GET','/hr/employees',token=hr_token)
+            check('the demo HR head opens the HR workspace with a purpose-limited session',
+                  hr_login[0]==200 and status==200 and len(hr_files.get('items',[]))>0,
+                  {'login':hr_login[0],'status':status})
+            hr_employee_id=manifest['identities']['employee']['id']
+            status,hr_file=f.call('GET','/hr/employees/'+hr_employee_id,token=hr_token)
+            status,hr_saved=f.call('PATCH','/hr/employees/'+hr_employee_id,{'duties':'重复准备保留的人事编辑'},
+                token=hr_token,key='final-hr-'+uuid.uuid4().hex,version=hr_file.get('profileRowVersion'))
+            check('the demo HR head edits a personnel record before repeat preparation',
+                  status==200 and hr_saved.get('duties')=='重复准备保留的人事编辑',hr_saved)
             browser=subprocess.run(['node',str(BASE/'scripts/check_demo_roles_browser.js')],
                 env={**os.environ,'PANDORA_DEMO_FIXTURE':json.dumps({'base':'http://127.0.0.1:18195','identities':manifest['identities'],'objects':manifest['objects']})},
                 capture_output=True,text=True)
@@ -175,6 +228,21 @@ def main():
         prepare(name,'owned-demo-v3',False,18194)
         check('repeat preparation preserves a real user edit instead of resetting demo data',db.rows('SELECT v.description FROM tasks t JOIN task_versions v ON v.id=t.current_version_id WHERE t.id='+quote(task('takeover')))==[['Persisted real demo edit']])
         check('repeat preparation preserves independent administrator account edits',db.rows('SELECT account_name,display_name FROM admin_accounts')==[['demo-admin-edited','Edited demo admin']])
+        check('repeat preparation preserves the demo HR personnel edit',
+              db.rows('SELECT duties FROM hr_employee_profiles WHERE employee_id='+quote(hr_employee_id))==[['重复准备保留的人事编辑']],
+              db.rows('SELECT duties FROM hr_employee_profiles WHERE employee_id='+quote(hr_employee_id)))
+        check('repeat preparation keeps the demo HR grants and contracts intact',
+              db.scalar('SELECT COUNT(*) FROM hr_access_grants WHERE active=1')==2
+              and db.scalar('SELECT COUNT(*) FROM hr_contracts')==5)
+        old_version=snapshot()
+        db.server_side('UPDATE demo_database_identity SET manifest_version=3 WHERE singleton=1')
+        try:prepare(name,'owned-demo-v3',False,18194)
+        except ValueError as error:
+            check('an older manifest version is refused with the supported and stored versions',
+                  'supported manifest version 4' in str(error) and 'stored version: 3' in str(error),str(error))
+            check('refusing an older demo version leaves every business and HR row unchanged',old_version==snapshot())
+        else:check('an older manifest version is refused with the supported and stored versions',False)
+        db.server_side('UPDATE demo_database_identity SET manifest_version=4 WHERE singleton=1')
         report['businessDate']=manifest['businessDate'];report['counts']=manifest['counts'];report['result']='PASS'
     except Exception as error:
         report['result']='FAIL';report['errorType']=type(error).__name__;raise

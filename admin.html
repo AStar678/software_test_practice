@@ -584,8 +584,19 @@ function renderTabs() {
   selectTab(state.tabs[0][0], nav.firstChild);
 }
 
+let hrDetailSequence=0,hrDetailInstance=0;
+/** A save may refresh only the file instance it was submitted from, not a later reopening. */
+function hrDetailIsCurrent(instance,epoch,id) {
+  return instance===hrDetailInstance && epoch===(state.epoch||0) && state.hrEmployeeId===id;
+}
 function selectTab(id, button) {
   dismissMessages();ok('');state.activeTab=id;
+  if(id!=='hr-employee'){
+    // Leaving the employee file invalidates pending reads and prevents a late save refresh from
+    // reopening a different file or reinitializing a later reopening of the same employee.
+    hrDetailSequence++;hrDetailInstance++;
+    state.hrEmployeeId=null;state.hrEmployee=null;state.hrContracts=[];
+  }
   if(id!=='offboarding')state.offboarding=null;
   document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-selected', 'false'));
   if (button) button.setAttribute('aria-selected', 'true');
@@ -1640,11 +1651,19 @@ function renderHrEmployees() {
   document.querySelectorAll('[data-hr-open]').forEach(button=>button.onclick=()=>openHrEmployee(button.dataset.hrOpen));
   document.querySelectorAll('[data-hr-offboard]').forEach(button=>button.onclick=()=>openOffboarding(button.dataset.hrOffboard));
 }
-async function openHrEmployee(id) {
+async function openHrEmployee(id,instance) {
+  const sequence=++hrDetailSequence,epoch=state.epoch||0;
+  const view=instance===undefined?++hrDetailInstance:instance;
   try {
+    const [profileResult,contractResult]=await Promise.all([
+      api('GET','/api/v1/hr/employees/'+id),
+      api('GET','/api/v1/hr/employees/'+id+'/contracts'),
+    ]);
+    if(sequence!==hrDetailSequence||view!==hrDetailInstance||epoch!==(state.epoch||0))return;
+    const profile=profileResult.body,contracts=contractResult.body.items||[];
     state.hrEmployeeId=id;
-    state.hrEmployee=(await api('GET','/api/v1/hr/employees/'+id)).body;
-    state.hrContracts=(await api('GET','/api/v1/hr/employees/'+id+'/contracts')).body.items||[];
+    state.hrEmployee=profile;
+    state.hrContracts=contracts;
     $('hrEmployeeTitle').textContent=state.hrEmployee.displayName+' · 人事档案';
     syncSelect($('hrEmployeePosition'),state.structure.positions,'请选择展示职位');
     $('hrEmployeePosition').value=state.hrEmployee.positionId||'';
@@ -1661,7 +1680,10 @@ async function openHrEmployee(id) {
     renderHrContractOptions();
     renderHrContracts();
     selectTab('hr-employee',null);
-  } catch(error) { fail(error); }
+  } catch(error) {
+    if(sequence!==hrDetailSequence||view!==hrDetailInstance||epoch!==(state.epoch||0))return;
+    fail(error);
+  }
 }
 function renderHrContractOptions() {
   const select=$('hrContractRenewal');
@@ -1680,38 +1702,52 @@ function renderHrContracts() {
   document.querySelectorAll('[data-hr-upload-submit]').forEach(button=>button.onclick=()=>uploadHrAttachment(button.dataset.hrUploadSubmit));
 }
 async function saveHrDuties() {
-  if(!state.hrEmployee)return;
+  const employee=state.hrEmployee,id=state.hrEmployeeId;
+  if(!employee||!id)return;
+  const instance=hrDetailInstance,epoch=state.epoch||0,version=employee.profileRowVersion;
   const body={duties:$('hrDuties').value};
   try {
-    await api('PATCH','/api/v1/hr/employees/'+state.hrEmployeeId,body,{key:newKey(),ifMatch:'"'+state.hrEmployee.profileRowVersion+'"'});
+    await api('PATCH','/api/v1/hr/employees/'+id,body,{key:newKey(),ifMatch:'"'+version+'"'});
+    if(!hrDetailIsCurrent(instance,epoch,id))return;
     ok('工作职责说明已保存');
-    await openHrEmployee(state.hrEmployeeId);
-  } catch(error) {$('hrDutiesError').textContent=safeAdminMessage(error);}
+    await openHrEmployee(id,instance);
+  } catch(error) {
+    if(hrDetailIsCurrent(instance,epoch,id))$('hrDutiesError').textContent=safeAdminMessage(error);
+  }
 }
 async function createHrContract() {
-  if(!state.hrEmployee)return;
+  const id=state.hrEmployeeId;
+  if(!state.hrEmployee||!id)return;
+  const instance=hrDetailInstance,epoch=state.epoch||0;
   $('hrContractError').textContent='';
   const code=$('hrContractCode').value.trim(), start=$('hrContractStart').value, end=$('hrContractEnd').value;
   if(!code||!start){$('hrContractError').textContent='请填写合同标识和开始日期。';return;}
   const body={contractCode:code,startDate:start,endDate:end||null,renewalOfContractId:$('hrContractRenewal').value||null};
   try {
-    await api('POST','/api/v1/hr/employees/'+state.hrEmployeeId+'/contracts',body,{key:newKey()});
+    await api('POST','/api/v1/hr/employees/'+id+'/contracts',body,{key:newKey()});
+    if(!hrDetailIsCurrent(instance,epoch,id))return;
     ok('合同已登记');
-    await openHrEmployee(state.hrEmployeeId);
-  } catch(error) {$('hrContractError').textContent=safeAdminMessage(error);}
+    await openHrEmployee(id,instance);
+  } catch(error) {
+    if(hrDetailIsCurrent(instance,epoch,id))$('hrContractError').textContent=safeAdminMessage(error);
+  }
 }
 async function uploadHrAttachment(contractId) {
+  const id=state.hrEmployeeId;
   const input=document.querySelector('[data-hr-upload="'+contractId+'"]');
   if(!input||!input.files||!input.files[0]){fail('请选择PDF文件');return;}
   const contract=state.hrContracts.find(c=>c.id===contractId);
+  if(!id||!contract)return;
+  const instance=hrDetailInstance,epoch=state.epoch||0;
   const form=new FormData();form.append('file',input.files[0]);
   try {
     const response=await fetch('/api/v1/hr/contracts/'+contractId+'/attachments',{method:'POST',headers:{Authorization:'Bearer '+state.token,'Idempotency-Key':newKey(),'If-Match':'"'+contract.rowVersion+'"'},body:form});
     const text=await response.text();const payload=text?JSON.parse(text):{};
     if(!response.ok)throw Object.assign(new Error(payload.message||'上传失败'),{status:response.status,code:payload.code,message:payload.message});
+    if(!hrDetailIsCurrent(instance,epoch,id))return;
     ok('PDF 附件已上传');
-    await openHrEmployee(state.hrEmployeeId);
-  } catch(error){fail(error);}
+    await openHrEmployee(id,instance);
+  } catch(error){if(hrDetailIsCurrent(instance,epoch,id))fail(error);}
 }
 async function downloadHrAttachment(id,fileName) {
   try {
@@ -1744,11 +1780,15 @@ async function loadHrNotifications() {
 }
 async function saveHrPosition() {
   const id=state.hrEmployeeId,positionId=$('hrEmployeePosition').value;
-  if(!id||!positionId)return;
+  if(!id||!state.hrEmployee||!positionId)return;
+  const instance=hrDetailInstance,epoch=state.epoch||0;
   try {
     await api('PATCH','/api/v1/hr/employees/'+id+'/position',{positionId},{key:newKey()});
-    await reloadHrPersonnel();await openHrEmployee(id);ok('员工职位已更新');
-  }catch(error){fail(error);}
+    await reloadHrPersonnel();
+    if(!hrDetailIsCurrent(instance,epoch,id))return;
+    await openHrEmployee(id,instance);
+    ok('员工职位已更新');
+  }catch(error){if(hrDetailIsCurrent(instance,epoch,id))fail(error);}
 }
 function hrGranted(employeeId) {
   const grants=(state.hrAccess&&state.hrAccess.items)||[];
@@ -1793,7 +1833,7 @@ async function toggleHrAccess(employeeId,current) {
 function logout() {
   dismissMessages();ok('');
   if(state.token)fetch('/api/v1/auth/sessions/current',{method:'DELETE',headers:{Authorization:'Bearer '+state.token}}).catch(()=>{});
-  state.epoch=(state.epoch||0)+1;state.token = null; state.user = null;state.sessionPurpose='app';state.planDraft=null;state.structure=null;state.employees=[];state.allEmployees=[];state.employeeTotal=0;state.offboarding=null;state.hrEmployees=[];state.hrEmployee=null;state.hrContracts=[];state.hrAccess=null;state.history={offset:0,total:0};state.notifications={offset:0,total:0};
+  state.epoch=(state.epoch||0)+1;hrDetailSequence++;hrDetailInstance++;state.token = null; state.user = null;state.sessionPurpose='app';state.planDraft=null;state.structure=null;state.employees=[];state.allEmployees=[];state.employeeTotal=0;state.offboarding=null;state.hrEmployees=[];state.hrEmployeeId=null;state.hrEmployee=null;state.hrContracts=[];state.hrAccess=null;state.history={offset:0,total:0};state.notifications={offset:0,total:0};
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('employeeSecret').textContent='';$('employeeSecret').hidden=true;$('scope').textContent='';$('offboardingBody').textContent='';$('historyDetail').textContent='';$('hrRows').innerHTML='';$('hrEmployeeBody').textContent='';$('hrContracts').textContent='';$('hrExpiryRows').innerHTML='';$('hrAccessRows').innerHTML='';$('hrDuties').value='';$('hrAccountError').textContent='';
   localStorage.removeItem('pandora.admin.token');
   $('console').hidden = true; $('login').hidden = false;

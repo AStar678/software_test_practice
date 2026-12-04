@@ -25,6 +25,10 @@ def main() -> int:
             admin = f.login('admin')[1]
             tokens = {key: f.login(key)[1]['token'] for key in ('admin', 'alpha-one-employee')}
             employee_id = f.identities['alpha-one-employee']['id']
+            other_id = f.identities['alpha-two-employee']['id']
+            second_position = f.identities['founder']['organizationId'] + '-second-title'
+            f.db.server_side("INSERT INTO positions(id,organization_id,name) VALUES('" + second_position + "','"
+                             + f.identities['founder']['organizationId'] + "','Second display title')")
             status, grant = f.call('PUT', '/admin/hr-access/' + employee_id, {}, tokens['admin'],
                                    'hr-browser-grant-' + uuid.uuid4().hex)
             if status != 200:
@@ -36,6 +40,10 @@ def main() -> int:
                 'hrPhone': f.identities['alpha-one-employee']['identifier'],
                 'password': PASSWORD,
                 'hrName': 'alpha-one-employee',
+                'hrId': employee_id,
+                'otherName': 'alpha-two-employee',
+                'otherId': other_id,
+                'secondPositionId': second_position,
                 'start': (today - dt.timedelta(days=100)).isoformat(),
                 'end': (today + dt.timedelta(days=20)).isoformat(),
             }

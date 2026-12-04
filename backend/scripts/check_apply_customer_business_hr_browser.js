@@ -1,6 +1,6 @@
 "use strict";
 // Real Chrome acceptance for the PC HR login split and administrator HR-access tab.
-const {openBrowser, waitFor} = require("./browser_fixture");
+const {openBrowser, waitFor, sleep} = require("./browser_fixture");
 const fixture = JSON.parse(process.env.PANDORA_CUSTOMER_HR_BROWSER || "{}");
 
 (async () => {
@@ -40,8 +40,8 @@ const fixture = JSON.parse(process.env.PANDORA_CUSTOMER_HR_BROWSER || "{}");
       document.getElementById('loginButton').click();`);
     check("employee HR login enters only the HR workspace",
       await waitFor(browser, "!document.getElementById('console').hidden && state.sessionPurpose==='hr' && state.hrEmployees.length>0", 20000));
-    check("HR login loads no administrator data",
-      await evaluate("state.structure===null && state.employees.length===0 && state.employeeTotal===0"));
+    check("HR login loads no administrator directory or management tabs",
+      await evaluate("state.employees.length===0 && state.employeeTotal===0 && !state.tabs.some(([id])=>id==='employees')"));
     check("HR navigation has no administrator or customer-business tabs",
       await evaluate(`!document.querySelector('nav [data-tab="employees"]')
         && !document.querySelector('nav [data-tab="organization"]')
@@ -69,6 +69,130 @@ const fixture = JSON.parse(process.env.PANDORA_CUSTOMER_HR_BROWSER || "{}");
       await waitFor(browser, "state.hrContracts.some(c=>c.contractCode==='浏览器合同')"));
     check("HR contract records expose no file content in the page state",
       await evaluate("!('content' in (state.hrContracts[0]||{}))"));
+
+    // ---- Concurrent employee files: delayed first response, bound writes, and leaving the file.
+    const employeeA = fixture.hrId, employeeB = fixture.otherId;
+    await evaluate(`(async()=>{
+      await api('POST','/api/v1/hr/employees/'+${JSON.stringify(employeeB)}+'/contracts',
+        {contractCode:'乙员工合同',startDate:${JSON.stringify(fixture.start)},endDate:${JSON.stringify(fixture.end)}},{key:newKey()});
+      window.__rawFetch=window.__rawFetch||window.fetch.bind(window);
+      window.__hrGate={match:'/api/v1/hr/employees/'+${JSON.stringify(employeeA)},open:false,pending:0,held:[],seen:[]};
+      window.fetch=(input,init)=>{
+        const url=typeof input==='string'?input:(input&&input.url)||'';
+        window.__hrGate.seen.push(url);
+        if(window.__hrGate.open && url.includes(window.__hrGate.match)){
+          window.__hrGate.pending++;
+          return new Promise((resolve,reject)=>{window.__hrGate.held.push(()=>window.__rawFetch(input,init).then(resolve,reject));});
+        }
+        return window.__rawFetch(input,init);
+      };
+    })()`);
+    await evaluate(`(()=>{window.__hrGate.open=true;window.__hrGate.pending=0;
+      openHrEmployee(${JSON.stringify(employeeA)});return true})()`);
+    const heldState = await evaluate(`JSON.stringify({pending:window.__hrGate.pending,open:window.__hrGate.open,
+      match:window.__hrGate.match,wrapped:String(window.fetch).includes('__hrGate'),employee:${JSON.stringify(employeeA)}})`);
+    check("the first employee profile and contract reads stay pending",
+      await waitFor(browser, "window.__hrGate.pending>=2"), heldState);
+    await evaluate(`(()=>{openHrEmployee(${JSON.stringify(employeeB)});return true})()`);
+    check("the later employee file publishes before the first employee's slow responses",
+      await waitFor(browser, `state.hrEmployee && state.hrEmployeeId===${JSON.stringify(employeeB)}
+        && state.hrEmployee.displayName===${JSON.stringify(fixture.otherName)}`));
+    await evaluate("window.__hrGate.open=false;window.__hrGate.held.splice(0).forEach(fn=>fn());true");
+    await sleep(800);
+    check("the released first employee responses cannot replace the displayed second employee",
+      await evaluate(`state.hrEmployeeId===${JSON.stringify(employeeB)}
+        && state.hrEmployee.displayName===${JSON.stringify(fixture.otherName)}
+        && state.hrContracts.some(c=>c.contractCode==='乙员工合同')
+        && !state.hrContracts.some(c=>c.contractCode==='浏览器合同')`));
+
+    await evaluate(`document.getElementById('hrDuties').value='乙员工职责';
+      document.getElementById('hrDutiesSave').click();`);
+    check("the duty save only targets the displayed second employee",
+      await waitFor(browser, `state.hrEmployeeId===${JSON.stringify(employeeB)} && state.hrEmployee.duties==='乙员工职责'`));
+    check("the first employee duties stay unchanged after the second employee save",
+      await evaluate(`(async()=>{const r=await api('GET','/api/v1/hr/employees/'+${JSON.stringify(employeeA)});
+        return r.body.duties==='浏览器验收职责'})()`));
+
+    await evaluate(`document.getElementById('hrEmployeePosition').value=${JSON.stringify(fixture.secondPositionId)};
+      document.getElementById('hrPositionSave').click();`);
+    check("the position save only targets the displayed second employee",
+      await waitFor(browser, `state.hrEmployeeId===${JSON.stringify(employeeB)}
+        && state.hrEmployee.positionId===${JSON.stringify(fixture.secondPositionId)}`));
+    check("the first employee keeps the original position",
+      await evaluate(`(async()=>{const r=await api('GET','/api/v1/hr/employees/'+${JSON.stringify(employeeA)});
+        return r.body.positionId!==${JSON.stringify(fixture.secondPositionId)}})()`));
+
+    await evaluate(`document.getElementById('hrContractCode').value='乙员工追加合同';
+      document.getElementById('hrContractStart').value=${JSON.stringify(fixture.start)};
+      document.getElementById('hrContractEnd').value=${JSON.stringify(fixture.end)};
+      document.getElementById('hrContractCreate').click();`);
+    check("the contract save only targets the displayed second employee",
+      await waitFor(browser, "state.hrContracts.some(c=>c.contractCode==='乙员工追加合同')"));
+    check("the first employee does not receive the second employee contract",
+      await evaluate(`(async()=>{const r=await api('GET','/api/v1/hr/employees/'+${JSON.stringify(employeeA)}+'/contracts');
+        return !(r.body.items||[]).some(c=>c.contractCode==='乙员工追加合同')})()`));
+
+    await evaluate(`(()=>{window.__hrGate.open=true;window.__hrGate.pending=0;
+      openHrEmployee(${JSON.stringify(employeeA)});return true})()`);
+    check("the first employee file is pending before leaving the page",
+      await waitFor(browser, "window.__hrGate.pending>=2"));
+    await evaluate("document.getElementById('hrBack').click()");
+    check("leaving the employee file returns to the list immediately",
+      await waitFor(browser, "state.activeTab==='hr-employees' && !state.hrEmployee"));
+    await evaluate("window.__hrGate.open=false;window.__hrGate.held.splice(0).forEach(fn=>fn());true");
+    await sleep(800);
+    check("late responses cannot reopen the employee file after leaving",
+      await evaluate("state.activeTab==='hr-employees' && !state.hrEmployee && !document.getElementById('tab-hr-employee').classList.contains('active')"));
+
+    await evaluate(`(()=>{window.__hrGate.open=true;window.__hrGate.pending=0;
+      openHrEmployee(${JSON.stringify(employeeB)});return true})()`);
+    await waitFor(browser, "window.__hrGate.pending>=2");
+    await evaluate("document.querySelector('[data-tab=hr-expiry]').click()");
+    await evaluate("window.__hrGate.open=false;window.__hrGate.held.splice(0).forEach(fn=>fn());true");
+    await sleep(800);
+    check("late responses cannot leave another HR page for the employee file",
+      await evaluate("state.activeTab==='hr-expiry' && !state.hrEmployee && !document.getElementById('tab-hr-employee').classList.contains('active')"));
+
+    // ---- A late save must not reinitialize a later reopening of the same employee.
+    await evaluate(`(async()=>{
+      await openHrEmployee(${JSON.stringify(employeeA)});
+      window.__saveGate={url:'/api/v1/hr/employees/'+${JSON.stringify(employeeA)},open:false,held:[]};
+      window.__saveFetch=window.fetch;
+      window.fetch=(input,init)=>{
+        const url=typeof input==='string'?input:(input&&input.url)||'';
+        const method=((init&&init.method)||'GET').toUpperCase();
+        if(window.__saveGate.open && method==='PATCH' && url.includes(window.__saveGate.url)){
+          return new Promise((resolve,reject)=>{window.__saveGate.held.push(()=>window.__saveFetch(input,init).then(resolve,reject));});
+        }
+        return window.__saveFetch(input,init);
+      };
+    })()`);
+    check("the same employee file is open before the delayed save",
+      await waitFor(browser, `state.hrEmployeeId===${JSON.stringify(employeeA)}
+        && document.getElementById('tab-hr-employee').classList.contains('active')`));
+    await evaluate(`(()=>{window.__saveGate.open=true;window.__saveGate.held=[];
+      document.getElementById('hrDuties').value='迟到完成的旧职责';
+      document.getElementById('hrDutiesSave').click();return true})()`);
+    check("the duty save response is held while the form is reopened",
+      await waitFor(browser, "window.__saveGate.held.length===1"));
+    await evaluate("document.getElementById('hrBack').click()");
+    check("the employee file is left while the save is still pending",
+      await waitFor(browser, "state.activeTab==='hr-employees' && !state.hrEmployee"));
+    await evaluate(`(()=>{openHrEmployee(${JSON.stringify(employeeA)});return true})()`);
+    check("the same employee file is reopened before the save completes",
+      await waitFor(browser, `state.hrEmployeeId===${JSON.stringify(employeeA)}
+        && state.hrEmployee && document.getElementById('tab-hr-employee').classList.contains('active')`));
+    await evaluate(`document.getElementById('hrDuties').value='重新打开后的新草稿';
+      document.getElementById('hrContractCode').value='新合同草稿';true`);
+    await evaluate("window.__saveGate.open=false;window.__saveGate.held.splice(0).forEach(fn=>fn());true");
+    await sleep(800);
+    check("a late save completion keeps the reopened form drafts intact",
+      await evaluate(`state.hrEmployeeId===${JSON.stringify(employeeA)}
+        && document.getElementById('hrDuties').value==='重新打开后的新草稿'
+        && document.getElementById('hrContractCode').value==='新合同草稿'`));
+    check("the held save completed on the server without replacing the reopened view",
+      await evaluate(`(async()=>{const r=await api('GET','/api/v1/hr/employees/'+${JSON.stringify(employeeA)});
+        return r.body.duties==='迟到完成的旧职责' && document.getElementById('hrDuties').value==='重新打开后的新草稿'})()`));
 
     await evaluate("document.querySelector('[data-tab=hr-expiry]').click()");
     check("HR expiry page renders the company-date contract reminders",

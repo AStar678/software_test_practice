@@ -120,8 +120,9 @@ def main() -> int:
             employee = login(base, {'accountType': 'employee', 'phone': '13800000004', 'password': '111'})
             hr = login(base, {'accountType': 'employee', 'phone': '13800000004', 'password': '111', 'purpose': 'hr'})
             marketing = login(base, {'accountType': 'employee', 'phone': '13800000006', 'password': '111'})
-            check('demo identities sign in', all(x[0] == 200 for x in (founder, admin_login, employee, hr, marketing)))
-            ft, at, et, ht, mt = (x[1]['token'] for x in (founder, admin_login, employee, hr, marketing))
+            unprivileged = login(base, {'accountType': 'employee', 'phone': '13800000051', 'password': '111'})
+            check('demo identities sign in', all(x[0] == 200 for x in (founder, admin_login, employee, hr, marketing, unprivileged)))
+            ft, at, et, ht, mt, ut = (x[1]['token'] for x in (founder, admin_login, employee, hr, marketing, unprivileged))
             ids = {row[0]: row[1] for row in db.rows('SELECT display_name,id FROM users')}
             employee_id = ids['亚里士多德']
             colleague_id = ids['欧几里得']
@@ -269,6 +270,109 @@ def main() -> int:
                   status == 200 and stats_only_candidates['items']
                   and all('phone' not in item and 'email' not in item for item in stats_only_candidates['items']),
                   stats_only_candidates.get('items', [])[:1])
+
+            # ---- Detail projection: full scope, limited statistics scope, revocation and refusals.
+            salon_id = db.rows("SELECT id FROM business_records WHERE title='双客户沙龙'")[0][0]
+            visit_id = db.rows("SELECT id FROM business_records WHERE title='企业参访 · 远山学校'")[0][0]
+            order_id = db.rows("SELECT id FROM business_records WHERE title='商城订单 · 青禾文创'")[0][0]
+            seed_pending_id = db.rows("SELECT id FROM business_records WHERE title='会员服务 · 远山学校'")[0][0]
+            summary_fields = {'id', 'view', 'businessType', 'businessDate', 'summary'}
+            status, full_detail = call(base, 'GET', '/api/v1/business/business-records/' + salon_id, ft)
+            check('full customer scope returns the complete business detail with an explicit view',
+                  status == 200 and full_detail.get('view') == 'full' and full_detail.get('title') == '双客户沙龙'
+                  and len(full_detail.get('customers', [])) == 2
+                  and len(full_detail.get('participants', [])) == 3,
+                  {key: full_detail.get(key) for key in ('view', 'title', 'customers', 'participants')})
+            status, limited = call(base, 'GET', '/api/v1/business/business-records/' + visit_id, mt)
+            check('a stats-only reader gets only the limited occurred contribution summary',
+                  status == 200 and set(limited) == summary_fields and limited['view'] == 'summary'
+                  and limited['businessType'] == 'visit'
+                  and limited['summary'] == '企业参访 · ' + limited['businessDate']
+                  and '远山学校' not in json.dumps(limited, ensure_ascii=False)
+                  and 'title' not in limited and 'customers' not in limited and 'participants' not in limited,
+                  limited)
+            status, multi_limited = call(base, 'GET', '/api/v1/business/business-records/' + salon_id, mt)
+            check('the multi-customer contribution also resolves to the limited projection',
+                  status == 200 and set(multi_limited) == summary_fields
+                  and multi_limited['summary'].startswith('沙龙 · '), multi_limited)
+            status, other_contribution = call(base, 'GET', '/api/v1/business/business-records/' + order_id, mt)
+            check('an occurred business with another employee contribution still resolves to the limited projection',
+                  status == 200 and set(other_contribution) == summary_fields
+                  and other_contribution['view'] == 'summary', other_contribution)
+            status, pending_detail = call(base, 'GET', '/api/v1/business/business-records/' + seed_pending_id, mt)
+            check('a stats-only reader cannot read an unoccurred business', status == 404, pending_detail)
+            org1 = db.rows("SELECT organization_id FROM users WHERE id='" + employee_id + "'")[0][0]
+            db.server_side("INSERT INTO business_records(organization_id,id,title,business_type,business_date,status,"
+                           "owner_employee_id,created_by) VALUES('" + org1 + "','e13-no-contribution','无贡献验收','service',"
+                           "CURDATE(),'happened','" + employee_id + "','" + employee_id + "')")
+            db.server_side("INSERT INTO business_record_customers(organization_id,business_id,customer_id) VALUES('"
+                           + org1 + "','e13-no-contribution','" + studio_id + "')")
+            status, no_contribution = call(base, 'GET', '/api/v1/business/business-records/e13-no-contribution', mt)
+            check('a stats-only reader cannot read an occurred business without a contribution record',
+                  status == 404, no_contribution)
+            status, cancelled = call(base, 'POST', '/api/v1/business/business-records', ft, {
+                'title': '已取消范围验收', 'businessType': 'service',
+                'businessDate': (today - dt.timedelta(days=1)).isoformat(), 'status': 'pending',
+                'customerIds': [studio_id], 'ownerEmployeeId': employee_id,
+                'participantIds': [marketing_id]}, 'cancel-create-' + uuid.uuid4().hex)
+            status, cancelled = call(base, 'PATCH', f"/api/v1/business/business-records/{cancelled['id']}", ft,
+                                     {'status': 'cancelled'}, 'cancel-' + uuid.uuid4().hex,
+                                     f'"{cancelled["rowVersion"]}"')
+            check('the business used for the cancelled check is cancelled',
+                  status == 200 and cancelled['status'] == 'cancelled', cancelled)
+            status, cancelled_detail = call(base, 'GET', f"/api/v1/business/business-records/{cancelled['id']}", mt)
+            check('a stats-only reader cannot read a cancelled business', status == 404, cancelled_detail)
+            db.server_side("INSERT INTO organizations(id,name) VALUES('e13-other-org','其他验收公司')")
+            db.server_side("INSERT INTO principals(id,organization_id,account_type) "
+                           "VALUES('e13-other-user','e13-other-org','employee')")
+            db.server_side("INSERT INTO users(id,organization_id,password_hash,display_name) "
+                           "VALUES('e13-other-user','e13-other-org','x','其他公司员工')")
+            db.server_side("INSERT INTO business_records(organization_id,id,title,business_type,business_date,status,"
+                           "owner_employee_id,created_by) VALUES('e13-other-org','e13-other-record','他公司业务','service',"
+                           "CURDATE(),'happened','e13-other-user','e13-other-user')")
+            status, cross_company = call(base, 'GET', '/api/v1/business/business-records/e13-other-record', mt)
+            check('a stats-only reader cannot read a business from another company', status == 404, cross_company)
+            status, stats_customer = call(base, 'GET', '/api/v1/business/customers/' + studio_id, mt)
+            check('statistics authority does not grant customer detail reads', status == 404, stats_customer)
+            missing_id = '00000000-0000-0000-0000-000000000000'
+            status_existing, denied_existing = call(base, 'GET', '/api/v1/business/business-records/' + salon_id, ut)
+            status_missing, denied_missing = call(base, 'GET', '/api/v1/business/business-records/' + missing_id, ut)
+            check('a caller with neither business nor statistics authority gets the same refusal for an inaccessible and an absent record',
+                  status_existing == status_missing == 403
+                  and denied_existing.get('code') == denied_missing.get('code') == 'FORBIDDEN',
+                  {'existing': [status_existing, denied_existing], 'missing': [status_missing, denied_missing]})
+
+            status, all_read = call(base, 'PUT', f'/api/v1/business/grants/{employee_id}/customer_read', ft,
+                                    {'scopeType': 'all', 'customerIds': []}, 'read-all-' + uuid.uuid4().hex)
+            check('founder grants the employee full customer read', status == 200, all_read)
+            status, all_stats = call(base, 'PUT', f'/api/v1/business/grants/{employee_id}/employee_stats', ft,
+                                     {'scopeType': 'all', 'customerIds': []}, 'stats-all-' + uuid.uuid4().hex)
+            check('founder grants the employee statistics authority', status == 200, all_stats)
+            status, employee_full = call(base, 'GET', '/api/v1/business/business-records/' + salon_id, et)
+            check('full customer coverage returns the complete detail to the statistics holder',
+                  status == 200 and employee_full.get('view') == 'full'
+                  and employee_full.get('title') == '双客户沙龙'
+                  and len(employee_full.get('customers', [])) == 2, employee_full)
+            status, _ = call(base, 'DELETE', f'/api/v1/business/grants/{employee_id}/customer_read', ft,
+                             key='read-revoke-' + uuid.uuid4().hex)
+            check('founder revokes the employee customer read', status == 200)
+            status, revoked_detail = call(base, 'GET', '/api/v1/business/business-records/' + salon_id, et)
+            check('after revocation the same request only returns the limited detail',
+                  status == 200 and set(revoked_detail) == summary_fields and revoked_detail['view'] == 'summary',
+                  revoked_detail)
+            status, partial = call(base, 'PUT', f'/api/v1/business/grants/{employee_id}/customer_read', ft,
+                                   {'scopeType': 'selected', 'customerIds': [studio_id]},
+                                   'read-partial-' + uuid.uuid4().hex)
+            check('founder restores a partial customer read', status == 200, partial)
+            status, partial_detail = call(base, 'GET', '/api/v1/business/business-records/' + salon_id, et)
+            check('partial customer coverage only returns the limited detail',
+                  status == 200 and set(partial_detail) == summary_fields and partial_detail['view'] == 'summary',
+                  partial_detail)
+            status, _ = call(base, 'DELETE', f'/api/v1/business/grants/{employee_id}/employee_stats', ft,
+                             key='stats-revoke-' + uuid.uuid4().hex)
+            check('founder revokes the employee statistics authority', status == 200)
+            status, partial_denied = call(base, 'GET', '/api/v1/business/business-records/' + salon_id, et)
+            check('partial coverage without statistics authority is refused', status == 403, partial_denied)
 
             # ---- Scope-aware business write, old-session revocation and replay.
             status, grant_write = call(base, 'PUT', f'/api/v1/business/grants/{employee_id}/business_write', ft,
