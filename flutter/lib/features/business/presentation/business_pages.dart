@@ -1690,7 +1690,7 @@ class _StatsView extends ConsumerStatefulWidget {
 }
 
 class _StatsViewState extends ConsumerState<_StatsView> {
-  List<Map<String, Object?>> _people = const [];
+  List<PersonSummary> _people = const [];
   String? _employeeId;
   late final TextEditingController _from;
   late final TextEditingController _to;
@@ -1722,8 +1722,10 @@ class _StatsViewState extends ConsumerState<_StatsView> {
           .candidates(includeInactive: true);
       if (!mounted || epoch != ref.read(accountEpochProvider)) return;
       setState(() {
-        _people = _maps(data['items']);
-        _employeeId ??= _people.isEmpty ? null : _text(_people.first['id']);
+        _people = _maps(data['items']).map(PersonSummary.fromJson).toList();
+        if (!_people.any((person) => person.id == _employeeId)) {
+          _employeeId = _people.firstOrNull?.id;
+        }
         _loading = false;
         _error = null;
       });
@@ -1740,6 +1742,28 @@ class _StatsViewState extends ConsumerState<_StatsView> {
         ref.invalidate(businessPermissionsProvider);
       }
     }
+  }
+
+  Future<void> _pickEmployee(PersonSummary? selected) async {
+    final epoch = ref.read(accountEpochProvider);
+    final picked = await showDialog<List<PersonSummary>>(
+      context: context,
+      builder: (_) => _PersonPickerDialog(
+        title: '选择员工',
+        candidates: _people,
+        selected: [if (selected != null) selected],
+        single: true,
+        selectedLabel: '已选员工',
+      ),
+    );
+    if (!mounted || epoch != ref.read(accountEpochProvider)) return;
+    final employee = picked?.firstOrNull;
+    if (employee == null || employee.id == _employeeId) return;
+    setState(() {
+      _employeeId = employee.id;
+      _result = null;
+      _error = null;
+    });
   }
 
   Future<void> _pick(TextEditingController controller) async {
@@ -1800,26 +1824,25 @@ class _StatsViewState extends ConsumerState<_StatsView> {
       return const LoadingView(label: '正在读取员工列表');
     }
     final result = _result;
+    final selected = _people.where((p) => p.id == _employeeId).firstOrNull;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        DropdownButtonFormField<String>(
-          initialValue:
-              _people.any((person) => _text(person['id']) == _employeeId)
-              ? _employeeId
-              : null,
-          decoration: const InputDecoration(labelText: '员工（含历史离职）'),
-          items: [
-            for (final person in _people)
-              DropdownMenuItem(
-                value: _text(person['id']),
-                child: Text(
-                  '${_text(person['displayName'])}'
-                  '${_text(person['departmentName']).isEmpty ? '' : ' · ${_text(person['departmentName'])}'}',
-                ),
-              ),
-          ],
-          onChanged: (value) => setState(() => _employeeId = value),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('员工（含历史离职）'),
+          subtitle: Text(
+            selected == null
+                ? '暂无可选员工'
+                : [
+                    selected.displayName,
+                    selected.positionPath,
+                  ].where((part) => part.isNotEmpty).join(' · '),
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _people.isEmpty || _loading
+              ? null
+              : () => _pickEmployee(selected),
         ),
         const SizedBox(height: 12),
         Row(
@@ -1847,7 +1870,7 @@ class _StatsViewState extends ConsumerState<_StatsView> {
         Row(
           children: [
             FilledButton.icon(
-              onPressed: _employeeId == null ? null : _query,
+              onPressed: _employeeId == null || _loading ? null : _query,
               icon: const Icon(Icons.search),
               label: const Text('查询'),
             ),
@@ -1920,7 +1943,7 @@ class _GrantsView extends ConsumerStatefulWidget {
 
 class _GrantsViewState extends ConsumerState<_GrantsView> {
   List<Map<String, Object?>> _items = const [];
-  List<Map<String, Object?>> _employees = const [];
+  List<PersonSummary> _employees = const [];
   List<Map<String, Object?>> _customers = const [];
   bool _loading = true;
   Object? _error;
@@ -1943,7 +1966,9 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
       if (!mounted || epoch != ref.read(accountEpochProvider)) return;
       setState(() {
         _items = _maps(data['items']);
-        _employees = _maps(data['employees']);
+        _employees = _maps(data['employees'])
+            .map(PersonSummary.fromJson)
+            .toList();
         _customers = _maps(data['customers']);
         _loading = false;
       });
@@ -2036,18 +2061,18 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
     if (_loading) return const LoadingView(label: '正在读取业务授权');
     if (_error != null) return ErrorView(error: _error!, onRetry: _load);
     final selected = _employees
-        .where((e) => _text(e['id']) == _selectedEmployeeId)
+        .where((person) => person.id == _selectedEmployeeId)
         .firstOrNull;
-    final departments =
-        _employees
-            .map(
-              (e) => _text(e['departmentName']).isEmpty
-                  ? '公司'
-                  : _text(e['departmentName']),
-            )
-            .toSet()
-            .toList()
-          ..sort();
+    final groups = <String, Map<String, List<PersonSummary>>>{};
+    for (final employee in _employees) {
+      final department = _text(employee.departmentName);
+      final team = _text(employee.teamName);
+      groups
+          .putIfAbsent(department.isEmpty ? '公司' : department, () => {})
+          .putIfAbsent(team.isEmpty ? '部门直属' : team, () => [])
+          .add(employee);
+    }
+    final departments = groups.keys.toList()..sort();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -2058,40 +2083,17 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
               ExpansionTile(
                 title: Text(department),
                 children: [
-                  for (final team
-                      in _employees
-                          .where(
-                            (e) =>
-                                (_text(e['departmentName']).isEmpty
-                                    ? '公司'
-                                    : _text(e['departmentName'])) ==
-                                department,
-                          )
-                          .map(
-                            (e) => _text(e['teamName']).isEmpty
-                                ? '部门直属'
-                                : _text(e['teamName']),
-                          )
-                          .toSet())
+                  for (final team in groups[department]!.entries)
                     ExpansionTile(
-                      title: Text(team),
+                      title: Text(team.key),
                       children: [
-                        for (final employee in _employees.where(
-                          (e) =>
-                              (_text(e['departmentName']).isEmpty
-                                      ? '公司'
-                                      : _text(e['departmentName'])) ==
-                                  department &&
-                              (_text(e['teamName']).isEmpty
-                                      ? '部门直属'
-                                      : _text(e['teamName'])) ==
-                                  team,
-                        ))
+                        for (final employee in team.value)
                           ListTile(
-                            title: Text(_text(employee['displayName'])),
+                            title: Text(employee.displayName),
+                            subtitle: Text(_positionPath(employee)),
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () => setState(
-                              () => _selectedEmployeeId = _text(employee['id']),
+                              () => _selectedEmployeeId = employee.id,
                             ),
                           ),
                       ],
@@ -2111,14 +2113,13 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _text(selected['displayName']),
+                      selected.displayName,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    if (_text(selected['departmentName']).isNotEmpty)
-                      Text(
-                        _text(selected['departmentName']),
-                        style: const TextStyle(color: PandoraColors.muted),
-                      ),
+                    Text(
+                      _positionPath(selected),
+                      style: const TextStyle(color: PandoraColors.muted),
+                    ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
@@ -2128,10 +2129,8 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
                           FilterChip(
                             label: Text(_permissionLabels[permission]!),
                             selected:
-                                _grantFor(_text(selected['id']), permission) !=
-                                null,
-                            onSelected: (_) =>
-                                _toggle(_text(selected['id']), permission),
+                                _grantFor(selected.id, permission) != null,
+                            onSelected: (_) => _toggle(selected.id, permission),
                           ),
                       ],
                     ),
@@ -2143,6 +2142,11 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
         ],
       ),
     );
+  }
+
+  String _positionPath(PersonSummary employee) {
+    final path = employee.positionPath;
+    return path.isEmpty ? '职务信息未设置' : path;
   }
 }
 
