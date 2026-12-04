@@ -187,11 +187,12 @@ public class BusinessPermissions {
                     .map(value -> s(value, "customerId")).toList());
             grants.add(row);
         }
-        List<Map<String,Object>> employees = db.list("SELECT u.id,u.display_name,d.name AS department_name,t.name AS team_name "
+        List<Map<String,Object>> employees = db.list("SELECT u.id,u.display_name,d.name AS department_name,t.name AS team_name,pn.name AS position_name "
                 + "FROM users u JOIN principals p ON p.organization_id=u.organization_id AND p.id=u.id AND p.account_type='employee' "
                 + "LEFT JOIN employee_placements ep ON ep.organization_id=u.organization_id AND ep.employee_id=u.id "
                 + "LEFT JOIN departments d ON d.organization_id=ep.organization_id AND d.id=ep.department_id "
                 + "LEFT JOIN teams t ON t.organization_id=ep.organization_id AND t.id=ep.team_id "
+                + "LEFT JOIN positions pn ON pn.organization_id=ep.organization_id AND pn.id=ep.position_id "
                 + "WHERE u.organization_id=? AND u.active=1 AND p.active=1 ORDER BY u.display_name,u.id", actor.organizationId())
                 .stream().map(row -> {
                     Map<String,Object> item = new LinkedHashMap<>(row);

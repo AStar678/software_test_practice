@@ -407,6 +407,215 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'stats search historical employees and query the confirmed choice',
+    (tester) async {
+      final backend = FakeBackend();
+      backend.on(
+        'GET',
+        '/business/permissions',
+        (_) => FakeResponse(
+          _permissions(permissions: {'employee_stats': _grant('all')}),
+        ),
+      );
+      backend.on('GET', '/business/candidates', (request) {
+        expect(request.query['includeInactive'], 'true');
+        return FakeResponse({
+          'items': [
+            {'id': 'active', 'displayName': '员工甲', 'departmentName': '故事部'},
+            {'id': 'former', 'displayName': '历史员工乙'},
+          ],
+        });
+      });
+      backend.on(
+        'GET',
+        '/business/employee-stats',
+        (_) => FakeResponse({'ownerCount': 1, 'total': 1, 'items': const []}),
+      );
+      final container = buildTestContainer(
+        backend: backend,
+        user: employeeUser(),
+        accountEpoch: () => 1,
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        wrapWithScope(
+          container,
+          const BusinessWorkspacePage(initialView: 'stats'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('查询'));
+      await tester.pumpAndSettle();
+      expect(find.text('合计'), findsOneWidget);
+
+      Future<void> pickFormerEmployee() async {
+        await tester.tap(find.text('员工（含历史离职）'));
+        await tester.pumpAndSettle();
+        final dialog = find.byType(AlertDialog);
+        await tester.enterText(
+          find.descendant(of: dialog, matching: find.byType(TextField)),
+          '员工乙',
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('历史员工乙'));
+        await tester.pumpAndSettle();
+      }
+
+      await pickFormerEmployee();
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(find.text('员工甲 · 故事部'), findsOneWidget);
+      expect(find.text('合计'), findsOneWidget);
+
+      await pickFormerEmployee();
+      await tester.tap(find.text('确定'));
+      await tester.pumpAndSettle();
+      expect(find.text('历史员工乙'), findsOneWidget);
+      expect(find.text('合计'), findsNothing);
+      await tester.tap(find.text('查询'));
+      await tester.pumpAndSettle();
+      expect(
+        backend
+            .requestsFor('GET', '/business/employee-stats')
+            .map((request) => request.query['employeeId']),
+        ['active', 'former'],
+      );
+    },
+  );
+
+  testWidgets('employee grant detail returns one level and keeps the list open', (
+    tester,
+  ) async {
+    final backend = FakeBackend();
+    final pendingGrant = Completer<FakeResponse>();
+    backend.on(
+      'PUT',
+      '/business/grants/u2/customer_read',
+      (_) => pendingGrant.future,
+    );
+    backend.on(
+      'GET',
+      '/business/permissions',
+      (_) => FakeResponse(_permissions(founder: true)),
+    );
+    backend.on(
+      'GET',
+      '/business/customers',
+      (_) => FakeResponse({'items': const [], 'total': 0}),
+    );
+    backend.on(
+      'GET',
+      '/business/grants',
+      (_) => FakeResponse({
+        'items': const [],
+        'customers': const [],
+        'employees': [
+          {
+            'id': 'u2',
+            'displayName': '员工乙',
+            'departmentName': '故事部',
+            'teamName': '分镜组',
+            'positionName': '动画师',
+          },
+        ],
+      }),
+    );
+    final container = buildTestContainer(
+      backend: backend,
+      user: employeeUser(),
+      accountEpoch: () => 1,
+    );
+    addTearDown(container.dispose);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.push('/business'),
+              child: const Text('打开客户与业务'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/business',
+          builder: (context, state) => const BusinessWorkspacePage(),
+        ),
+        GoRoute(
+          path: '/business/grants',
+          builder: (context, state) =>
+              const BusinessWorkspacePage(initialView: 'grants'),
+          routes: [
+            GoRoute(
+              path: ':id',
+              builder: (context, state) => BusinessWorkspacePage(
+                initialView: 'grants',
+                grantEmployeeId: state.pathParameters['id']!,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: PandoraTheme.build(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.tap(find.text('打开客户与业务'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('业务授权'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('故事部'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('分镜组'));
+    await tester.pumpAndSettle();
+    final positionPath = find.text('故事部 ▸ 分镜组 ▸ 动画师');
+    expect(positionPath, findsOneWidget);
+
+    await tester.tap(find.text('员工乙'));
+    await tester.pumpAndSettle();
+    expect(find.text('返回员工列表'), findsNothing);
+    expect(positionPath, findsOneWidget);
+    expect(find.text('客户读取'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(positionPath, findsOneWidget);
+    expect(find.text('客户读取'), findsNothing);
+    expect(find.text('打开客户与业务'), findsNothing);
+
+    await tester.tap(find.text('员工乙'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('客户读取'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存授权'));
+    await tester.pumpAndSettle();
+    expect(
+      backend.requestsFor('PUT', '/business/grants/u2/customer_read'),
+      hasLength(1),
+    );
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    final reads = backend.requestsFor('GET', '/business/grants').length;
+    pendingGrant.complete(FakeResponse({}));
+    await tester.pumpAndSettle();
+    expect(positionPath, findsOneWidget);
+    expect(find.text('客户读取'), findsNothing);
+    expect(backend.requestsFor('GET', '/business/grants'), hasLength(reads));
+    expect(tester.takeException(), isNull);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('打开客户与业务'), findsOneWidget);
+  });
+
   testWidgets('a late stats response from the old account epoch is discarded', (
     tester,
   ) async {

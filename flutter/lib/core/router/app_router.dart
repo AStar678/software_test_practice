@@ -225,6 +225,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
             const BusinessWorkspacePage(initialView: 'grants'),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => BusinessWorkspacePage(
+              initialView: 'grants',
+              grantEmployeeId: state.pathParameters['id']!,
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.businessRecordNew,
