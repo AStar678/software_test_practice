@@ -2,8 +2,8 @@
 """Prepare only an explicitly selected, marker-guarded demo database. Never clears data.
 
 First run on an empty database:
-  python3 backend/scripts/prepare_demo.py --database pandora_demo --demo-marker local-web-v3 --initialize
-Repeat without --initialize. The marker and manifest version must match on every run.
+  python3 backend/scripts/prepare_demo.py --database pandora_demo --demo-marker local-web-v4 --initialize
+Repeat without --initialize. The marker and the supported manifest version must match on every run.
 The command owns a short-lived packaged service; it does not touch the normal application process.
 
 Phase-two demo identities: founder `13800000001 / 111`; administrator `admin / 111`;
@@ -25,6 +25,9 @@ import time
 import urllib.request
 from migration_precheck import BASE, Mysql, DEFAULT_OPTION_FILE, cell
 from fixed_model_fixture import quote
+
+# Must match DemoSeed.MANIFEST: older stored demos are intentionally rejected, never upgraded in place.
+SUPPORTED_MANIFEST = 4
 
 
 def database_env():
@@ -70,8 +73,11 @@ def prepare(database,marker,initialize=False,port=18194,output=None):
             raise ValueError('Target has existing data but no demo identity; refusing preparation')
         identity=db.rows('SELECT database_name,marker,manifest_version FROM demo_database_identity WHERE singleton=1')
         if identity:
-            if identity[0]!=[database,marker,'3']:
-                raise ValueError('Target demo identity or manifest version does not match v3; use an explicit new empty demo database instead of silently upgrading old data')
+            stored=identity[0][2] if len(identity[0])>2 else 'unknown'
+            if identity[0]!=[database,marker,str(SUPPORTED_MANIFEST)]:
+                raise ValueError('Target demo identity or manifest version does not match the supported '
+                                 f'manifest version {SUPPORTED_MANIFEST} (stored version: {stored}); use an explicit new '
+                                 'empty demo database instead of silently upgrading old data')
             already_prepared=bool(db.scalar('SELECT COUNT(*) FROM demo_database_identity WHERE prepared_at IS NOT NULL'))
         elif not initialize or ('organizations' in present and db.scalar('SELECT COUNT(*) FROM organizations')):
             raise ValueError('An empty target and --initialize are required for first preparation')
@@ -113,7 +119,8 @@ def prepare(database,marker,initialize=False,port=18194,output=None):
         result=manifest(db)
         if output:
             output.parent.mkdir(parents=True,exist_ok=True);output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');output.chmod(0o600)
-        print(json.dumps({'database':database,'manifestVersion':3,'businessDate':result['businessDate'],'counts':result['counts']},ensure_ascii=False))
+        print(json.dumps({'database':database,'manifestVersion':result['manifestVersion'],
+                          'businessDate':result['businessDate'],'counts':result['counts']},ensure_ascii=False))
         return result
     finally:
         if process and process.poll() is None:

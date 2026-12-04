@@ -10,6 +10,8 @@ import '../../../core/providers.dart';
 import '../../../core/theme/pandora_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../people/domain/person_summary.dart';
+import '../../tasks/presentation/assignee_picker.dart';
 import '../domain/business_permissions.dart';
 import 'business_providers.dart';
 
@@ -1155,7 +1157,9 @@ class _BusinessRecordPageState extends ConsumerState<BusinessRecordPage> {
   Widget build(BuildContext context) {
     final permissions = ref.watch(businessPermissionsProvider).asData?.value;
     final record = _record;
+    final limited = _text(record?['view']) == 'summary';
     final canEdit =
+        !limited &&
         permissions?.canWriteBusiness == true &&
         _text(record?['status']) == 'pending';
     return PandoraPage(
@@ -1180,6 +1184,30 @@ class _BusinessRecordPageState extends ConsumerState<BusinessRecordPage> {
           ? ErrorView(error: _error!, onRetry: _load)
           : record == null
           ? const EmptyView(message: '业务记录不存在')
+          : limited
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  _text(record['summary']),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                _detail(
+                  '类型',
+                  _businessTypes[_text(record['businessType'])] ??
+                      _text(record['businessType']),
+                ),
+                _detail('发生日期', _text(record['businessDate'])),
+                const Padding(
+                  padding: EdgeInsets.only(top: 16),
+                  child: Text(
+                    '统计授权下仅显示业务类型、发生日期和摘要，不提供客户或人员资料。',
+                    style: TextStyle(color: PandoraColors.muted),
+                  ),
+                ),
+              ],
+            )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -1438,27 +1466,55 @@ class _BusinessRecordFormPageState
     }
   }
 
+  PersonSummary _personSummary(String id) {
+    final known = _people.where((person) => _text(person['id']) == id).firstOrNull;
+    if (known != null) return PersonSummary.fromJson(known);
+    if (id == _ownerId) {
+      final name = _text(_existing?['ownerName']);
+      return PersonSummary(
+        id: id,
+        displayName: name.isEmpty ? '当前主责' : name,
+      );
+    }
+    final participant = _maps(_existing?['participants'])
+        .where((person) => _text(person['id']) == id)
+        .firstOrNull;
+    return PersonSummary(
+      id: id,
+      displayName: participant == null ? '已选员工' : _text(participant['displayName']),
+    );
+  }
+
   Future<void> _pickPeople({required bool owner}) async {
-    final picked = await showDialog<Set<String>>(
+    final candidates = <PersonSummary>[
+      for (final person in _people)
+        if (owner || _text(person['id']) != _ownerId)
+          PersonSummary.fromJson(person),
+    ];
+    final selected = owner
+        ? <PersonSummary>[if (_ownerId != null) _personSummary(_ownerId!)]
+        : <PersonSummary>[
+            for (final id in _participantIds) _personSummary(id),
+          ];
+    final picked = await showDialog<List<PersonSummary>>(
       context: context,
-      builder: (_) => _BusinessPickerDialog(
+      builder: (_) => _PersonPickerDialog(
         title: owner ? '选择主责员工' : '选择参与员工',
-        items: _people
-            .where((person) => owner || _text(person['id']) != _ownerId)
-            .toList(),
-        selected: owner ? {_ownerId ?? ''} : _participantIds,
+        candidates: candidates,
+        selected: selected,
         single: owner,
+        selectedLabel: owner ? '已选主责' : '已选参与员工',
       ),
     );
     if (picked == null || !mounted) return;
     setState(() {
       if (owner) {
-        _ownerId = picked.isEmpty ? null : picked.first;
+        _ownerId = picked.isEmpty ? null : picked.first.id;
         _participantIds.remove(_ownerId);
       } else {
         _participantIds
           ..clear()
-          ..addAll(picked);
+          ..addAll(picked.map((person) => person.id));
       }
     });
   }
@@ -2190,19 +2246,80 @@ class _GrantDialogState extends State<_GrantDialog> {
   }
 }
 
+/// 业务选人弹窗复用任务表单的组织树、搜索和已选人员展示，确认后才回写表单。
+class _PersonPickerDialog extends StatefulWidget {
+  const _PersonPickerDialog({
+    required this.title,
+    required this.candidates,
+    required this.selected,
+    required this.single,
+    required this.selectedLabel,
+  });
+
+  final String title;
+  final List<PersonSummary> candidates;
+  final List<PersonSummary> selected;
+  final bool single;
+  final String selectedLabel;
+
+  @override
+  State<_PersonPickerDialog> createState() => _PersonPickerDialogState();
+}
+
+class _PersonPickerDialogState extends State<_PersonPickerDialog> {
+  late List<PersonSummary> _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = List<PersonSummary>.from(widget.selected);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 420,
+        height: 470,
+        child: SingleChildScrollView(
+          child: AssigneePicker(
+            selected: _selected,
+            candidates: widget.candidates,
+            single: widget.single,
+            allowReorder: false,
+            showOrder: widget.single,
+            selectedLabel: widget.selectedLabel,
+            searchLabel: '搜索姓名、部门或团队',
+            onChanged: (next) => setState(() => _selected = next),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _selected),
+          child: const Text('确定'),
+        ),
+      ],
+    );
+  }
+}
+
 class _BusinessPickerDialog extends StatefulWidget {
   const _BusinessPickerDialog({
     required this.title,
     required this.items,
     required this.selected,
-    this.single = false,
     this.customerSearch,
   });
 
   final String title;
   final List<Map<String, Object?>> items;
   final Set<String> selected;
-  final bool single;
   final Future<List<Map<String, Object?>>> Function(String)? customerSearch;
 
   @override
@@ -2313,7 +2430,6 @@ class _BusinessPickerDialogState extends State<_BusinessPickerDialog> {
                       if (_selected.contains(id)) {
                         _selected.remove(id);
                       } else {
-                        if (widget.single) _selected.clear();
                         _selected.add(id);
                       }
                     }),

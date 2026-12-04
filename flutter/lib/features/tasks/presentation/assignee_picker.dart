@@ -4,6 +4,9 @@ import '../../../core/theme/pandora_theme.dart';
 import '../../people/domain/person_summary.dart';
 
 /// 有序多负责人选择：组织树展示、可搜索、可增删、可调整顺序。
+///
+/// 任务表单沿用有序多选默认值；业务表单可只用 [single] 选择一位主责，或用
+/// [allowReorder] 与 [showOrder] 关闭参与人的排序展示。
 class AssigneePicker extends StatefulWidget {
   const AssigneePicker({
     super.key,
@@ -11,6 +14,10 @@ class AssigneePicker extends StatefulWidget {
     required this.candidates,
     required this.onChanged,
     this.allowReorder = true,
+    this.single = false,
+    this.showOrder = true,
+    this.selectedLabel = '已选负责人',
+    this.searchLabel = '搜索员工',
     this.search,
     this.tree = true,
     this.invalidReasons = const {},
@@ -20,6 +27,14 @@ class AssigneePicker extends StatefulWidget {
   final List<PersonSummary> candidates;
   final ValueChanged<List<PersonSummary>> onChanged;
   final bool allowReorder;
+
+  /// 单选时选中另一人会替换当前选择，再次点击已选人员会清空。
+  final bool single;
+
+  /// 是否在已选人员与候选行上展示顺序序号；业务参与人保持无序集合。
+  final bool showOrder;
+  final String selectedLabel;
+  final String searchLabel;
   final ValueChanged<String>? search;
   final bool tree;
 
@@ -46,6 +61,10 @@ class _AssigneePickerState extends State<AssigneePicker> {
   bool _isSelected(PersonSummary person) => widget.selected.any((item) => item.id == person.id);
 
   void _toggle(PersonSummary person) {
+    if (widget.single) {
+      widget.onChanged(_isSelected(person) ? const [] : [person]);
+      return;
+    }
     final next = List<PersonSummary>.from(widget.selected);
     if (_isSelected(person)) {
       next.removeWhere((item) => item.id == person.id);
@@ -79,7 +98,7 @@ class _AssigneePickerState extends State<AssigneePicker> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.selected.isNotEmpty) ...[
-          Text('已选负责人', style: Theme.of(context).textTheme.labelMedium),
+          Text(widget.selectedLabel, style: Theme.of(context).textTheme.labelMedium),
           const SizedBox(height: 6),
           for (var index = 0; index < widget.selected.length; index++)
             _SelectedRow(
@@ -87,6 +106,7 @@ class _AssigneePickerState extends State<AssigneePicker> {
               index: index,
               total: widget.selected.length,
               allowReorder: widget.allowReorder,
+              showOrder: widget.showOrder,
               invalidReason: widget.invalidReasons[widget.selected[index].id],
               onRemove: () => _toggle(widget.selected[index]),
               onMove: (delta) => _move(index, delta),
@@ -95,9 +115,9 @@ class _AssigneePickerState extends State<AssigneePicker> {
         ],
         TextField(
           controller: _searchController,
-          decoration: const InputDecoration(
-            labelText: '搜索员工',
-            prefixIcon: Icon(Icons.search),
+          decoration: InputDecoration(
+            labelText: widget.searchLabel,
+            prefixIcon: const Icon(Icons.search),
             isDense: true,
           ),
           onChanged: (value) {
@@ -224,7 +244,9 @@ class _AssigneePickerState extends State<AssigneePicker> {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 11, color: PandoraColors.muted),
               ),
-        secondary: selectedIndex >= 0 ? Text('第 ${selectedIndex + 1} 位') : null,
+        secondary: selectedIndex >= 0 && widget.showOrder
+            ? Text('第 ${selectedIndex + 1} 位')
+            : null,
         onChanged: (_) => _toggle(person),
       ),
     );
@@ -242,6 +264,7 @@ class _SelectedRow extends StatelessWidget {
     required this.index,
     required this.total,
     required this.allowReorder,
+    required this.showOrder,
     required this.onRemove,
     required this.onMove,
     this.invalidReason,
@@ -251,6 +274,7 @@ class _SelectedRow extends StatelessWidget {
   final int index;
   final int total;
   final bool allowReorder;
+  final bool showOrder;
   final String? invalidReason;
   final VoidCallback onRemove;
   final ValueChanged<int> onMove;
@@ -268,7 +292,9 @@ class _SelectedRow extends StatelessWidget {
               backgroundColor: invalid ? PandoraColors.overdue.withValues(alpha: .12) : PandoraColors.petal,
               child: invalid
                   ? const Icon(Icons.warning_amber_rounded, size: 14, color: PandoraColors.overdue)
-                  : Text('${index + 1}', style: const TextStyle(fontSize: 11, color: PandoraColors.brand)),
+                  : showOrder
+                  ? Text('${index + 1}', style: const TextStyle(fontSize: 11, color: PandoraColors.brand))
+                  : const Icon(Icons.person_outline, size: 14, color: PandoraColors.brand),
             ),
             const SizedBox(width: 8),
             Expanded(
