@@ -57,9 +57,14 @@ String _kindLabel(String kind) => kind == 'company' ? '企业客户' : '个人�
 String _statusLabel(String status) => _recordStatuses[status] ?? status;
 
 class BusinessWorkspacePage extends ConsumerStatefulWidget {
-  const BusinessWorkspacePage({super.key, this.initialView});
+  const BusinessWorkspacePage({
+    super.key,
+    this.initialView,
+    this.grantEmployeeId,
+  });
 
   final String? initialView;
+  final String? grantEmployeeId;
 
   @override
   ConsumerState<BusinessWorkspacePage> createState() =>
@@ -120,10 +125,10 @@ class _BusinessWorkspacePageState extends ConsumerState<BusinessWorkspacePage> {
           'customers' => _CustomersView(permissions: value),
           'records' => _RecordsView(permissions: value),
           'stats' => const _StatsView(),
-          _ => _GrantsView(permissions: value),
+          _ => _GrantsView(employeeId: widget.grantEmployeeId),
         };
         return PandoraPage(
-          title: '客户与业务',
+          title: widget.grantEmployeeId == null ? '客户与业务' : '业务授权',
           showBack: true,
           actions: [
             IconButton(
@@ -135,7 +140,7 @@ class _BusinessWorkspacePageState extends ConsumerState<BusinessWorkspacePage> {
               icon: const Icon(Icons.refresh),
             ),
           ],
-          footer: views.length > 1
+          footer: widget.grantEmployeeId == null && views.length > 1
               ? NavigationBar(
                   selectedIndex: index < 0 ? 0 : index,
                   onDestinationSelected: (next) =>
@@ -1933,9 +1938,9 @@ class _StatsViewState extends ConsumerState<_StatsView> {
 }
 
 class _GrantsView extends ConsumerStatefulWidget {
-  const _GrantsView({required this.permissions});
+  const _GrantsView({this.employeeId});
 
-  final BusinessPermissions permissions;
+  final String? employeeId;
 
   @override
   ConsumerState<_GrantsView> createState() => _GrantsViewState();
@@ -1947,7 +1952,6 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
   List<Map<String, Object?>> _customers = const [];
   bool _loading = true;
   Object? _error;
-  String? _selectedEmployeeId;
 
   @override
   void initState() {
@@ -2023,7 +2027,7 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
       try {
         await ref.read(businessApiProvider).revoke(employeeId, permission, key);
         keys.complete(scope);
-        await _load();
+        if (mounted) await _load();
       } catch (error) {
         if (!mounted) return;
         _showError(context, error);
@@ -2049,7 +2053,7 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
           .read(businessApiProvider)
           .grant(employeeId, permission, scope, key);
       keys.complete(keyScope);
-      await _load();
+      if (mounted) await _load();
     } catch (error) {
       if (!mounted) return;
       _showError(context, error);
@@ -2060,9 +2064,20 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
   Widget build(BuildContext context) {
     if (_loading) return const LoadingView(label: '正在读取业务授权');
     if (_error != null) return ErrorView(error: _error!, onRetry: _load);
-    final selected = _employees
-        .where((person) => person.id == _selectedEmployeeId)
-        .firstOrNull;
+    final employeeId = widget.employeeId;
+    if (employeeId != null) {
+      final employee = _employees
+          .where((person) => person.id == employeeId)
+          .firstOrNull;
+      if (employee == null) return const EmptyView(message: '找不到该员工');
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [_buildEmployee(employee)],
+        ),
+      );
+    }
     final groups = <String, Map<String, List<PersonSummary>>>{};
     for (final employee in _employees) {
       final department = _text(employee.departmentName);
@@ -2078,71 +2093,63 @@ class _GrantsViewState extends ConsumerState<_GrantsView> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (selected == null)
-            for (final department in departments)
-              ExpansionTile(
-                title: Text(department),
-                children: [
-                  for (final team in groups[department]!.entries)
-                    ExpansionTile(
-                      title: Text(team.key),
-                      children: [
-                        for (final employee in team.value)
-                          ListTile(
-                            title: Text(employee.displayName),
-                            subtitle: Text(_positionPath(employee)),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => setState(
-                              () => _selectedEmployeeId = employee.id,
-                            ),
+          for (final department in departments)
+            ExpansionTile(
+              title: Text(department),
+              children: [
+                for (final team in groups[department]!.entries)
+                  ExpansionTile(
+                    title: Text(team.key),
+                    children: [
+                      for (final employee in team.value)
+                        ListTile(
+                          title: Text(employee.displayName),
+                          subtitle: Text(_positionPath(employee)),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.push<void>(
+                            '/business/grants/${Uri.encodeComponent(employee.id)}',
                           ),
-                      ],
-                    ),
-                ],
-              ),
-          if (selected != null) ...[
-            TextButton.icon(
-              onPressed: () => setState(() => _selectedEmployeeId = null),
-              icon: const Icon(Icons.arrow_back),
-              label: const Text('返回员工列表'),
+                        ),
+                    ],
+                  ),
+              ],
             ),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      selected.displayName,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    Text(
-                      _positionPath(selected),
-                      style: const TextStyle(color: PandoraColors.muted),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        for (final permission in _permissionLabels.keys)
-                          FilterChip(
-                            label: Text(_permissionLabels[permission]!),
-                            selected:
-                                _grantFor(selected.id, permission) != null,
-                            onSelected: (_) => _toggle(selected.id, permission),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );
   }
+
+  Widget _buildEmployee(PersonSummary employee) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            employee.displayName,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text(
+            _positionPath(employee),
+            style: const TextStyle(color: PandoraColors.muted),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final entry in _permissionLabels.entries)
+                FilterChip(
+                  label: Text(entry.value),
+                  selected: _grantFor(employee.id, entry.key) != null,
+                  onSelected: (_) => _toggle(employee.id, entry.key),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 
   String _positionPath(PersonSummary employee) {
     final path = employee.positionPath;

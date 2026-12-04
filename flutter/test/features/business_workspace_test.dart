@@ -484,14 +484,25 @@ void main() {
     },
   );
 
-  testWidgets('grant list and employee detail show the same position path', (
+  testWidgets('employee grant detail returns one level and keeps the list open', (
     tester,
   ) async {
     final backend = FakeBackend();
+    final pendingGrant = Completer<FakeResponse>();
+    backend.on(
+      'PUT',
+      '/business/grants/u2/customer_read',
+      (_) => pendingGrant.future,
+    );
     backend.on(
       'GET',
       '/business/permissions',
       (_) => FakeResponse(_permissions(founder: true)),
+    );
+    backend.on(
+      'GET',
+      '/business/customers',
+      (_) => FakeResponse({'items': const [], 'total': 0}),
     );
     backend.on(
       'GET',
@@ -516,12 +527,50 @@ void main() {
       accountEpoch: () => 1,
     );
     addTearDown(container.dispose);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.push('/business'),
+              child: const Text('打开客户与业务'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/business',
+          builder: (context, state) => const BusinessWorkspacePage(),
+        ),
+        GoRoute(
+          path: '/business/grants',
+          builder: (context, state) =>
+              const BusinessWorkspacePage(initialView: 'grants'),
+          routes: [
+            GoRoute(
+              path: ':id',
+              builder: (context, state) => BusinessWorkspacePage(
+                initialView: 'grants',
+                grantEmployeeId: state.pathParameters['id']!,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
     await tester.pumpWidget(
-      wrapWithScope(
-        container,
-        const BusinessWorkspacePage(initialView: 'grants'),
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: PandoraTheme.build(),
+          routerConfig: router,
+        ),
       ),
     );
+    await tester.tap(find.text('打开客户与业务'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('业务授权'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('故事部'));
     await tester.pumpAndSettle();
@@ -532,9 +581,39 @@ void main() {
 
     await tester.tap(find.text('员工乙'));
     await tester.pumpAndSettle();
-    expect(find.text('返回员工列表'), findsOneWidget);
+    expect(find.text('返回员工列表'), findsNothing);
     expect(positionPath, findsOneWidget);
     expect(find.text('客户读取'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(positionPath, findsOneWidget);
+    expect(find.text('客户读取'), findsNothing);
+    expect(find.text('打开客户与业务'), findsNothing);
+
+    await tester.tap(find.text('员工乙'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('客户读取'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存授权'));
+    await tester.pumpAndSettle();
+    expect(
+      backend.requestsFor('PUT', '/business/grants/u2/customer_read'),
+      hasLength(1),
+    );
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    final reads = backend.requestsFor('GET', '/business/grants').length;
+    pendingGrant.complete(FakeResponse({}));
+    await tester.pumpAndSettle();
+    expect(positionPath, findsOneWidget);
+    expect(find.text('客户读取'), findsNothing);
+    expect(backend.requestsFor('GET', '/business/grants'), hasLength(reads));
+    expect(tester.takeException(), isNull);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('打开客户与业务'), findsOneWidget);
   });
 
   testWidgets('a late stats response from the old account epoch is discarded', (
