@@ -1,30 +1,36 @@
 """测试报告版式：只调整呈现与章节，不改测试代码或原始数据。"""
 import re
 CSS='''
-:root{--report-ink:#172c46;--report-accent:#246d82;--report-muted:#607084;--report-line:#dbe4ec}
-body{background:#f3f6f9!important;color:var(--report-ink)}
-.jp-Notebook{max-width:1240px!important;margin:26px auto!important;padding:32px 40px!important;background:white;border:1px solid #e4eaf0;border-radius:14px;box-shadow:0 12px 38px #19324b0b}
-.jp-RenderedMarkdown{color:#23384e;line-height:1.85;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;font-size:15px}
-.jp-RenderedMarkdown h1{font-size:38px!important;font-weight:750;letter-spacing:2px;color:#142c46;margin:10px 0 18px}
-.jp-RenderedMarkdown h2{font-size:23px!important;color:#18364f;border-left:4px solid #267b8c;padding:12px 16px;background:#f0f6f8;border-radius:0 7px 7px 0;margin:42px 0 18px}
-.jp-RenderedMarkdown h3{font-size:17px!important;font-weight:650;color:#265268;margin:25px 0 12px}
+:root{--report-ink:#000;--report-accent:#000;--report-muted:#000;--report-line:#ccc}
+body{background:#fff!important;color:var(--report-ink)}
+.jp-Notebook{max-width:1240px!important;margin:26px auto!important;padding:32px 40px!important;background:white;border:1px solid #ccc;border-radius:14px;box-shadow:none}
+.jp-RenderedMarkdown{color:#000;line-height:1.85;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;font-size:15px}
+.jp-RenderedMarkdown h1{font-size:38px!important;font-weight:750;letter-spacing:2px;color:#000;margin:10px 0 18px}
+.jp-RenderedMarkdown h2{font-size:23px!important;color:#000;border-left:4px solid #000;padding:12px 16px;background:#fff;border-radius:0 7px 7px 0;margin:42px 0 18px}
+.jp-RenderedMarkdown h3{font-size:17px!important;font-weight:650;color:#000;margin:25px 0 12px}
 .jp-RenderedMarkdown p{margin:10px 0 14px}
-.jp-RenderedMarkdown a{color:#246d82;text-decoration:none}.jp-RenderedMarkdown a:hover{text-decoration:underline}
-.jp-RenderedMarkdown table{width:100%;font-size:13px;border-collapse:separate;border-spacing:0;line-height:1.65;margin:14px 0 22px;border:1px solid #dbe4ec;border-radius:8px;overflow:hidden}
-.jp-RenderedMarkdown thead{background:#ecf3f6;color:#24455a}.jp-RenderedMarkdown th,.jp-RenderedMarkdown td{padding:10px 12px!important;text-align:left!important;border-bottom:1px solid #e6edf2;vertical-align:top;word-break:break-word}
-.jp-RenderedMarkdown tbody tr:nth-child(even){background:#f8fafc}.jp-RenderedMarkdown tbody tr:last-child td{border-bottom:0}
-.jp-RenderedMarkdown code{background:#eff4f7;border-radius:4px;padding:2px 5px;font-size:.88em;color:#20516a}
-.jp-CodeCell{margin:12px 0 20px}.jp-InputArea-editor{border:1px solid #dfe7ee!important;border-radius:8px;background:#f7f9fc!important;max-height:510px;overflow:auto}
-.jp-InputArea-editor pre{font-size:12.5px!important;line-height:1.6!important;padding:14px!important}.jp-InputPrompt,.jp-OutputPrompt{color:#8a99aa!important;font-size:11px}
-.jp-RenderedText pre{white-space:pre-wrap;font-size:12.5px!important;color:#4a5e73;line-height:1.6}
-.raw-test-output{border:1px solid #dbe5ed;background:#fafcfd;border-radius:8px;margin:14px 0 20px;padding:4px 10px}
-.report-execution-code{margin:10px 0 18px;color:#708598;font-size:12px}.report-execution-code>summary{cursor:pointer;padding:7px 10px}.raw-test-output summary{color:#386177;font-size:13px}.raw-test-output[open]{background:#f5f9fc}.raw-test-output pre{font-size:12px;line-height:1.65;background:white}
-.report-kicker{font-size:12px;letter-spacing:2px;color:#527589;text-transform:uppercase;margin:8px 0}.report-subtitle{color:#60758b;font-size:16px;margin-bottom:25px}
-.report-nav{padding:14px 0;border-top:1px solid #e1e8ef;border-bottom:1px solid #e1e8ef;line-height:2.2;margin:18px 0 26px}
-.report-badges{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}.report-badge{flex:1;min-width:160px;background:#f2f7f9;border:1px solid #dbe8ed;border-radius:9px;padding:16px 20px}.report-badge b{display:block;font-size:25px;line-height:1.3;color:#20566c}.report-badge span{font-size:12px;color:#698092}
-.report-note{border-left:3px solid #81a9b8;background:#f6f9fb;padding:13px 17px;color:#506b7f;margin:18px 0;line-height:1.8}
+.jp-RenderedMarkdown a{color:#000;text-decoration:none}.jp-RenderedMarkdown a:hover{text-decoration:underline}
+.jp-RenderedMarkdown table{width:100%;font-size:13px;border-collapse:separate;border-spacing:0;line-height:1.65;margin:14px 0 22px;border:1px solid #ccc;border-radius:8px;overflow:hidden}
+.jp-RenderedMarkdown thead{background:#fff;color:#000}.jp-RenderedMarkdown th,.jp-RenderedMarkdown td{padding:10px 12px!important;text-align:left!important;border-bottom:1px solid #ccc;vertical-align:top;word-break:break-word}
+.jp-RenderedMarkdown tbody tr:nth-child(even){background:#fff}.jp-RenderedMarkdown tbody tr:last-child td{border-bottom:0}
+.jp-RenderedMarkdown code{background:#fff;border-radius:4px;padding:2px 5px;font-size:.88em;color:#000}
+.jp-CodeCell{margin:12px 0 20px}.jp-InputArea-editor{border:1px solid #ccc!important;border-radius:8px;background:#fff!important;max-height:510px;overflow:auto}
+.jp-InputArea-editor pre{font-size:12.5px!important;line-height:1.6!important;padding:14px!important}.jp-InputPrompt,.jp-OutputPrompt{color:#000!important;font-size:11px}
+.jp-RenderedText pre{white-space:pre-wrap;font-size:12.5px!important;color:#000;line-height:1.6}
+.raw-test-output{border:1px solid #ccc;background:#fff;border-radius:8px;margin:14px 0 20px;padding:4px 10px}
+.report-execution-code{margin:10px 0 18px;color:#000;font-size:12px}.report-execution-code>summary{cursor:pointer;padding:7px 10px}.raw-test-output summary{color:#000;font-size:13px}.raw-test-output[open]{background:#fff}.raw-test-output pre{font-size:12px;line-height:1.65;background:white}
+.report-kicker{font-size:12px;letter-spacing:2px;color:#000;text-transform:uppercase;margin:8px 0}.report-subtitle{color:#000;font-size:16px;margin-bottom:25px}
+.report-nav{padding:14px 0;border-top:1px solid #ccc;border-bottom:1px solid #ccc;line-height:2.2;margin:18px 0 26px}
+.report-badges{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}.report-badge{flex:1;min-width:160px;background:#fff;border:1px solid #ccc;border-radius:9px;padding:16px 20px}.report-badge b{display:block;font-size:25px;line-height:1.3;color:#000}.report-badge span{font-size:12px;color:#000}
+.report-note{border-left:3px solid #000;background:#fff;padding:13px 17px;color:#000;margin:18px 0;line-height:1.8}
 @media(max-width:760px){.jp-Notebook{margin:0!important;padding:16px 10px!important;border:0;border-radius:0}.jp-RenderedMarkdown h1{font-size:30px!important}.jp-RenderedMarkdown table{display:block;overflow:auto}.report-badge{min-width:120px}}
 @media print{body{background:white!important}.jp-Notebook{box-shadow:none;border:0;max-width:none!important;margin:0!important;padding:0!important}.jp-RenderedMarkdown h2{break-after:avoid}.raw-test-output:not([open]){display:none}.jp-InputArea-editor{max-height:none;overflow:visible}}
+
+/* 正文、表格、输出及导航统一黑字；输入代码保留语法高亮。 */
+.jp-RenderedMarkdown,.jp-RenderedMarkdown *,
+.jp-OutputArea-output,.jp-OutputArea-output *,
+.jp-InputPrompt,.jp-OutputPrompt{color:#000!important}
+.jp-RenderedImage img{filter:grayscale(1)}
 '''
 
 TITLES=['登录认证','个人事项列表','个人事项日期汇总','新增个人事项','更新个人事项','删除个人事项','员工目录查询','工作日志查询','个人通知查询','管理员小组查询','管理员审计查询','管理员通知查询','任务列表查询','个人任务表查询','管理员任务定位','负责人候选查询','申请列表查询']
