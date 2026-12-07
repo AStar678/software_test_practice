@@ -1,0 +1,574 @@
+package cn.pandora.crm;
+
+import cn.pandora.auth.Actor;
+import cn.pandora.common.ApiException;
+import cn.pandora.common.Db;
+import org.springframework.stereotype.Service;
+
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.*;
+
+import static cn.pandora.common.Db.n;
+import static cn.pandora.common.Db.s;
+
+/**
+ * Time-limited CRM authority. Every check runs against the current database clock value, so an
+ * existing session immediately loses or gains a permission at its effective/expiry boundary. The
+ * founder always owns the whole company, including management of other employees' grants.
+ */
+@Service
+public class CrmPermissions {
+    public static final String PROFILE = "profile";
+    public static final String CONTACT = "contact";
+    public static final String SOURCE = "source";
+    public static final String REPORT = "report";
+    /** Independent customer-link category: read a task link, add a link, or remove one. */
+    public static final String TASK_LINK = "task_link";
+
+    public static final String READ = "read";
+    public static final String CREATE = "create";
+    public static final String UPDATE = "update";
+    public static final String DELETE = "delete";
+
+    public static final List<String> PROFILE_FIELDS = List.of("kind", "name", "phone", "email", "serviceNeed");
+    public static final List<String> CONTACT_FIELDS = List.of("name", "title", "phone", "email");
+    private static final Set<String> PROFILE_FIELD_SET = Set.copyOf(PROFILE_FIELDS);
+    private static final Set<String> CONTACT_FIELD_SET = Set.copyOf(CONTACT_FIELDS);
+    private static final Set<String> CATEGORIES = Set.of(PROFILE, CONTACT, SOURCE, REPORT, TASK_LINK);
+    private static final Set<String> ACTIONS = Set.of(READ, CREATE, UPDATE, DELETE);
+
+    public record Scope(boolean all, Set<String> customerIds) {
+        public boolean covers(String customerId) {
+            return all || (customerId != null && customerIds.contains(customerId));
+        }
+    }
+
+    private final Db db;
+    private final CrmCatalog catalog;
+    private final Clock clock;
+
+    public CrmPermissions(Db db, CrmCatalog catalog, Clock clock) {
+        this.db = db;
+        this.catalog = catalog;
+        this.clock = clock;
+    }
+
+    public Instant now() {
+        return clock.instant();
+    }
+
+    public boolean founder(Actor actor) {
+        if (actor == null || !actor.business() || !"founder".equals(actor.role())) return false;
+        var organization = db.find("SELECT founder_employee_id FROM organizations WHERE id=?", actor.organizationId());
+        return organization != null && actor.id().equals(s(organization, "founderEmployeeId"));
+    }
+
+    public void requireFounder(Actor actor) {
+        if (!founder(actor)) throw new ApiException(403, "FOUNDER_REQUIRED", "只有本公司固定创始人可以维护客户授权");
+    }
+
+    public void requireEmployee(Actor actor) {
+        if (actor == null || !actor.business())
+            throw new ApiException(403, "BUSINESS_ROLE_REQUIRED", "当前账号不能访问客户管理");
+    }
+
+    public boolean entryVisible(Actor actor) {
+        if (founder(actor)) return true;
+        if (actor == null || !actor.business()) return false;
+        return db.find("SELECT 1 FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
+                        + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1",
+                actor.organizationId(), actor.id(), Timestamp.from(now()), Timestamp.from(now())) != null;
+    }
+
+    public boolean reportAllowed(Actor actor) {
+        if (founder(actor)) return true;
+        if (actor == null || !actor.business()) return false;
+        return activeGrant(actor, null, REPORT, "", "", READ, false) != null;
+    }
+
+    public Scope customerReadScope(Actor actor) {
+        if (founder(actor)) return new Scope(true, Set.of());
+        if (actor == null || !actor.business()) return new Scope(false, Set.of());
+        Timestamp at = Timestamp.from(now());
+        boolean all = db.find("SELECT 1 FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
+                        + "AND category='profile' AND (field_key='' OR field_key='name') AND action='read' "
+                        + "AND customer_id IS NULL AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1",
+                actor.organizationId(), actor.id(), at, at) != null;
+        if (all) return new Scope(true, Set.of());
+        Set<String> ids = new LinkedHashSet<>();
+        for (var row : db.list("SELECT DISTINCT customer_id FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
+                        + "AND category='profile' AND (field_key='' OR field_key='name') AND action='read' "
+                        + "AND customer_id IS NOT NULL AND effective_from<=? AND (expires_at IS NULL OR expires_at>?)",
+                actor.organizationId(), actor.id(), at, at)) ids.add(s(row, "customerId"));
+        return new Scope(false, Collections.unmodifiableSet(ids));
+    }
+
+    /** Current, active customer-data authority of any kind (used to fence idempotent replays). */
+    public boolean hasAnyGrant(Actor actor, String customerId) {
+        if (founder(actor)) return true;
+        if (actor == null || !actor.business()) return false;
+        Timestamp at = Timestamp.from(now());
+        return db.find("SELECT 1 FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
+                        + "AND category IN ('profile','contact','source') AND (customer_id IS NULL OR customer_id=?) "
+                        + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1",
+                actor.organizationId(), actor.id(), customerId, at, at) != null;
+    }
+
+    /**
+     * The customer name is the separately granted required field for browsing. A grant on an order
+     * value or a contact field never by itself opens the customer page; the grant UI receives the
+     * NAME_READ_REQUIRED warning when such a grant is issued.
+     */
+    public boolean nameReadable(Actor actor, String customerId) {
+        if (founder(actor)) return true;
+        if (actor == null || !actor.business()) return false;
+        return nameReadable(actor.organizationId(), actor.id(), customerId);
+    }
+
+    /**
+     * Null means every field of the category/source is readable, which happens when the founder
+     * reads (all authority) or a collection-level read grant was issued for that card. Otherwise the
+     * returned set only names the explicitly granted fields.
+     */
+    public Set<String> readableFields(Actor actor, String customerId, String category, String sourceKey) {
+        if (founder(actor)) return null;
+        if (actor == null || !actor.business()) return Set.of();
+        Timestamp at = Timestamp.from(now());
+        Set<String> fields = new LinkedHashSet<>();
+        for (var row : db.list("SELECT field_key FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
+                        + "AND category=? AND source_key=? AND action='read' AND (customer_id IS NULL OR customer_id=?) "
+                        + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?)",
+                actor.organizationId(), actor.id(), category, sourceKey == null ? "" : sourceKey, customerId, at, at)) {
+            String key = s(row, "fieldKey");
+            if (key == null || key.isEmpty()) return null;
+            fields.add(key);
+        }
+        return Collections.unmodifiableSet(fields);
+    }
+
+    public boolean canReadField(Actor actor, String customerId, String category, String sourceKey, String fieldKey) {
+        if (founder(actor)) return true;
+        return activeGrant(actor, customerId, category, sourceKey, fieldKey, READ, true) != null;
+    }
+
+    public boolean canCollection(Actor actor, String customerId, String category, String sourceKey, String action) {
+        if (founder(actor)) return true;
+        if (REPORT.equals(category) && !READ.equals(action)) return false;
+        return activeGrant(actor, customerId, category, sourceKey, "", action, false) != null;
+    }
+
+    public void requireCollection(Actor actor, String customerId, String category, String sourceKey, String action) {
+        requireEmployee(actor);
+        if (!canCollection(actor, customerId, category, sourceKey, action))
+            throw new ApiException(403, "FORBIDDEN", "当前账号无权执行该客户资料操作");
+    }
+
+    public void requireFieldWrite(Actor actor, String customerId, String category, String sourceKey, String fieldKey,
+                                  boolean firstAssignment) {
+        requireEmployee(actor);
+        if (founder(actor)) return;
+        String wanted = firstAssignment ? CREATE : UPDATE;
+        if (!activeGrantExact(actor, customerId, category, sourceKey, fieldKey, wanted))
+            throw new ApiException(403, "FORBIDDEN", "当前账号无权" + (firstAssignment ? "填写" : "修改") + "该字段");
+        if (!firstAssignment && !canReadField(actor, customerId, category, sourceKey, fieldKey))
+            throw new ApiException(403, "FORBIDDEN", "修改字段需要同时具有该字段的查看权限");
+    }
+
+    public void requireCompanyFieldCreate(Actor actor, String category, String fieldKey) {
+        requireEmployee(actor);
+        if (founder(actor)) return;
+        if (!activeGrantExact(actor, null, category, "", fieldKey, CREATE))
+            throw new ApiException(403, "FORBIDDEN", "新建客户需要该字段的全公司新增权限");
+    }
+
+    public void requireReport(Actor actor) {
+        requireEmployee(actor);
+        if (!reportAllowed(actor)) throw new ApiException(403, "FORBIDDEN", "当前账号无客户报表权限");
+    }
+
+    public void requireCustomerExists(Actor actor, String customerId) {
+        if (db.find("SELECT id FROM customers WHERE organization_id=? AND id=?", actor.organizationId(), customerId) == null)
+            throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在或无权查看");
+    }
+
+    public void requireVisibleCustomer(Actor actor, String customerId) {
+        if (!nameReadable(actor, customerId))
+            throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在或无权查看");
+    }
+
+    /** Task-detail/list projection needs both the customer name and the independent link read grant. */
+    public boolean canSeeTaskLink(Actor actor, String customerId) {
+        if (founder(actor)) return true;
+        if (actor == null || !actor.business() || customerId == null) return false;
+        return nameReadable(actor, customerId)
+                && activeGrant(actor, customerId, TASK_LINK, "", "", READ, false) != null;
+    }
+
+    public void requireTaskLinkAdd(Actor actor, String customerId) {
+        requireEmployee(actor);
+        if (founder(actor)) return;
+        if (!nameReadable(actor, customerId))
+            throw new ApiException(403, "FORBIDDEN", "添加客户关联需要该客户的名称查看权");
+        if (!activeGrantExact(actor, customerId, TASK_LINK, "", "", CREATE))
+            throw new ApiException(403, "FORBIDDEN", "当前账号无权添加该客户关联");
+    }
+
+    public void requireTaskLinkRemove(Actor actor, String customerId) {
+        requireEmployee(actor);
+        if (founder(actor)) return;
+        if (!nameReadable(actor, customerId))
+            throw new ApiException(403, "FORBIDDEN", "解除客户关联需要该客户的名称查看权");
+        if (!activeGrantExact(actor, customerId, TASK_LINK, "", "", DELETE))
+            throw new ApiException(403, "FORBIDDEN", "当前账号无权解除该客户关联");
+    }
+
+    /** Replace requires removing the old customer and adding the new one in the same command. */
+    public void requireTaskLinkChange(Actor actor, String oldCustomerId, String newCustomerId) {
+        if (Objects.equals(oldCustomerId, newCustomerId)) return;
+        if (oldCustomerId != null) requireTaskLinkRemove(actor, oldCustomerId);
+        if (newCustomerId != null) requireTaskLinkAdd(actor, newCustomerId);
+    }
+
+    /**
+     * Approval-time re-check against the applicant's current authority. A lost grant rejects the whole
+     * publication before any request/version/task row is written.
+     */
+    public void requireApplicantTaskLinkChange(Actor applicant, String oldCustomerId, String newCustomerId) {
+        if (applicant == null || Objects.equals(oldCustomerId, newCustomerId)) return;
+        if (founder(applicant)) return;
+        if (oldCustomerId != null && (!nameReadable(applicant.organizationId(), applicant.id(), oldCustomerId)
+                || !grantFor(applicant.organizationId(), applicant.id(), oldCustomerId, TASK_LINK, "", "", DELETE)))
+            throw new ApiException(409, "CUSTOMER_LINK_PERMISSION_LOST", "申请人的客户关联权限已失效，申请未生效");
+        if (newCustomerId != null && (!nameReadable(applicant.organizationId(), applicant.id(), newCustomerId)
+                || !grantFor(applicant.organizationId(), applicant.id(), newCustomerId, TASK_LINK, "", "", CREATE)))
+            throw new ApiException(409, "CUSTOMER_LINK_PERMISSION_LOST", "申请人的客户关联权限已失效，申请未生效");
+    }
+
+    private boolean grantFor(String organizationId, String employeeId, String customerId, String category,
+                             String sourceKey, String fieldKey, String action) {
+        Timestamp at = Timestamp.from(now());
+        return db.find("SELECT 1 FROM crm_field_grants WHERE organization_id=? AND employee_id=? AND category=? "
+                        + "AND source_key=? AND field_key=? AND action=? AND (customer_id IS NULL OR customer_id=?) "
+                        + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1",
+                organizationId, employeeId, category, sourceKey, fieldKey, action, customerId, at, at) != null;
+    }
+
+    public Map<String,Object> summary(Actor actor) {
+        Map<String,Object> result = new LinkedHashMap<>();
+        boolean founder = founder(actor);
+        result.put("founder", founder);
+        result.put("entryVisible", entryVisible(actor));
+        result.put("report", reportAllowed(actor));
+        Scope scope = customerReadScope(actor);
+        Map<String,Object> customerScope = new LinkedHashMap<>();
+        customerScope.put("all", scope.all());
+        customerScope.put("customerIds", new ArrayList<>(scope.customerIds()));
+        result.put("customerScope", customerScope);
+        List<Map<String,Object>> grants = new ArrayList<>();
+        if (actor != null && actor.business()) {
+            Timestamp at = Timestamp.from(now());
+            for (var row : db.list("SELECT * FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
+                            + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) "
+                            + "ORDER BY category,source_key,field_key,action",
+                    actor.organizationId(), actor.id(), at, at)) grants.add(serializeGrant(row));
+        }
+        result.put("grants", grants);
+        Map<String,Object> categories = new LinkedHashMap<>();
+        categories.put(PROFILE, profileFields());
+        categories.put(CONTACT, contactFields());
+        categories.put(SOURCE, sources(actor));
+        categories.put(REPORT, List.of(field("report", "客户报表")));
+        categories.put(TASK_LINK, List.of(field("link", "客户关联")));
+        result.put("categories", categories);
+        return result;
+    }
+
+    public Map<String,Object> grants(Actor actor) {
+        requireFounder(actor);
+        Timestamp at = Timestamp.from(now());
+        List<Map<String,Object>> items = new ArrayList<>();
+        for (var row : db.list("SELECT g.*,(g.effective_from<=? AND (g.expires_at IS NULL OR g.expires_at>?)) AS active,"
+                        + "u.display_name AS employee_name,c.name AS customer_name FROM crm_field_grants g "
+                        + "JOIN users u ON u.organization_id=g.organization_id AND u.id=g.employee_id "
+                        + "LEFT JOIN customers c ON c.organization_id=g.organization_id AND c.id=g.customer_id "
+                        + "WHERE g.organization_id=? ORDER BY u.display_name,g.category,g.source_key,g.field_key,g.action",
+                at, at, actor.organizationId())) {
+            Map<String,Object> item = serializeGrant(row);
+            item.put("employeeName", s(row, "employeeName"));
+            item.put("customerName", s(row, "customerName"));
+            Object active = row.get("active");
+            item.put("active", Boolean.TRUE.equals(active) || active instanceof Number number && number.intValue() == 1);
+            items.add(item);
+        }
+        List<Map<String,Object>> employees = db.list("SELECT u.id,u.display_name,d.name AS department_name,t.name AS team_name,"
+                + "pn.name AS position_name FROM users u JOIN principals p ON p.organization_id=u.organization_id "
+                + "AND p.id=u.id AND p.account_type='employee' "
+                + "LEFT JOIN employee_placements ep ON ep.organization_id=u.organization_id AND ep.employee_id=u.id "
+                + "LEFT JOIN departments d ON d.organization_id=ep.organization_id AND d.id=ep.department_id "
+                + "LEFT JOIN teams t ON t.organization_id=ep.organization_id AND t.id=ep.team_id "
+                + "LEFT JOIN positions pn ON pn.organization_id=ep.organization_id AND pn.id=ep.position_id "
+                + "WHERE u.organization_id=? AND u.active=1 AND p.active=1 ORDER BY u.display_name,u.id",
+                actor.organizationId());
+        List<Map<String,Object>> customers = db.list("SELECT id,name,kind FROM customers WHERE organization_id=? "
+                + "ORDER BY name,id", actor.organizationId());
+        List<Map<String,Object>> audit = new ArrayList<>();
+        for (var row : db.list("SELECT a.*,u.display_name AS employee_name,actor.display_name AS actor_name "
+                        + "FROM crm_grant_audit a JOIN users u ON u.organization_id=a.organization_id AND u.id=a.employee_id "
+                        + "LEFT JOIN users actor ON actor.organization_id=a.organization_id AND actor.id=a.actor_id "
+                        + "WHERE a.organization_id=? ORDER BY a.created_at DESC,a.id DESC LIMIT 200", actor.organizationId())) {
+            Map<String,Object> item = new LinkedHashMap<>(row);
+            item.put("allCustomers", row.get("customerId") == null);
+            audit.add(item);
+        }
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("employees", employees);
+        result.put("customers", customers);
+        result.put("sources", sources(actor));
+        result.put("profileFields", profileFields());
+        result.put("contactFields", contactFields());
+        result.put("taskLinkActions", List.of(READ, CREATE, DELETE));
+        result.put("items", items);
+        result.put("audit", audit);
+        return result;
+    }
+
+    public Map<String,Object> putGrant(Actor actor, Map<String,Object> input) {
+        requireFounder(actor);
+        allowed(input, Set.of("employeeId", "customerId", "category", "sourceKey", "fieldKey", "action",
+                "effectiveFrom", "expiresAt"));
+        String employeeId = required(input.get("employeeId"), "员工", 36);
+        requireActiveEmployee(actor.organizationId(), employeeId);
+        String category = required(input.get("category"), "资料类别", 16);
+        if (!CATEGORIES.contains(category)) throw invalid("资料类别无效");
+        String action = required(input.get("action"), "操作", 12);
+        if (!ACTIONS.contains(action)) throw invalid("操作类型无效");
+        String sourceKey = optional(input.get("sourceKey"), 48);
+        String fieldKey = optional(input.get("fieldKey"), 64);
+        String customerId = optional(input.get("customerId"), 36);
+        if (customerId != null && db.find("SELECT id FROM customers WHERE organization_id=? AND id=?",
+                actor.organizationId(), customerId) == null)
+            throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在");
+        if (TASK_LINK.equals(category)) {
+            if (!Set.of(READ, CREATE, DELETE).contains(action))
+                throw invalid("客户关联权限只支持查看、添加或解除");
+            if (sourceKey != null || fieldKey != null) throw invalid("客户关联权限不绑定信息卡或字段");
+        } else if (REPORT.equals(category)) {
+            if (!READ.equals(action)) throw invalid("报表权限只支持查看");
+            if (customerId != null) throw invalid("报表权限不绑定客户范围");
+            if (sourceKey != null || fieldKey != null) throw invalid("报表权限不绑定信息卡或字段");
+        } else if (SOURCE.equals(category)) {
+            if (sourceKey == null) throw invalid("请选择信息卡");
+            var source = catalog.source(sourceKey);
+            if (source == null) throw invalid("信息卡不存在");
+            if (fieldKey != null && catalog.field(sourceKey, fieldKey) == null)
+                throw invalid("信息卡字段不存在");
+        } else {
+            if (sourceKey != null) throw invalid("基础资料和联系人权限不绑定信息卡");
+            if (fieldKey != null) {
+                Set<String> fields = PROFILE.equals(category) ? PROFILE_FIELD_SET : CONTACT_FIELD_SET;
+                if (!fields.contains(fieldKey)) throw invalid("字段不存在");
+            }
+        }
+        if (fieldKey != null && DELETE.equals(action)) throw invalid("删除权限只能按记录集合授予");
+        Instant effectiveFrom = instant(input.get("effectiveFrom"), "生效时间");
+        if (effectiveFrom == null) effectiveFrom = now();
+        Instant expiresAt = input.containsKey("expiresAt") ? instant(input.get("expiresAt"), "到期时间") : null;
+        if (expiresAt != null && !expiresAt.isAfter(effectiveFrom)) throw invalid("到期时间必须晚于生效时间");
+        var existing = db.find("SELECT id,row_version FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
+                        + "AND customer_id<=>? AND category=? AND source_key=? AND field_key=? AND action=?",
+                actor.organizationId(), employeeId, customerId, category, sourceKey == null ? "" : sourceKey,
+                fieldKey == null ? "" : fieldKey, action);
+        String id;
+        if (existing == null) {
+            id = Db.id();
+            db.update("INSERT INTO crm_field_grants(id,organization_id,employee_id,customer_id,category,source_key,field_key,"
+                            + "action,effective_from,expires_at,granted_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    id, actor.organizationId(), employeeId, customerId, category,
+                    sourceKey == null ? "" : sourceKey, fieldKey == null ? "" : fieldKey, action,
+                    Timestamp.from(effectiveFrom), expiresAt == null ? null : Timestamp.from(expiresAt), actor.id());
+        } else {
+            id = s(existing, "id");
+            db.update("UPDATE crm_field_grants SET effective_from=?,expires_at=?,granted_by=?,"
+                            + "updated_at=UTC_TIMESTAMP(6),row_version=row_version+1 WHERE organization_id=? AND id=?",
+                    Timestamp.from(effectiveFrom), expiresAt == null ? null : Timestamp.from(expiresAt), actor.id(),
+                    actor.organizationId(), id);
+        }
+        db.update("INSERT INTO crm_grant_audit(id,organization_id,employee_id,customer_id,category,source_key,field_key,"
+                        + "action,effective_from,expires_at,change_action,actor_id) VALUES(?,?,?,?,?,?,?,?,?,?,'grant',?)",
+                Db.id(), actor.organizationId(), employeeId, customerId, category,
+                sourceKey == null ? "" : sourceKey, fieldKey == null ? "" : fieldKey, action,
+                Timestamp.from(effectiveFrom), expiresAt == null ? null : Timestamp.from(expiresAt), actor.id());
+        bump(actor);
+        Map<String,Object> result = new LinkedHashMap<>(serializeGrant(db.one(
+                "SELECT * FROM crm_field_grants WHERE organization_id=? AND id=?", actor.organizationId(), id)));
+        List<String> warnings = new ArrayList<>();
+        boolean grantsTheName = PROFILE.equals(category) && (fieldKey == null || "name".equals(fieldKey));
+        if (READ.equals(action) && !REPORT.equals(category) && !grantsTheName
+                && !nameReadable(actor.organizationId(), employeeId, customerId)) {
+            warnings.add("NAME_READ_REQUIRED");
+        }
+        if (UPDATE.equals(action) && fieldKey != null
+                && !canReadFieldFor(actor.organizationId(), employeeId, customerId, category,
+                sourceKey == null ? "" : sourceKey, fieldKey)) {
+            warnings.add("READ_REQUIRED_FOR_UPDATE");
+        }
+        result.put("warnings", warnings);
+        return result;
+    }
+
+    public Map<String,Object> revokeGrant(Actor actor, String grantId) {
+        requireFounder(actor);
+        var existing = db.find("SELECT * FROM crm_field_grants WHERE organization_id=? AND id=?",
+                actor.organizationId(), grantId);
+        if (existing == null) throw new ApiException(404, "GRANT_NOT_FOUND", "授权不存在或已撤回");
+        db.update("DELETE FROM crm_field_grants WHERE organization_id=? AND id=?", actor.organizationId(), grantId);
+        db.update("INSERT INTO crm_grant_audit(id,organization_id,employee_id,customer_id,category,source_key,field_key,"
+                        + "action,effective_from,expires_at,change_action,actor_id) VALUES(?,?,?,?,?,?,?,?,?,?,'revoke',?)",
+                Db.id(), actor.organizationId(), s(existing, "employeeId"), s(existing, "customerId"),
+                s(existing, "category"), s(existing, "sourceKey"), s(existing, "fieldKey"), s(existing, "action"),
+                Timestamp.from(Instant.parse(s(existing, "effectiveFrom"))),
+                existing.get("expiresAt") == null ? null : Timestamp.from(Instant.parse(s(existing, "expiresAt"))),
+                actor.id());
+        bump(actor);
+        return Map.of("id", grantId, "revoked", true);
+    }
+
+    private Map<String,Object> activeGrant(Actor actor, String customerId, String category, String sourceKey,
+                                           String fieldKey, String action, boolean collectionFallback) {
+        if (actor == null || !actor.business()) return null;
+        Timestamp at = Timestamp.from(now());
+        String keyFilter = collectionFallback ? "AND (field_key='' OR field_key=?)" : "AND field_key=?";
+        return db.find("SELECT * FROM crm_field_grants WHERE organization_id=? AND employee_id=? AND category=? "
+                        + "AND source_key=? " + keyFilter + " AND action=? AND (customer_id IS NULL OR customer_id=?) "
+                        + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1",
+                actor.organizationId(), actor.id(), category, sourceKey == null ? "" : sourceKey,
+                fieldKey == null ? "" : fieldKey, action, customerId, at, at);
+    }
+
+    private boolean activeGrantExact(Actor actor, String customerId, String category, String sourceKey,
+                                     String fieldKey, String action) {
+        if (actor == null || !actor.business()) return false;
+        return activeGrant(actor, customerId, category, sourceKey, fieldKey, action, false) != null;
+    }
+
+    private boolean canReadFieldFor(String organizationId, String employeeId, String customerId, String category,
+                                    String sourceKey, String fieldKey) {
+        Timestamp at = Timestamp.from(now());
+        return db.find("SELECT 1 FROM crm_field_grants WHERE organization_id=? AND employee_id=? AND category=? "
+                        + "AND source_key=? AND action='read' AND (field_key='' OR field_key=?) "
+                        + "AND (customer_id IS NULL OR customer_id=?) AND effective_from<=? "
+                        + "AND (expires_at IS NULL OR expires_at>?) LIMIT 1",
+                organizationId, employeeId, category, sourceKey == null ? "" : sourceKey, fieldKey, customerId, at, at) != null;
+    }
+
+    private boolean nameReadable(String organizationId, String employeeId, String customerId) {
+        Timestamp at = Timestamp.from(now());
+        String scope = customerId == null ? "customer_id IS NULL" : "(customer_id IS NULL OR customer_id=?)";
+        List<Object> args = new ArrayList<>(List.of(organizationId, employeeId));
+        if (customerId != null) args.add(customerId);
+        args.add(at); args.add(at);
+        return db.find("SELECT 1 FROM crm_field_grants WHERE organization_id=? AND employee_id=? AND category='profile' "
+                + "AND action='read' AND (field_key='' OR field_key='name') AND " + scope
+                + " AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1",
+                args.toArray()) != null;
+    }
+
+    private Map<String,Object> serializeGrant(Map<String,Object> row) {
+        Map<String,Object> item = new LinkedHashMap<>();
+        item.put("id", s(row, "id"));
+        item.put("employeeId", s(row, "employeeId"));
+        item.put("customerId", s(row, "customerId"));
+        item.put("allCustomers", row.get("customerId") == null);
+        item.put("category", s(row, "category"));
+        item.put("sourceKey", s(row, "sourceKey"));
+        item.put("fieldKey", s(row, "fieldKey"));
+        item.put("collection", s(row, "fieldKey") == null || s(row, "fieldKey").isEmpty());
+        item.put("action", s(row, "action"));
+        item.put("effectiveFrom", s(row, "effectiveFrom"));
+        item.put("expiresAt", s(row, "expiresAt"));
+        item.put("updatedAt", s(row, "updatedAt"));
+        return item;
+    }
+
+    private List<Map<String,Object>> sources(Actor actor) {
+        List<Map<String,Object>> result = new ArrayList<>();
+        if (actor == null) return result;
+        for (var source : catalog.sources()) {
+            Map<String,Object> serialized = new LinkedHashMap<>(catalog.serialize(source,
+                    catalog.fields(source.key())));
+            result.add(serialized);
+        }
+        return result;
+    }
+
+    private List<Map<String,Object>> profileFields() {
+        return List.of(field("kind", "客户类型"), field("name", "客户名称"), field("phone", "联系电话"),
+                field("email", "联系邮箱"), field("serviceNeed", "服务需求"));
+    }
+
+    private List<Map<String,Object>> contactFields() {
+        return List.of(field("name", "联系人姓名"), field("title", "联系人职务"), field("phone", "联系人电话"),
+                field("email", "联系人邮箱"));
+    }
+
+    private static Map<String,Object> field(String key, String label) {
+        Map<String,Object> item = new LinkedHashMap<>();
+        item.put("key", key);
+        item.put("label", label);
+        return item;
+    }
+
+    private void requireActiveEmployee(String organizationId, String employeeId) {
+        if (db.find("SELECT u.id FROM users u JOIN principals p ON p.organization_id=u.organization_id "
+                        + "AND p.id=u.id AND p.account_type='employee' WHERE u.organization_id=? AND u.id=? "
+                        + "AND u.active=1 AND p.active=1", organizationId, employeeId) == null)
+            throw new ApiException(404, "EMPLOYEE_NOT_FOUND", "员工不存在或已停用");
+    }
+
+    private void bump(Actor actor) {
+        db.update("UPDATE organizations SET customer_business_version=customer_business_version+1,"
+                + "customer_link_version=customer_link_version+1 WHERE id=?", actor.organizationId());
+    }
+
+    private static Instant instant(Object value, String label) {
+        if (value == null) return null;
+        String text = value.toString().strip();
+        if (text.isEmpty()) return null;
+        try {
+            return OffsetDateTime.parse(text).toInstant();
+        } catch (DateTimeParseException ignored) {
+            try {
+                return Instant.parse(text);
+            } catch (DateTimeParseException error) {
+                throw invalid(label + "格式不正确");
+            }
+        }
+    }
+
+    private static String required(Object value, String label, int max) {
+        String text = value == null ? null : value.toString().strip();
+        if (text == null || text.isEmpty()) throw invalid("请填写" + label);
+        if (text.length() > max) throw invalid(label + "最多" + max + "字");
+        return text;
+    }
+
+    private static String optional(Object value, int max) {
+        if (value == null) return null;
+        String text = value.toString().strip();
+        if (text.isEmpty()) return null;
+        if (text.length() > max) throw invalid("字段长度超出限制");
+        return text;
+    }
+
+    private static void allowed(Map<String,Object> input, Set<String> keys) {
+        if (!keys.containsAll(input.keySet())) throw invalid("请求含不支持的字段");
+    }
+
+    private static ApiException invalid(String message) {
+        return new ApiException(400, "INVALID_INPUT", message);
+    }
+}

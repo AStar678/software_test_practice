@@ -2,6 +2,7 @@ package cn.pandora.workspace;
 
 import cn.pandora.auth.Access;
 import cn.pandora.auth.Actor;
+import cn.pandora.crm.CrmTaskLinks;
 import cn.pandora.common.*;
 import cn.pandora.profile.Tenure;
 import cn.pandora.task.Tags;
@@ -31,6 +32,7 @@ public class WorkspaceService {
     private final Events events;
     private final Clock clock;
     private final Tags tags;
+    private final CrmTaskLinks customerLinks;
 
     /** Logs may be written for the company's today plus the previous two business days (chapter 7.1). */
     private static final int LOG_BACKFILL_DAYS = 2;
@@ -42,10 +44,16 @@ public class WorkspaceService {
         this(db, access, tasks, events, clock, new Tags(db, access, new cn.pandora.auth.CompanyTree(db)));
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public WorkspaceService(Db db, Access access, TaskService tasks, Events events, Clock clock, Tags tags) {
+        this(db, access, tasks, events, clock, tags, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public WorkspaceService(Db db, Access access, TaskService tasks, Events events, Clock clock, Tags tags,
+                            CrmTaskLinks customerLinks) {
         this.db = db; this.access = access; this.tasks = tasks; this.events = events; this.clock = clock;
         this.tags = tags;
+        this.customerLinks = customerLinks;
     }
 
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -634,6 +642,10 @@ public class WorkspaceService {
                 : "该入口仅提供当前有效任务的只读摘要，不开放任何业务操作。");
         view.put("assignees",participantSummaries(a,owners));
         view.put("creator",db.find("SELECT id,display_name AS displayName FROM users WHERE organization_id=? AND id=?",a.organizationId(),s(task,"originalCreatorId")));
+        if (!accessRevoked && customerLinks != null) {
+            Map<String,Object> customer = customerLinks.customerForTask(a, s(task,"id"));
+            if (customer != null) view.put("customer", customer);
+        }
         return view;
     }
 
@@ -756,6 +768,10 @@ public class WorkspaceService {
         }
         boolean currentTaskRead=objectOpen && s(row,"taskId")!=null && (batch==null
                 ? canReadTask(a,s(row,"taskId"),false) : batch.readableTasks.contains(s(row,"taskId")));
+        if (currentTaskRead && customerLinks != null) {
+            Map<String,Object> customer = customerLinks.customerForTask(a, s(row,"taskId"));
+            if (customer != null) view.put("customer", customer);
+        }
         if (objectOpen && (Boolean.TRUE.equals(view.get("canReadRequest")) || currentTaskRead)
                 && details.get("changes") instanceof List<?> savedChanges) {
             var changes=new ArrayList<Map<String,String>>();
@@ -1473,6 +1489,10 @@ public class WorkspaceService {
         String taskId=s(row,"taskId");
         boolean readableTask = taskId!=null && (readable == null ? canReadTask(a,taskId,false) : readable.contains(taskId));
         if (!readableTask) row.remove("taskId");
+        else if (customerLinks != null) {
+            Map<String,Object> customer = customerLinks.customerForTask(a, taskId);
+            if (customer != null) row.put("customer", customer);
+        }
         row.put("taskDeleted", readableTask && deletedTasks.contains(taskId));
         var values = tagRows.getOrDefault(s(row,"id"),List.of());
         row.put("tagIds",values.stream().map(tag -> s(tag,"id")).toList());

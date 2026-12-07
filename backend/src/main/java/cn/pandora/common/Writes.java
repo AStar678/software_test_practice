@@ -45,8 +45,10 @@ public class Writes {
         if(!digest.equals(s(previous,"requestHash"))) throw new ApiException(409,"IDEMPOTENCY_CONFLICT","同一幂等键不能用于不同请求");
         var cached=db.parse(s(previous,"responseJson"));
         Object saved=cached.remove("_authzVersion");
-        var org=db.one("SELECT authz_version FROM organizations WHERE id=?",actor.organizationId());
-        if(!(saved instanceof Number value) || value.longValue()!=n(org,"authzVersion"))
+        Object savedLink=cached.remove("_linkVersion");
+        var org=db.one("SELECT authz_version,customer_link_version FROM organizations WHERE id=?",actor.organizationId());
+        if(!(saved instanceof Number value) || value.longValue()!=n(org,"authzVersion")
+                || !(savedLink instanceof Number link) || link.longValue()!=n(org,"customerLinkVersion"))
             throw new ApiException(409,"AUTHORIZATION_CHANGED","权限已变化，请使用新请求");
         return cached;
     }
@@ -74,17 +76,20 @@ public class Writes {
             if(previous!=null) {
                 if(!digest.equals(s(previous,"requestHash"))) throw new ApiException(409,"IDEMPOTENCY_CONFLICT","同一幂等键不能用于不同请求");
                 var cached=db.parse(s(previous,"responseJson"));
-                // A later permission change must not replay a previously authorized result.
+                // A later permission or customer-link change must not replay a previously authorized result.
                 Object saved=cached.remove("_authzVersion");
-                if(!(saved instanceof Number value) || value.longValue()!=n(org,"authzVersion"))
+                Object savedLink=cached.remove("_linkVersion");
+                if(!(saved instanceof Number value) || value.longValue()!=n(org,"authzVersion")
+                        || !(savedLink instanceof Number link) || link.longValue()!=n(org,"customerLinkVersion"))
                     throw new ApiException(409,"AUTHORIZATION_CHANGED","权限已变化，请使用新请求");
                 return cached;
             }
             Outcome outcome=work.get();
             // Store the version as it stands *after* the command: an idempotent retry of the same
             // request must still replay, while any later authority change must invalidate the cache.
-            var afterOrg=db.one("SELECT authz_version FROM organizations WHERE id=?",actor.organizationId());
+            var afterOrg=db.one("SELECT authz_version,customer_link_version FROM organizations WHERE id=?",actor.organizationId());
             Map<String,Object> stored=new LinkedHashMap<>(outcome.replayable());stored.put("_authzVersion",n(afterOrg,"authzVersion"));
+            stored.put("_linkVersion",n(afterOrg,"customerLinkVersion"));
             db.update("INSERT INTO idempotency_keys(organization_id,user_id,scope,key_value,request_hash,response_json) VALUES(?,?,?,?,?,?)",actor.organizationId(),actor.id(),scope,key,digest,db.json(stored));
             Map<String,Object> response=new LinkedHashMap<>(outcome.replayable());
             response.putAll(outcome.oneTimeOnly());

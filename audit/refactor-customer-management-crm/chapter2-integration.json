@@ -1,0 +1,3728 @@
+{
+  "updated": "2026-12-07T11:58:44.809547+00:00",
+  "checks": [
+    {
+      "check": "V44 adds the task-version customer reference",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "V44 adds the customer-link replay fence",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "task-version customer foreign key is present",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "demo identities sign in",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "customer-link update is not a grantable action",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "客户关联权限只支持查看、添加或解除"
+      }
+    },
+    {
+      "check": "customer-link grants do not bind a source",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "客户关联权限不绑定信息卡或字段"
+      }
+    },
+    {
+      "check": "grant task_link read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "6d139ad9-b17f-4ceb-9f51-7315116da666",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:40.998673Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:40.999489Z",
+          "warnings": [
+            "NAME_READ_REQUIRED"
+          ]
+        }
+      }
+    },
+    {
+      "check": "a customer-link read grant without the name warns the grant UI",
+      "pass": true,
+      "evidence": {
+        "id": "6d139ad9-b17f-4ceb-9f51-7315116da666",
+        "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "allCustomers": false,
+        "category": "task_link",
+        "sourceKey": "",
+        "fieldKey": "",
+        "collection": true,
+        "action": "read",
+        "effectiveFrom": "2026-12-07T11:58:40.998673Z",
+        "expiresAt": "2026-12-07T13:58:40.971637Z",
+        "updatedAt": "2026-12-07T11:58:40.999489Z",
+        "warnings": [
+          "NAME_READ_REQUIRED"
+        ]
+      }
+    },
+    {
+      "check": "grant profile read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "ad925da5-1696-4cb4-a948-8c8a44369622",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "profile",
+          "sourceKey": "",
+          "fieldKey": "name",
+          "collection": false,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:41.007244Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.007693Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "6d139ad9-b17f-4ceb-9f51-7315116da666",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:41.014869Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.015253Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link create for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "43d2e566-b7bc-4939-a9a6-a9b9c26f3263",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "create",
+          "effectiveFrom": "2026-12-07T11:58:41.022435Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.022868Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link delete for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "1b0d66a0-0141-4352-a6e4-af111989330f",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "delete",
+          "effectiveFrom": "2026-12-07T11:58:41.029023Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.029416Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant profile read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "ad925da5-1696-4cb4-a948-8c8a44369622",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "profile",
+          "sourceKey": "",
+          "fieldKey": "name",
+          "collection": false,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:41.036117Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.036447Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "6d139ad9-b17f-4ceb-9f51-7315116da666",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:41.042398Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.042736Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link create for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "43d2e566-b7bc-4939-a9a6-a9b9c26f3263",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "create",
+          "effectiveFrom": "2026-12-07T11:58:41.048623Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.048989Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link delete for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "1b0d66a0-0141-4352-a6e4-af111989330f",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "delete",
+          "effectiveFrom": "2026-12-07T11:58:41.056002Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.056301Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant profile read for 7e7633",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "823f490e-1b41-402f-8c65-b9d0cfae13ae",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
+          "allCustomers": false,
+          "category": "profile",
+          "sourceKey": "",
+          "fieldKey": "name",
+          "collection": false,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:41.061811Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.062172Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link read for 7e7633",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "84856719-270b-4d0d-8e55-a9ad23f21279",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:41.067594Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.067908Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link create for 7e7633",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "cdb738e5-fffe-4d5f-a6ea-c1b011e08990",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "create",
+          "effectiveFrom": "2026-12-07T11:58:41.073651Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.073973Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link delete for 7e7633",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "51841650-9b25-4ac1-9864-0ff29e755dbb",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "delete",
+          "effectiveFrom": "2026-12-07T11:58:41.079357Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.079662Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant profile read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "59e015d2-ee46-46f5-ae7b-61c7d6bc90ab",
+          "employeeId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "profile",
+          "sourceKey": "",
+          "fieldKey": "name",
+          "collection": false,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:41.084765Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.085077Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "737f0e21-8d4a-4ced-8561-a762bb51e788",
+          "employeeId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:41.090017Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.090294Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant profile read for 7e7633",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "10642784-c680-4792-b1ba-6b2bf11024d2",
+          "employeeId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
+          "allCustomers": false,
+          "category": "profile",
+          "sourceKey": "",
+          "fieldKey": "name",
+          "collection": false,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:41.095282Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.095578Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link read for 7e7633",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "405f990e-3581-4fcd-886c-235428198c21",
+          "employeeId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:41.100586Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:41.100843Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "founder creates a published linked task",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "3e591b48-b230-4619-a33c-52990c307254",
+        "outcome": "direct",
+        "rowVersion": 2
+      }
+    },
+    {
+      "check": "the authorized employee sees the customer name and id in task detail",
+      "pass": true,
+      "evidence": {
+        "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "name": "青禾文创"
+      }
+    },
+    {
+      "check": "an assignee without CRM grants sees the task but no customer",
+      "pass": true,
+      "evidence": {
+        "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "versionNo": 1,
+        "title": "客户关联任务甲",
+        "description": "客户关联任务甲",
+        "acceptanceCriteria": "",
+        "priority": "medium",
+        "allDay": false,
+        "startAt": "2026-12-07T10:58:40.971637Z",
+        "dueAt": "2026-12-09T11:58:40.971637Z",
+        "startDate": null,
+        "dueDate": null,
+        "executionState": "todo",
+        "progressNote": "",
+        "status": "applied",
+        "createdBy": "274137c8-058b-31fb-9eb8-579e51c35faf",
+        "createdAt": "2026-12-07T11:58:41.111079Z",
+        "allDayCutoffTime": null,
+        "assigneeIds": [
+          "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+        ],
+        "tags": [],
+        "tagIds": [],
+        "tagId": null,
+        "tag": null,
+        "parentTaskId": null,
+        "parentUnavailable": false,
+        "versionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
+        "currentVersionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
+        "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+        "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+        "rowVersion": 2,
+        "executionRound": 1,
+        "scheduleVersion": 1,
+        "dueVersion": 1,
+        "published": true,
+        "updatedAt": "2026-12-07T11:58:41.116373Z",
+        "pending": false,
+        "frozen": false,
+        "pendingKind": null,
+        "canReschedule": true,
+        "canPin": true,
+        "canTablePin": true,
+        "tablePinned": false,
+        "editableFields": [
+          "allDay",
+          "startAt",
+          "dueAt",
+          "startDate",
+          "dueDate",
+          "title",
+          "description",
+          "acceptanceCriteria",
+          "priority",
+          "tagIds",
+          "parentTaskId",
+          "customerId",
+          "progressNote"
+        ],
+        "route": {
+          "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "basisAssigneeId": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+          "path": [
+            "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          ],
+          "reason": "direct-manager",
+          "reasonText": "按本次操作者的直属上级审核",
+          "authzVersion": 2,
+          "reviewerAvailable": true,
+          "blocked": false,
+          "creation": false,
+          "participants": [
+            {
+              "displayName": "柏拉图",
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            },
+            {
+              "displayName": "欧几里得",
+              "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            }
+          ]
+        },
+        "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "participants": [
+          {
+            "displayName": "柏拉图",
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          },
+          {
+            "displayName": "苏景昕",
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+          },
+          {
+            "displayName": "亚里士多德",
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          },
+          {
+            "displayName": "欧几里得",
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          }
+        ],
+        "pinned": false,
+        "pendingRoute": {},
+        "canHandover": true,
+        "handoverSources": [
+          "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+        ],
+        "handoverPresets": {},
+        "children": []
+      }
+    },
+    {
+      "check": "task list/search omits the customer for an unauthorized assignee",
+      "pass": true,
+      "evidence": [
+        {
+          "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 1,
+          "title": "客户关联任务甲",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "applied",
+          "createdBy": "274137c8-058b-31fb-9eb8-579e51c35faf",
+          "createdAt": "2026-12-07T11:58:41.111079Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "versionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
+          "currentVersionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
+          "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+          "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+          "rowVersion": 2,
+          "executionRound": 1,
+          "scheduleVersion": 1,
+          "dueVersion": 1,
+          "published": true,
+          "updatedAt": "2026-12-07T11:58:41.116373Z",
+          "pending": false,
+          "frozen": false,
+          "pendingKind": null,
+          "canReschedule": true,
+          "canPin": true,
+          "canTablePin": true,
+          "tablePinned": false,
+          "editableFields": [
+            "allDay",
+            "startAt",
+            "dueAt",
+            "startDate",
+            "dueDate",
+            "title",
+            "description",
+            "acceptanceCriteria",
+            "priority",
+            "tagIds",
+            "parentTaskId",
+            "customerId",
+            "progressNote"
+          ],
+          "route": {
+            "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+            "basisAssigneeId": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "path": [
+              "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            ],
+            "reason": "direct-manager",
+            "reasonText": "按本次操作者的直属上级审核",
+            "authzVersion": 2,
+            "reviewerAvailable": true,
+            "blocked": false,
+            "creation": false,
+            "participants": [
+              {
+                "displayName": "柏拉图",
+                "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              },
+              {
+                "displayName": "欧几里得",
+                "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+              }
+            ]
+          },
+          "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "participants": [
+            {
+              "displayName": "柏拉图",
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            },
+            {
+              "displayName": "苏景昕",
+              "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            },
+            {
+              "displayName": "亚里士多德",
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            },
+            {
+              "displayName": "欧几里得",
+              "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            }
+          ],
+          "pinned": false
+        }
+      ]
+    },
+    {
+      "check": "task list/search includes the customer for an authorized reader",
+      "pass": true,
+      "evidence": [
+        {
+          "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 1,
+          "title": "客户关联任务甲",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "applied",
+          "createdBy": "274137c8-058b-31fb-9eb8-579e51c35faf",
+          "createdAt": "2026-12-07T11:58:41.111079Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "customer": {
+            "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "name": "青禾文创"
+          },
+          "versionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
+          "currentVersionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
+          "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+          "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+          "rowVersion": 2,
+          "executionRound": 1,
+          "scheduleVersion": 1,
+          "dueVersion": 1,
+          "published": true,
+          "updatedAt": "2026-12-07T11:58:41.116373Z",
+          "pending": false,
+          "frozen": false,
+          "pendingKind": null,
+          "canReschedule": true,
+          "canPin": true,
+          "canTablePin": true,
+          "tablePinned": false,
+          "editableFields": [
+            "allDay",
+            "startAt",
+            "dueAt",
+            "startDate",
+            "dueDate",
+            "title",
+            "description",
+            "acceptanceCriteria",
+            "priority",
+            "tagIds",
+            "parentTaskId",
+            "customerId",
+            "progressNote"
+          ],
+          "route": {
+            "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+            "basisAssigneeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "path": [
+              "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            ],
+            "reason": "direct-manager",
+            "reasonText": "按本次操作者的直属上级审核",
+            "authzVersion": 2,
+            "reviewerAvailable": true,
+            "blocked": false,
+            "creation": false,
+            "participants": [
+              {
+                "displayName": "柏拉图",
+                "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              },
+              {
+                "displayName": "亚里士多德",
+                "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+              }
+            ]
+          },
+          "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "participants": [
+            {
+              "displayName": "柏拉图",
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            },
+            {
+              "displayName": "苏景昕",
+              "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            },
+            {
+              "displayName": "亚里士多德",
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            },
+            {
+              "displayName": "欧几里得",
+              "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            }
+          ],
+          "pinned": false
+        }
+      ]
+    },
+    {
+      "check": "a second linked task is published",
+      "pass": true,
+      "evidence": {
+        "taskId": "b246e82f-bb1d-4407-b40e-0e19504b5f7a",
+        "requestId": "a97a9b46-88ee-449c-9092-958a201f6b0e",
+        "outcome": "direct",
+        "rowVersion": 2
+      }
+    },
+    {
+      "check": "an employee creates a pending linked task",
+      "pass": true,
+      "evidence": {
+        "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+        "requestId": "8cbbc9f0-bf4c-4eb4-b15a-4c2989004bc8",
+        "outcome": "pending",
+        "rowVersion": 1
+      }
+    },
+    {
+      "check": "a pending creation is absent from the customer task list",
+      "pass": true,
+      "evidence": {
+        "items": [
+          {
+            "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+            "title": "客户关联任务甲",
+            "priority": "medium",
+            "executionState": "todo",
+            "allDay": false,
+            "startAt": "2026-12-07T10:58:40.971637Z",
+            "dueAt": "2026-12-09T11:58:40.971637Z",
+            "startDate": null,
+            "dueDate": null,
+            "assigneeIds": [
+              "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            ],
+            "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "customerName": "青禾文创",
+            "overdue": false
+          }
+        ],
+        "total": 1,
+        "limit": 50,
+        "offset": 0,
+        "nextOffset": null,
+        "status": "open"
+      }
+    },
+    {
+      "check": "the applicant can see its own proposed customer while pending",
+      "pass": true,
+      "evidence": {
+        "id": "974ddda8-77cb-4b1b-9c4c-9116f199af6b",
+        "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+        "versionNo": 1,
+        "title": "待审关联任务",
+        "description": "待审关联任务",
+        "acceptanceCriteria": "",
+        "priority": "medium",
+        "allDay": false,
+        "startAt": "2026-12-07T10:58:40.971637Z",
+        "dueAt": "2026-12-08T11:58:40.971637Z",
+        "startDate": null,
+        "dueDate": null,
+        "executionState": "todo",
+        "progressNote": "",
+        "status": "proposed",
+        "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "createdAt": "2026-12-07T11:58:41.180435Z",
+        "allDayCutoffTime": null,
+        "assigneeIds": [
+          "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+        ],
+        "tags": [],
+        "tagIds": [],
+        "tagId": null,
+        "tag": null,
+        "parentTaskId": null,
+        "parentUnavailable": false,
+        "customer": {
+          "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "name": "青禾文创"
+        }
+      }
+    },
+    {
+      "check": "the reviewer with CRM read sees the proposed customer without a diff",
+      "pass": true,
+      "evidence": {
+        "id": "974ddda8-77cb-4b1b-9c4c-9116f199af6b",
+        "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+        "versionNo": 1,
+        "title": "待审关联任务",
+        "description": "待审关联任务",
+        "acceptanceCriteria": "",
+        "priority": "medium",
+        "allDay": false,
+        "startAt": "2026-12-07T10:58:40.971637Z",
+        "dueAt": "2026-12-08T11:58:40.971637Z",
+        "startDate": null,
+        "dueDate": null,
+        "executionState": "todo",
+        "progressNote": "",
+        "status": "proposed",
+        "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "createdAt": "2026-12-07T11:58:41.180435Z",
+        "allDayCutoffTime": null,
+        "assigneeIds": [
+          "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+        ],
+        "tags": [],
+        "tagIds": [],
+        "tagId": null,
+        "tag": null,
+        "parentTaskId": null,
+        "parentUnavailable": false,
+        "customer": {
+          "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "name": "青禾文创"
+        }
+      }
+    },
+    {
+      "check": "a pending request exists for 703662",
+      "pass": true,
+      "evidence": [
+        "8cbbc9f0-bf4c-4eb4-b15a-4c2989004bc8",
+        "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "1"
+      ]
+    },
+    {
+      "check": "reviewer reads the pending approval",
+      "pass": true,
+      "evidence": {
+        "requestId": "8cbbc9f0-bf4c-4eb4-b15a-4c2989004bc8",
+        "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+        "taskDeleted": false,
+        "taskDeletedAt": null,
+        "kind": "create",
+        "status": "pending",
+        "comment": null,
+        "applicantId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "currentReviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "rowVersion": 1,
+        "previousState": "todo",
+        "exemptionReason": null,
+        "createdAt": "2026-12-07T11:58:41.179009Z",
+        "decidedAt": null,
+        "applicableDeadline": "2026-12-08T11:58:40.971637Z",
+        "expiredAt": null,
+        "title": "待审关联任务",
+        "versionNo": 1,
+        "route": {
+          "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "basisAssigneeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "path": [
+            "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          ],
+          "reason": "direct-manager",
+          "reasonText": "按本次操作者的直属上级审核",
+          "authzVersion": 2,
+          "reviewerAvailable": true,
+          "blocked": false,
+          "creation": true,
+          "participants": [
+            {
+              "displayName": "柏拉图",
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            },
+            {
+              "displayName": "亚里士多德",
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            }
+          ]
+        },
+        "proposedVersion": {
+          "id": "974ddda8-77cb-4b1b-9c4c-9116f199af6b",
+          "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+          "versionNo": 1,
+          "title": "待审关联任务",
+          "description": "待审关联任务",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "proposed",
+          "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "createdAt": "2026-12-07T11:58:41.180435Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "customer": {
+            "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "name": "青禾文创"
+          }
+        },
+        "baseVersionId": null,
+        "baseVersion": null,
+        "diff": [],
+        "participants": [
+          {
+            "displayName": "柏拉图",
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          },
+          {
+            "displayName": "亚里士多德",
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          }
+        ],
+        "records": []
+      }
+    },
+    {
+      "check": "the pending creation is approved and published",
+      "pass": true,
+      "evidence": {
+        "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+        "requestId": "8cbbc9f0-bf4c-4eb4-b15a-4c2989004bc8",
+        "outcome": "approved",
+        "rowVersion": 2,
+        "requestRowVersion": 2
+      }
+    },
+    {
+      "check": "the published task appears on the customer side with the same task id",
+      "pass": true,
+      "evidence": {
+        "items": [
+          {
+            "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+            "title": "待审关联任务",
+            "priority": "medium",
+            "executionState": "todo",
+            "allDay": false,
+            "startAt": "2026-12-07T10:58:40.971637Z",
+            "dueAt": "2026-12-08T11:58:40.971637Z",
+            "startDate": null,
+            "dueDate": null,
+            "assigneeIds": [
+              "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            ],
+            "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "customerName": "青禾文创",
+            "overdue": false
+          },
+          {
+            "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+            "title": "客户关联任务甲",
+            "priority": "medium",
+            "executionState": "todo",
+            "allDay": false,
+            "startAt": "2026-12-07T10:58:40.971637Z",
+            "dueAt": "2026-12-09T11:58:40.971637Z",
+            "startDate": null,
+            "dueDate": null,
+            "assigneeIds": [
+              "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            ],
+            "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "customerName": "青禾文创",
+            "overdue": false
+          }
+        ],
+        "total": 2,
+        "limit": 50,
+        "offset": 0,
+        "nextOffset": null,
+        "status": "open"
+      }
+    },
+    {
+      "check": "a normal edit without customerId is accepted",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "b7b41b7b-89b3-4036-9c78-4559d35c1d1d",
+        "outcome": "pending",
+        "rowVersion": 3
+      }
+    },
+    {
+      "check": "the omitted customerId preserves the effective link while pending",
+      "pass": true,
+      "evidence": {
+        "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "name": "青禾文创"
+      }
+    },
+    {
+      "check": "a pending request exists for 2fc875",
+      "pass": true,
+      "evidence": [
+        "b7b41b7b-89b3-4036-9c78-4559d35c1d1d",
+        "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "1"
+      ]
+    },
+    {
+      "check": "reviewer reads the pending approval",
+      "pass": true,
+      "evidence": {
+        "requestId": "b7b41b7b-89b3-4036-9c78-4559d35c1d1d",
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "taskDeleted": false,
+        "taskDeletedAt": null,
+        "kind": "change",
+        "status": "pending",
+        "comment": null,
+        "applicantId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "currentReviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "rowVersion": 1,
+        "previousState": "todo",
+        "exemptionReason": null,
+        "createdAt": "2026-12-07T11:58:41.727380Z",
+        "decidedAt": null,
+        "applicableDeadline": "2026-12-09T11:58:40.971637Z",
+        "expiredAt": null,
+        "title": "客户关联任务甲改",
+        "versionNo": 2,
+        "route": {
+          "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "basisAssigneeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "path": [
+            "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          ],
+          "reason": "direct-manager",
+          "reasonText": "按本次操作者的直属上级审核",
+          "authzVersion": 2,
+          "reviewerAvailable": true,
+          "blocked": false,
+          "creation": false,
+          "participants": [
+            {
+              "displayName": "柏拉图",
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            },
+            {
+              "displayName": "亚里士多德",
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            }
+          ]
+        },
+        "proposedVersion": {
+          "id": "a026203d-0b63-4ecd-822d-58eadc62b419",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 2,
+          "title": "客户关联任务甲改",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "proposed",
+          "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "createdAt": "2026-12-07T11:58:41.727924Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "customer": {
+            "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "name": "青禾文创"
+          }
+        },
+        "baseVersionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
+        "baseVersion": {
+          "id": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 1,
+          "title": "客户关联任务甲",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "applied",
+          "createdBy": "274137c8-058b-31fb-9eb8-579e51c35faf",
+          "createdAt": "2026-12-07T11:58:41.113774Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "customer": {
+            "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "name": "青禾文创"
+          }
+        },
+        "diff": [
+          {
+            "after": "客户关联任务甲改",
+            "before": "客户关联任务甲",
+            "field": "title"
+          }
+        ],
+        "participants": [
+          {
+            "displayName": "柏拉图",
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          },
+          {
+            "displayName": "苏景昕",
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+          },
+          {
+            "displayName": "亚里士多德",
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          },
+          {
+            "displayName": "欧几里得",
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          }
+        ],
+        "records": [
+          {
+            "id": "7668853c-b136-4e08-a7e5-44b93438a929",
+            "authorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "body": "评审验收变更",
+            "kind": "change",
+            "effectiveAt": null,
+            "createdAt": "2026-12-07T11:58:41.728676Z"
+          }
+        ]
+      }
+    },
+    {
+      "check": "the omitted-field edit is approved",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "b7b41b7b-89b3-4036-9c78-4559d35c1d1d",
+        "outcome": "approved",
+        "rowVersion": 4,
+        "requestRowVersion": 2
+      }
+    },
+    {
+      "check": "the link survives the old-client-style edit",
+      "pass": true,
+      "evidence": {
+        "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "name": "青禾文创"
+      }
+    },
+    {
+      "check": "a customer rebind requires and receives a pending approval",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "690df7fe-9c3c-4aa6-aec9-202bb35103ad",
+        "outcome": "pending",
+        "rowVersion": 5
+      }
+    },
+    {
+      "check": "the pending rebind does not change the effective customer",
+      "pass": true,
+      "evidence": {
+        "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "name": "青禾文创"
+      }
+    },
+    {
+      "check": "the target customer does not see a pending rebind",
+      "pass": true,
+      "evidence": {
+        "items": [],
+        "total": 0,
+        "limit": 50,
+        "offset": 0,
+        "nextOffset": null,
+        "status": "open"
+      }
+    },
+    {
+      "check": "a pending request exists for 2fc875",
+      "pass": true,
+      "evidence": [
+        "690df7fe-9c3c-4aa6-aec9-202bb35103ad",
+        "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "1"
+      ]
+    },
+    {
+      "check": "reviewer reads the pending approval",
+      "pass": true,
+      "evidence": {
+        "requestId": "690df7fe-9c3c-4aa6-aec9-202bb35103ad",
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "taskDeleted": false,
+        "taskDeletedAt": null,
+        "kind": "change",
+        "status": "pending",
+        "comment": null,
+        "applicantId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "currentReviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "rowVersion": 1,
+        "previousState": "todo",
+        "exemptionReason": null,
+        "createdAt": "2026-12-07T11:58:42.028416Z",
+        "decidedAt": null,
+        "applicableDeadline": "2026-12-09T11:58:40.971637Z",
+        "expiredAt": null,
+        "title": "客户关联任务甲改",
+        "versionNo": 3,
+        "route": {
+          "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "basisAssigneeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "path": [
+            "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          ],
+          "reason": "direct-manager",
+          "reasonText": "按本次操作者的直属上级审核",
+          "authzVersion": 2,
+          "reviewerAvailable": true,
+          "blocked": false,
+          "creation": false,
+          "participants": [
+            {
+              "displayName": "柏拉图",
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            },
+            {
+              "displayName": "亚里士多德",
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            }
+          ]
+        },
+        "proposedVersion": {
+          "id": "7e85c8cd-0f4b-42cc-bbf4-b78263379507",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 3,
+          "title": "客户关联任务甲改",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "proposed",
+          "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "createdAt": "2026-12-07T11:58:42.029512Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "customer": {
+            "id": "7e763332-7b89-352e-b767-56e1916b6120",
+            "name": "远山学校"
+          }
+        },
+        "baseVersionId": "a026203d-0b63-4ecd-822d-58eadc62b419",
+        "baseVersion": {
+          "id": "a026203d-0b63-4ecd-822d-58eadc62b419",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 2,
+          "title": "客户关联任务甲改",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "applied",
+          "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "createdAt": "2026-12-07T11:58:41.727924Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "customer": {
+            "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "name": "青禾文创"
+          }
+        },
+        "diff": [
+          {
+            "after": "远山学校",
+            "before": "青禾文创",
+            "field": "customerId"
+          }
+        ],
+        "participants": [
+          {
+            "displayName": "柏拉图",
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          },
+          {
+            "displayName": "苏景昕",
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+          },
+          {
+            "displayName": "亚里士多德",
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          },
+          {
+            "displayName": "欧几里得",
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          }
+        ],
+        "records": [
+          {
+            "id": "8f9091ad-5bce-475d-b275-3de26573be7f",
+            "authorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "body": "评审验收变更",
+            "kind": "change",
+            "effectiveAt": null,
+            "createdAt": "2026-12-07T11:58:42.030175Z"
+          }
+        ]
+      }
+    },
+    {
+      "check": "the rebind is approved",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "690df7fe-9c3c-4aa6-aec9-202bb35103ad",
+        "outcome": "approved",
+        "rowVersion": 6,
+        "requestRowVersion": 2
+      }
+    },
+    {
+      "check": "the rebind writes the new customer after approval",
+      "pass": true,
+      "evidence": {
+        "id": "7e763332-7b89-352e-b767-56e1916b6120",
+        "name": "远山学校"
+      }
+    },
+    {
+      "check": "the rebind appears on the new customer side",
+      "pass": true,
+      "evidence": {
+        "items": [
+          {
+            "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+            "title": "客户关联任务甲改",
+            "priority": "medium",
+            "executionState": "todo",
+            "allDay": false,
+            "startAt": "2026-12-07T10:58:40.971637Z",
+            "dueAt": "2026-12-09T11:58:40.971637Z",
+            "startDate": null,
+            "dueDate": null,
+            "assigneeIds": [
+              "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            ],
+            "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
+            "customerName": "远山学校",
+            "overdue": false
+          }
+        ],
+        "total": 1,
+        "limit": 50,
+        "offset": 0,
+        "nextOffset": null,
+        "status": "open"
+      }
+    },
+    {
+      "check": "an explicit null starts a removal approval",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "6114472e-2de3-40a5-89c3-fd307f998337",
+        "outcome": "pending",
+        "rowVersion": 7
+      }
+    },
+    {
+      "check": "a pending request exists for 2fc875",
+      "pass": true,
+      "evidence": [
+        "6114472e-2de3-40a5-89c3-fd307f998337",
+        "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "1"
+      ]
+    },
+    {
+      "check": "reviewer reads the pending approval",
+      "pass": true,
+      "evidence": {
+        "requestId": "6114472e-2de3-40a5-89c3-fd307f998337",
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "taskDeleted": false,
+        "taskDeletedAt": null,
+        "kind": "change",
+        "status": "pending",
+        "comment": null,
+        "applicantId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "currentReviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "rowVersion": 1,
+        "previousState": "todo",
+        "exemptionReason": null,
+        "createdAt": "2026-12-07T11:58:42.342015Z",
+        "decidedAt": null,
+        "applicableDeadline": "2026-12-09T11:58:40.971637Z",
+        "expiredAt": null,
+        "title": "客户关联任务甲改",
+        "versionNo": 4,
+        "route": {
+          "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "basisAssigneeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "path": [
+            "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          ],
+          "reason": "direct-manager",
+          "reasonText": "按本次操作者的直属上级审核",
+          "authzVersion": 2,
+          "reviewerAvailable": true,
+          "blocked": false,
+          "creation": false,
+          "participants": [
+            {
+              "displayName": "柏拉图",
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            },
+            {
+              "displayName": "亚里士多德",
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            }
+          ]
+        },
+        "proposedVersion": {
+          "id": "e8cfed62-0ae0-4aa8-b5e5-9d069fa614f5",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 4,
+          "title": "客户关联任务甲改",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "proposed",
+          "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "createdAt": "2026-12-07T11:58:42.342945Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false
+        },
+        "baseVersionId": "7e85c8cd-0f4b-42cc-bbf4-b78263379507",
+        "baseVersion": {
+          "id": "7e85c8cd-0f4b-42cc-bbf4-b78263379507",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 3,
+          "title": "客户关联任务甲改",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "applied",
+          "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "createdAt": "2026-12-07T11:58:42.029512Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "customer": {
+            "id": "7e763332-7b89-352e-b767-56e1916b6120",
+            "name": "远山学校"
+          }
+        },
+        "diff": [
+          {
+            "after": "",
+            "before": "远山学校",
+            "field": "customerId"
+          }
+        ],
+        "participants": [
+          {
+            "displayName": "柏拉图",
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          },
+          {
+            "displayName": "苏景昕",
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+          },
+          {
+            "displayName": "亚里士多德",
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          },
+          {
+            "displayName": "欧几里得",
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          }
+        ],
+        "records": [
+          {
+            "id": "23baa668-76fc-4322-ac17-a46a29c418e4",
+            "authorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "body": "评审验收变更",
+            "kind": "change",
+            "effectiveAt": null,
+            "createdAt": "2026-12-07T11:58:42.343641Z"
+          }
+        ]
+      }
+    },
+    {
+      "check": "the removal is approved",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "6114472e-2de3-40a5-89c3-fd307f998337",
+        "outcome": "approved",
+        "rowVersion": 8,
+        "requestRowVersion": 2
+      }
+    },
+    {
+      "check": "the cleared link is absent from detail",
+      "pass": true,
+      "evidence": {
+        "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "versionNo": 4,
+        "title": "客户关联任务甲改",
+        "description": "客户关联任务甲",
+        "acceptanceCriteria": "",
+        "priority": "medium",
+        "allDay": false,
+        "startAt": "2026-12-07T10:58:40.971637Z",
+        "dueAt": "2026-12-09T11:58:40.971637Z",
+        "startDate": null,
+        "dueDate": null,
+        "executionState": "todo",
+        "progressNote": "",
+        "status": "applied",
+        "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "createdAt": "2026-12-07T11:58:41.111079Z",
+        "allDayCutoffTime": null,
+        "assigneeIds": [
+          "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+        ],
+        "tags": [],
+        "tagIds": [],
+        "tagId": null,
+        "tag": null,
+        "parentTaskId": null,
+        "parentUnavailable": false,
+        "versionId": "e8cfed62-0ae0-4aa8-b5e5-9d069fa614f5",
+        "currentVersionId": "e8cfed62-0ae0-4aa8-b5e5-9d069fa614f5",
+        "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+        "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+        "rowVersion": 8,
+        "executionRound": 1,
+        "scheduleVersion": 1,
+        "dueVersion": 1,
+        "published": true,
+        "updatedAt": "2026-12-07T11:58:42.608311Z",
+        "pending": false,
+        "frozen": false,
+        "pendingKind": null,
+        "canReschedule": true,
+        "canPin": false,
+        "canTablePin": true,
+        "tablePinned": false,
+        "editableFields": [
+          "allDay",
+          "startAt",
+          "dueAt",
+          "startDate",
+          "dueDate",
+          "title",
+          "description",
+          "acceptanceCriteria",
+          "priority",
+          "tagIds",
+          "parentTaskId",
+          "customerId",
+          "assigneeIds"
+        ],
+        "route": {
+          "reviewerId": null,
+          "basisAssigneeId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+          "path": [],
+          "reason": "founder-exempt",
+          "reasonText": "固定创始人操作，记录原因后直接生效",
+          "authzVersion": 2,
+          "reviewerAvailable": false,
+          "blocked": false,
+          "creation": false,
+          "participants": [
+            {
+              "displayName": "苏景昕",
+              "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            }
+          ]
+        },
+        "reviewerId": null,
+        "participants": [
+          {
+            "displayName": "苏景昕",
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+          },
+          {
+            "displayName": "亚里士多德",
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          },
+          {
+            "displayName": "欧几里得",
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          }
+        ],
+        "pinned": false,
+        "pendingRoute": {},
+        "canHandover": false,
+        "handoverSources": [],
+        "handoverPresets": {},
+        "children": []
+      }
+    },
+    {
+      "check": "the cleared task is absent from both customer task lists",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "a link can be restored by a fresh approval",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "9c0bc008-5d6f-4ad6-bfaa-cfa0f18481d1",
+        "outcome": "pending",
+        "rowVersion": 9
+      }
+    },
+    {
+      "check": "a pending request exists for 2fc875",
+      "pass": true,
+      "evidence": [
+        "9c0bc008-5d6f-4ad6-bfaa-cfa0f18481d1",
+        "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "1"
+      ]
+    },
+    {
+      "check": "reviewer reads the pending approval",
+      "pass": true,
+      "evidence": {
+        "requestId": "9c0bc008-5d6f-4ad6-bfaa-cfa0f18481d1",
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "taskDeleted": false,
+        "taskDeletedAt": null,
+        "kind": "change",
+        "status": "pending",
+        "comment": null,
+        "applicantId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "currentReviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "rowVersion": 1,
+        "previousState": "todo",
+        "exemptionReason": null,
+        "createdAt": "2026-12-07T11:58:42.640313Z",
+        "decidedAt": null,
+        "applicableDeadline": "2026-12-09T11:58:40.971637Z",
+        "expiredAt": null,
+        "title": "客户关联任务甲改",
+        "versionNo": 5,
+        "route": {
+          "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "basisAssigneeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "path": [
+            "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          ],
+          "reason": "direct-manager",
+          "reasonText": "按本次操作者的直属上级审核",
+          "authzVersion": 2,
+          "reviewerAvailable": true,
+          "blocked": false,
+          "creation": false,
+          "participants": [
+            {
+              "displayName": "柏拉图",
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            },
+            {
+              "displayName": "亚里士多德",
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            }
+          ]
+        },
+        "proposedVersion": {
+          "id": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 5,
+          "title": "客户关联任务甲改",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "proposed",
+          "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "createdAt": "2026-12-07T11:58:42.641057Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "customer": {
+            "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "name": "青禾文创"
+          }
+        },
+        "baseVersionId": "e8cfed62-0ae0-4aa8-b5e5-9d069fa614f5",
+        "baseVersion": {
+          "id": "e8cfed62-0ae0-4aa8-b5e5-9d069fa614f5",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 4,
+          "title": "客户关联任务甲改",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "applied",
+          "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "createdAt": "2026-12-07T11:58:42.342945Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false
+        },
+        "diff": [
+          {
+            "after": "青禾文创",
+            "before": "",
+            "field": "customerId"
+          }
+        ],
+        "participants": [
+          {
+            "displayName": "柏拉图",
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          },
+          {
+            "displayName": "苏景昕",
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+          },
+          {
+            "displayName": "亚里士多德",
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          },
+          {
+            "displayName": "欧几里得",
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          }
+        ],
+        "records": [
+          {
+            "id": "a57994f2-48b5-4043-a6dc-d1ae8958983f",
+            "authorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "body": "评审验收变更",
+            "kind": "change",
+            "effectiveAt": null,
+            "createdAt": "2026-12-07T11:58:42.641782Z"
+          }
+        ]
+      }
+    },
+    {
+      "check": "the restored link is approved",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "9c0bc008-5d6f-4ad6-bfaa-cfa0f18481d1",
+        "outcome": "approved",
+        "rowVersion": 10,
+        "requestRowVersion": 2
+      }
+    },
+    {
+      "check": "the restored link is effective",
+      "pass": true,
+      "evidence": {
+        "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "name": "青禾文创"
+      }
+    },
+    {
+      "check": "a rebind is submitted before the applicant loses authority",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "58a2f1c4-0164-4578-939e-ffb8d128f0ad",
+        "outcome": "pending",
+        "rowVersion": 11
+      }
+    },
+    {
+      "check": "the applicant loses the target add grant",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "a pending request exists for 2fc875",
+      "pass": true,
+      "evidence": [
+        "58a2f1c4-0164-4578-939e-ffb8d128f0ad",
+        "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "1"
+      ]
+    },
+    {
+      "check": "reviewer reads the pending approval",
+      "pass": true,
+      "evidence": {
+        "requestId": "58a2f1c4-0164-4578-939e-ffb8d128f0ad",
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "taskDeleted": false,
+        "taskDeletedAt": null,
+        "kind": "change",
+        "status": "pending",
+        "comment": null,
+        "applicantId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "currentReviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "rowVersion": 1,
+        "previousState": "todo",
+        "exemptionReason": null,
+        "createdAt": "2026-12-07T11:58:42.926430Z",
+        "decidedAt": null,
+        "applicableDeadline": "2026-12-09T11:58:40.971637Z",
+        "expiredAt": null,
+        "title": "客户关联任务甲改",
+        "versionNo": 6,
+        "route": {
+          "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "basisAssigneeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "path": [
+            "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          ],
+          "reason": "direct-manager",
+          "reasonText": "按本次操作者的直属上级审核",
+          "authzVersion": 2,
+          "reviewerAvailable": true,
+          "blocked": false,
+          "creation": false,
+          "participants": [
+            {
+              "displayName": "柏拉图",
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            },
+            {
+              "displayName": "亚里士多德",
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            }
+          ]
+        },
+        "proposedVersion": {
+          "id": "dddba677-f888-40de-bd71-d1307b0bb405",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 6,
+          "title": "客户关联任务甲改",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "proposed",
+          "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "createdAt": "2026-12-07T11:58:42.927382Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "customer": {
+            "id": "7e763332-7b89-352e-b767-56e1916b6120",
+            "name": "远山学校"
+          }
+        },
+        "baseVersionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "baseVersion": {
+          "id": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 5,
+          "title": "客户关联任务甲改",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "applied",
+          "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "createdAt": "2026-12-07T11:58:42.641057Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false,
+          "customer": {
+            "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "name": "青禾文创"
+          }
+        },
+        "diff": [
+          {
+            "after": "远山学校",
+            "before": "青禾文创",
+            "field": "customerId"
+          }
+        ],
+        "participants": [
+          {
+            "displayName": "柏拉图",
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          },
+          {
+            "displayName": "苏景昕",
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+          },
+          {
+            "displayName": "亚里士多德",
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          },
+          {
+            "displayName": "欧几里得",
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          }
+        ],
+        "records": [
+          {
+            "id": "1a3e44f3-8e9b-4566-932d-c3951bfd25da",
+            "authorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "body": "评审验收变更",
+            "kind": "change",
+            "effectiveAt": null,
+            "createdAt": "2026-12-07T11:58:42.927977Z"
+          }
+        ]
+      }
+    },
+    {
+      "check": "approval re-checks the applicant and rejects atomically",
+      "pass": true,
+      "evidence": {
+        "code": "CUSTOMER_LINK_PERMISSION_LOST",
+        "message": "申请人的客户关联权限已失效，申请未生效"
+      }
+    },
+    {
+      "check": "the failed approval publishes no partial link",
+      "pass": true,
+      "evidence": {
+        "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "versionNo": 5,
+        "title": "客户关联任务甲改",
+        "description": "客户关联任务甲",
+        "acceptanceCriteria": "",
+        "priority": "medium",
+        "allDay": false,
+        "startAt": "2026-12-07T10:58:40.971637Z",
+        "dueAt": "2026-12-09T11:58:40.971637Z",
+        "startDate": null,
+        "dueDate": null,
+        "executionState": "todo",
+        "progressNote": "",
+        "status": "applied",
+        "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "createdAt": "2026-12-07T11:58:41.111079Z",
+        "allDayCutoffTime": null,
+        "assigneeIds": [
+          "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+        ],
+        "tags": [],
+        "tagIds": [],
+        "tagId": null,
+        "tag": null,
+        "parentTaskId": null,
+        "parentUnavailable": false,
+        "customer": {
+          "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "name": "青禾文创"
+        },
+        "versionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "currentVersionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+        "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+        "rowVersion": 11,
+        "executionRound": 1,
+        "scheduleVersion": 1,
+        "dueVersion": 1,
+        "published": true,
+        "updatedAt": "2026-12-07T11:58:42.926430Z",
+        "pending": true,
+        "frozen": true,
+        "pendingKind": "change",
+        "canReschedule": false,
+        "canPin": false,
+        "canTablePin": true,
+        "tablePinned": false,
+        "editableFields": [],
+        "pendingSchedule": {
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null
+        },
+        "route": {
+          "reviewerId": null,
+          "basisAssigneeId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+          "path": [],
+          "reason": "founder-exempt",
+          "reasonText": "固定创始人操作，记录原因后直接生效",
+          "authzVersion": 2,
+          "reviewerAvailable": false,
+          "blocked": false,
+          "creation": false,
+          "participants": [
+            {
+              "displayName": "苏景昕",
+              "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            }
+          ]
+        },
+        "reviewerId": null,
+        "participants": [
+          {
+            "displayName": "苏景昕",
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+          },
+          {
+            "displayName": "亚里士多德",
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          },
+          {
+            "displayName": "欧几里得",
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          }
+        ],
+        "pinned": false,
+        "pendingRoute": {},
+        "canHandover": false,
+        "handoverSources": [],
+        "handoverPresets": {},
+        "children": []
+      }
+    },
+    {
+      "check": "the failed approval leaves the proposed version unpublished",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "the reviewer can reject the stuck request",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "58a2f1c4-0164-4578-939e-ffb8d128f0ad",
+        "outcome": "rejected",
+        "rowVersion": 12,
+        "requestRowVersion": 2
+      }
+    },
+    {
+      "check": "grant task_link create for 7e7633",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "5901f940-4cb2-4130-be33-a12190363ede",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "create",
+          "effectiveFrom": "2026-12-07T11:58:43.482750Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:43.482975Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "the task create succeeds before the grant change",
+      "pass": true,
+      "evidence": {
+        "taskId": "acbee97d-d5f2-4469-97e4-f51ed978f261",
+        "requestId": "b99bebcb-e3c3-4a45-8a8a-43671a97f8d0",
+        "outcome": "pending",
+        "rowVersion": 1
+      }
+    },
+    {
+      "check": "a customer-link grant is revoked before replay",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "the replay after the grant change is refused",
+      "pass": true,
+      "evidence": {
+        "code": "AUTHORIZATION_CHANGED",
+        "message": "权限已变化，请使用新请求"
+      }
+    },
+    {
+      "check": "the refused replay creates no duplicate task",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "grant task_link read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "ed9c2b45-55d1-4b73-90ca-274f3e9309f6",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:43.522578Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:43.522853Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "the assignee keeps task access but loses the customer projection",
+      "pass": true,
+      "evidence": {
+        "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "versionNo": 5,
+        "title": "客户关联任务甲改",
+        "description": "客户关联任务甲",
+        "acceptanceCriteria": "",
+        "priority": "medium",
+        "allDay": false,
+        "startAt": "2026-12-07T10:58:40.971637Z",
+        "dueAt": "2026-12-09T11:58:40.971637Z",
+        "startDate": null,
+        "dueDate": null,
+        "executionState": "todo",
+        "progressNote": "",
+        "status": "applied",
+        "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "createdAt": "2026-12-07T11:58:41.111079Z",
+        "allDayCutoffTime": null,
+        "assigneeIds": [
+          "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+        ],
+        "tags": [],
+        "tagIds": [],
+        "tagId": null,
+        "tag": null,
+        "parentTaskId": null,
+        "parentUnavailable": false,
+        "versionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "currentVersionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+        "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+        "rowVersion": 12,
+        "executionRound": 1,
+        "scheduleVersion": 1,
+        "dueVersion": 1,
+        "published": true,
+        "updatedAt": "2026-12-07T11:58:43.477528Z",
+        "pending": false,
+        "frozen": false,
+        "pendingKind": null,
+        "canReschedule": true,
+        "canPin": true,
+        "canTablePin": true,
+        "tablePinned": false,
+        "editableFields": [
+          "allDay",
+          "startAt",
+          "dueAt",
+          "startDate",
+          "dueDate",
+          "title",
+          "description",
+          "acceptanceCriteria",
+          "priority",
+          "tagIds",
+          "parentTaskId",
+          "customerId",
+          "progressNote"
+        ],
+        "route": {
+          "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "basisAssigneeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "path": [
+            "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          ],
+          "reason": "direct-manager",
+          "reasonText": "按本次操作者的直属上级审核",
+          "authzVersion": 2,
+          "reviewerAvailable": true,
+          "blocked": false,
+          "creation": false,
+          "participants": [
+            {
+              "displayName": "柏拉图",
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            },
+            {
+              "displayName": "亚里士多德",
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            }
+          ]
+        },
+        "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "participants": [
+          {
+            "displayName": "柏拉图",
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          },
+          {
+            "displayName": "苏景昕",
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+          },
+          {
+            "displayName": "亚里士多德",
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          },
+          {
+            "displayName": "欧几里得",
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          }
+        ],
+        "pinned": false,
+        "pendingRoute": {},
+        "canHandover": true,
+        "handoverSources": [
+          "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+        ],
+        "handoverPresets": {},
+        "children": []
+      }
+    },
+    {
+      "check": "the customer task endpoint refuses a missing link read",
+      "pass": true,
+      "evidence": {
+        "code": "FORBIDDEN",
+        "message": "当前账号无权查看该客户的关联任务"
+      }
+    },
+    {
+      "check": "the customer detail remains readable by name but hides the task area",
+      "pass": true,
+      "evidence": {
+        "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "rowVersion": 1,
+        "createdAt": "2026-12-07T11:58:36.104104Z",
+        "updatedAt": "2026-12-07T11:58:36.104104Z",
+        "profileReadable": true,
+        "name": "青禾文创",
+        "readableProfileFields": [
+          "name"
+        ],
+        "contacts": [],
+        "sources": []
+      }
+    },
+    {
+      "check": "grant task_link read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "7d8369b6-071e-4af2-b7ec-3aadfe7d6875",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:43.547262Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:43.547510Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "losing the name hides the customer page even with link read",
+      "pass": true,
+      "evidence": {
+        "code": "CUSTOMER_NOT_FOUND",
+        "message": "客户不存在或无权查看"
+      }
+    },
+    {
+      "check": "losing the name also removes the task customer projection",
+      "pass": true,
+      "evidence": {
+        "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "versionNo": 5,
+        "title": "客户关联任务甲改",
+        "description": "客户关联任务甲",
+        "acceptanceCriteria": "",
+        "priority": "medium",
+        "allDay": false,
+        "startAt": "2026-12-07T10:58:40.971637Z",
+        "dueAt": "2026-12-09T11:58:40.971637Z",
+        "startDate": null,
+        "dueDate": null,
+        "executionState": "todo",
+        "progressNote": "",
+        "status": "applied",
+        "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "createdAt": "2026-12-07T11:58:41.111079Z",
+        "allDayCutoffTime": null,
+        "assigneeIds": [
+          "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+        ],
+        "tags": [],
+        "tagIds": [],
+        "tagId": null,
+        "tag": null,
+        "parentTaskId": null,
+        "parentUnavailable": false,
+        "versionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "currentVersionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+        "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
+        "rowVersion": 12,
+        "executionRound": 1,
+        "scheduleVersion": 1,
+        "dueVersion": 1,
+        "published": true,
+        "updatedAt": "2026-12-07T11:58:43.477528Z",
+        "pending": false,
+        "frozen": false,
+        "pendingKind": null,
+        "canReschedule": true,
+        "canPin": true,
+        "canTablePin": true,
+        "tablePinned": false,
+        "editableFields": [
+          "allDay",
+          "startAt",
+          "dueAt",
+          "startDate",
+          "dueDate",
+          "title",
+          "description",
+          "acceptanceCriteria",
+          "priority",
+          "tagIds",
+          "parentTaskId",
+          "customerId",
+          "progressNote"
+        ],
+        "route": {
+          "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "basisAssigneeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "path": [
+            "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          ],
+          "reason": "direct-manager",
+          "reasonText": "按本次操作者的直属上级审核",
+          "authzVersion": 2,
+          "reviewerAvailable": true,
+          "blocked": false,
+          "creation": false,
+          "participants": [
+            {
+              "displayName": "柏拉图",
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            },
+            {
+              "displayName": "亚里士多德",
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            }
+          ]
+        },
+        "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "participants": [
+          {
+            "displayName": "柏拉图",
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          },
+          {
+            "displayName": "苏景昕",
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+          },
+          {
+            "displayName": "亚里士多德",
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          },
+          {
+            "displayName": "欧几里得",
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          }
+        ],
+        "pinned": false,
+        "pendingRoute": {},
+        "canHandover": true,
+        "handoverSources": [
+          "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+        ],
+        "handoverPresets": {},
+        "children": []
+      }
+    },
+    {
+      "check": "grant profile read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "d1778bd7-dfc4-4638-9c40-78f4394c68b6",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "profile",
+          "sourceKey": "",
+          "fieldKey": "name",
+          "collection": false,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:43.566294Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:43.566527Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "a reviewer-masking rebind is pending",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "56ea4af3-289c-455d-9135-3f5017f553a1",
+        "outcome": "pending",
+        "rowVersion": 13
+      }
+    },
+    {
+      "check": "an authorized reviewer sees the proposed customer and named diff",
+      "pass": true,
+      "evidence": [
+        {
+          "after": "远山学校",
+          "before": "青禾文创",
+          "field": "customerId"
+        }
+      ]
+    },
+    {
+      "check": "the reviewer loses one customer-link read grant",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "the reviewer loses one customer-link read grant",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "the reviewer without CRM read gets no customer snapshot or diff",
+      "pass": true,
+      "evidence": {
+        "requestId": "56ea4af3-289c-455d-9135-3f5017f553a1",
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "taskDeleted": false,
+        "taskDeletedAt": null,
+        "kind": "change",
+        "status": "pending",
+        "comment": null,
+        "applicantId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "currentReviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "rowVersion": 1,
+        "previousState": "todo",
+        "exemptionReason": null,
+        "createdAt": "2026-12-07T11:58:43.581418Z",
+        "decidedAt": null,
+        "applicableDeadline": "2026-12-09T11:58:40.971637Z",
+        "expiredAt": null,
+        "title": "客户关联任务甲改",
+        "versionNo": 7,
+        "route": {
+          "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "basisAssigneeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "path": [
+            "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          ],
+          "reason": "direct-manager",
+          "reasonText": "按本次操作者的直属上级审核",
+          "authzVersion": 2,
+          "reviewerAvailable": true,
+          "blocked": false,
+          "creation": false,
+          "participants": [
+            {
+              "displayName": "柏拉图",
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            },
+            {
+              "displayName": "亚里士多德",
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            }
+          ]
+        },
+        "proposedVersion": {
+          "id": "82ad7a99-9053-4ae6-9db0-344134dca3d1",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 7,
+          "title": "客户关联任务甲改",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "proposed",
+          "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "createdAt": "2026-12-07T11:58:43.582370Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false
+        },
+        "baseVersionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "baseVersion": {
+          "id": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "versionNo": 5,
+          "title": "客户关联任务甲改",
+          "description": "客户关联任务甲",
+          "acceptanceCriteria": "",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "executionState": "todo",
+          "progressNote": "",
+          "status": "applied",
+          "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "createdAt": "2026-12-07T11:58:42.641057Z",
+          "allDayCutoffTime": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "tags": [],
+          "tagIds": [],
+          "tagId": null,
+          "tag": null,
+          "parentTaskId": null,
+          "parentUnavailable": false
+        },
+        "diff": [],
+        "participants": [
+          {
+            "displayName": "柏拉图",
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+          },
+          {
+            "displayName": "苏景昕",
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+          },
+          {
+            "displayName": "亚里士多德",
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          },
+          {
+            "displayName": "欧几里得",
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          }
+        ],
+        "records": [
+          {
+            "id": "3138492e-f79c-4639-9059-0d5322a57fae",
+            "authorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "body": "评审验收变更",
+            "kind": "change",
+            "effectiveAt": null,
+            "createdAt": "2026-12-07T11:58:43.582964Z"
+          }
+        ]
+      }
+    },
+    {
+      "check": "grant task_link read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "752c791f-8826-4846-bf9b-217fde6be1c2",
+          "employeeId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:43.858569Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:43.858945Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link read for 7e7633",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "c8f6a1a2-3bfb-4363-9c95-8e298ee94e31",
+          "employeeId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+          "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:43.862848Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:43.863063Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "the masking request is rejected to unfreeze the task",
+      "pass": true,
+      "evidence": {
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "56ea4af3-289c-455d-9135-3f5017f553a1",
+        "outcome": "rejected",
+        "rowVersion": 14,
+        "requestRowVersion": 2
+      }
+    },
+    {
+      "check": "an authorized employee received a task notification",
+      "pass": true,
+      "evidence": [
+        [
+          "888966a3-c064-47d7-912a-7fe754c1aef4",
+          "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+        ],
+        [
+          "b04f516b-23e5-4934-95c8-91d7050a7336",
+          "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+        ],
+        [
+          "b40c32d7-fca8-4f4d-b17f-95c3a2ad4333",
+          "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+        ],
+        [
+          "8a2250f9-6e1d-4a96-8c2e-40831a2c0e23",
+          "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+        ]
+      ]
+    },
+    {
+      "check": "the authorized notification carries the customer name",
+      "pass": true,
+      "evidence": {
+        "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "name": "青禾文创"
+      }
+    },
+    {
+      "check": "the authorized notification never exposes a raw customer id",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "an unauthorized recipient sees no customer on the notification",
+      "pass": true,
+      "evidence": {
+        "id": "0baedfd2-8bf8-45b4-97b0-b59f78cd0926",
+        "eventId": "ff709e71-14ef-454c-a7d8-81f27dd73240",
+        "eventType": "task.change.rejected",
+        "createdAt": "2026-12-07T11:58:44.188362Z",
+        "deliveredAt": "2026-12-07T11:58:44.140197Z",
+        "readAt": null,
+        "readonly": false,
+        "relationLost": false,
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": null,
+        "title": "客户关联任务甲改",
+        "summary": "任务《客户关联任务甲改》的修改申请已退回，请查看审核意见。",
+        "changeSummary": "任务《客户关联任务甲改》的修改申请已退回，请查看审核意见。",
+        "revoked": false,
+        "withdrawn": false,
+        "canReadWithdrawnDetails": false,
+        "expiresAt": "2027-03-07T11:58:44.123372Z",
+        "rowVersion": 1,
+        "canWithdraw": false,
+        "canOpenTask": true,
+        "taskDeleted": false,
+        "canReview": false,
+        "canReadRequest": false,
+        "canWithdrawRequest": false,
+        "requestStatus": null,
+        "requestKind": null,
+        "objectType": "task",
+        "objectId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "focus": null,
+        "commentId": null,
+        "purpose": "修改结果",
+        "eventResult": "已退回",
+        "changes": [],
+        "objectName": "客户关联任务甲改",
+        "requestUnavailable": true,
+        "category": "result"
+      }
+    },
+    {
+      "check": "a work log can link to the task",
+      "pass": true,
+      "evidence": {
+        "logId": "6b9c886e-91a4-41ae-9ef4-5454779aaf48",
+        "businessDate": "2026-12-07",
+        "rowVersion": 3
+      }
+    },
+    {
+      "check": "the authorized work-log link carries the customer",
+      "pass": true,
+      "evidence": {
+        "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "name": "青禾文创"
+      }
+    },
+    {
+      "check": "the unauthorized work log is not readable",
+      "pass": true,
+      "evidence": {
+        "code": "NOT_FOUND",
+        "message": "内容不存在或无权查看"
+      }
+    },
+    {
+      "check": "admin task history never exposes customer id or name",
+      "pass": true,
+      "evidence": "{\"taskId\": \"2fc87509-d06e-4cc0-9b39-e122e5480563\", \"originalCreatorId\": \"274137c8-058b-31fb-9eb8-579e51c35faf\", \"businessOwnerId\": \"274137c8-058b-31fb-9eb8-579e51c35faf\", \"businessTransfers\": [], \"originalCreatorName\": \"苏景昕\", \"executionState\": \"todo\", \"createdAt\": \"2026-12-07T11:58:41.111079Z\", \"del"
+    },
+    {
+      "check": "admin task list never exposes customer fields",
+      "pass": true,
+      "evidence": [
+        {
+          "taskId": "acbee97d-d5f2-4469-97e4-f51ed978f261",
+          "id": "acbee97d-d5f2-4469-97e4-f51ed978f261",
+          "title": "重放关联任务",
+          "published": false,
+          "currentVersionId": null,
+          "executionState": "todo",
+          "priority": "medium",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "ownerIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          ],
+          "ownerNames": [
+            "亚里士多德"
+          ],
+          "creatorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "creatorName": "亚里士多德",
+          "createdAt": "2026-12-07T11:58:43.488991Z",
+          "updatedAt": "2026-12-07T11:58:43.488991Z",
+          "rowVersion": 1,
+          "latestRequestId": "b99bebcb-e3c3-4a45-8a8a-43671a97f8d0",
+          "latestRequestStatus": "pending",
+          "deleted": false,
+          "deletedAt": null,
+          "deletedBy": null,
+          "deletedByName": null,
+          "deleteReason": null,
+          "pendingRequestId": "b99bebcb-e3c3-4a45-8a8a-43671a97f8d0",
+          "pendingKind": "create"
+        }
+      ]
+    },
+    {
+      "check": "the follow-up report requires the independent report grant",
+      "pass": true,
+      "evidence": {
+        "code": "FORBIDDEN",
+        "message": "当前账号无客户报表权限"
+      }
+    },
+    {
+      "check": "grant report read",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "8ef73849-4885-40a5-99c9-1faed87d8e0f",
+          "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+          "customerId": null,
+          "allCustomers": true,
+          "category": "report",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:44.268572Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:44.268798Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant report read",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "b123e973-e056-4458-a661-b21ee491cc9b",
+          "employeeId": "0823b201-6a24-3234-8e60-b77e82bb30b9",
+          "customerId": null,
+          "allCustomers": true,
+          "category": "report",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:44.271740Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:44.271926Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant report read",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "e70fb577-6f8e-4b1b-843e-aaee0e871a4e",
+          "employeeId": "ef5733da-4985-3284-907d-b7b3d30e4296",
+          "customerId": null,
+          "allCustomers": true,
+          "category": "report",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:44.274749Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:44.274931Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant profile read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "70332dc4-1d58-4ad4-a41b-68d778e51c5d",
+          "employeeId": "ef5733da-4985-3284-907d-b7b3d30e4296",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "profile",
+          "sourceKey": "",
+          "fieldKey": "name",
+          "collection": false,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:44.277702Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:44.277858Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "2fec63e4-c3b0-4720-9354-1631f5ba49f6",
+          "employeeId": "ef5733da-4985-3284-907d-b7b3d30e4296",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:44.280746Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:44.280889Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "an unlinked task is created for the report",
+      "pass": true,
+      "evidence": {
+        "taskId": "5a23b656-7317-43d9-aade-58a0abf0f5fd",
+        "requestId": "f8f47afa-972d-4754-aa9d-1ac4c46fcad2",
+        "outcome": "direct",
+        "rowVersion": 2
+      }
+    },
+    {
+      "check": "the authorized employee receives the follow-up report",
+      "pass": true,
+      "evidence": {
+        "filters": {
+          "employeeId": "",
+          "overdue": false
+        },
+        "totals": {
+          "customers": 1,
+          "tasks": 2,
+          "overdueTasks": 1
+        },
+        "customers": [
+          {
+            "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "customerName": "青禾文创",
+            "taskCount": 2,
+            "overdueCount": 1
+          }
+        ],
+        "tasks": [
+          {
+            "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+            "title": "客户关联任务甲改",
+            "priority": "medium",
+            "executionState": "todo",
+            "allDay": false,
+            "startAt": "2026-12-05T11:58:44.294968Z",
+            "dueAt": "2026-12-06T11:58:44.294968Z",
+            "startDate": null,
+            "dueDate": null,
+            "assigneeIds": [
+              "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            ],
+            "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "customerName": "青禾文创",
+            "overdue": true
+          },
+          {
+            "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+            "title": "待审关联任务",
+            "priority": "medium",
+            "executionState": "todo",
+            "allDay": false,
+            "startAt": "2026-12-07T10:58:40.971637Z",
+            "dueAt": "2026-12-08T11:58:40.971637Z",
+            "startDate": null,
+            "dueDate": null,
+            "assigneeIds": [
+              "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            ],
+            "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "customerName": "青禾文创",
+            "overdue": false
+          }
+        ],
+        "limit": 50,
+        "offset": 0,
+        "nextOffset": null
+      }
+    },
+    {
+      "check": "the employee report counts only its visible incomplete linked tasks",
+      "pass": true,
+      "evidence": {
+        "customers": 1,
+        "tasks": 2,
+        "overdueTasks": 1
+      }
+    },
+    {
+      "check": "report customer counts sum to the task total",
+      "pass": true,
+      "evidence": [
+        {
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "taskCount": 2,
+          "overdueCount": 1
+        }
+      ]
+    },
+    {
+      "check": "the report detail rows are the same filtered set",
+      "pass": true,
+      "evidence": [
+        {
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "title": "客户关联任务甲改",
+          "priority": "medium",
+          "executionState": "todo",
+          "allDay": false,
+          "startAt": "2026-12-05T11:58:44.294968Z",
+          "dueAt": "2026-12-06T11:58:44.294968Z",
+          "startDate": null,
+          "dueDate": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "overdue": true
+        },
+        {
+          "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+          "title": "待审关联任务",
+          "priority": "medium",
+          "executionState": "todo",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          ],
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "overdue": false
+        }
+      ]
+    },
+    {
+      "check": "a multi-owner task appears once in the detail rows",
+      "pass": true,
+      "evidence": [
+        {
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "title": "客户关联任务甲改",
+          "priority": "medium",
+          "executionState": "todo",
+          "allDay": false,
+          "startAt": "2026-12-05T11:58:44.294968Z",
+          "dueAt": "2026-12-06T11:58:44.294968Z",
+          "startDate": null,
+          "dueDate": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "overdue": true
+        },
+        {
+          "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+          "title": "待审关联任务",
+          "priority": "medium",
+          "executionState": "todo",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          ],
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "overdue": false
+        }
+      ]
+    },
+    {
+      "check": "the employee filter preserves the same total for that owner",
+      "pass": true,
+      "evidence": {
+        "customers": 1,
+        "tasks": 2,
+        "overdueTasks": 1
+      }
+    },
+    {
+      "check": "the shared task is counted once for the other owner as well",
+      "pass": true,
+      "evidence": {
+        "customers": 2,
+        "tasks": 2,
+        "overdueTasks": 1
+      }
+    },
+    {
+      "check": "the overdue filter returns only the overdue visible task",
+      "pass": true,
+      "evidence": {
+        "customers": 1,
+        "tasks": 1,
+        "overdueTasks": 1
+      }
+    },
+    {
+      "check": "the founder report spans both customers and excludes the done/unlinked tasks",
+      "pass": true,
+      "evidence": {
+        "customers": 2,
+        "tasks": 3,
+        "overdueTasks": 1
+      }
+    },
+    {
+      "check": "report paging preserves the full totals and exposes the next offset",
+      "pass": true,
+      "evidence": {
+        "filters": {
+          "employeeId": "",
+          "overdue": false
+        },
+        "totals": {
+          "customers": 1,
+          "tasks": 2,
+          "overdueTasks": 1
+        },
+        "customers": [
+          {
+            "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "customerName": "青禾文创",
+            "taskCount": 2,
+            "overdueCount": 1
+          }
+        ],
+        "tasks": [
+          {
+            "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+            "title": "客户关联任务甲改",
+            "priority": "medium",
+            "executionState": "todo",
+            "allDay": false,
+            "startAt": "2026-12-05T11:58:44.294968Z",
+            "dueAt": "2026-12-06T11:58:44.294968Z",
+            "startDate": null,
+            "dueDate": null,
+            "assigneeIds": [
+              "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            ],
+            "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+            "customerName": "青禾文创",
+            "overdue": true
+          }
+        ],
+        "limit": 1,
+        "offset": 0,
+        "nextOffset": 1
+      }
+    },
+    {
+      "check": "report-only access returns no customer or task rows",
+      "pass": true,
+      "evidence": {
+        "filters": {
+          "employeeId": "",
+          "overdue": false
+        },
+        "totals": {
+          "customers": 0,
+          "tasks": 0,
+          "overdueTasks": 0
+        },
+        "customers": [],
+        "tasks": [],
+        "limit": 50,
+        "offset": 0,
+        "nextOffset": null
+      }
+    },
+    {
+      "check": "report with link read but no task visibility returns no rows",
+      "pass": true,
+      "evidence": {
+        "customers": 0,
+        "tasks": 0,
+        "overdueTasks": 0
+      }
+    },
+    {
+      "check": "the customer task list exposes open linked tasks",
+      "pass": true,
+      "evidence": [
+        {
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "title": "客户关联任务甲改",
+          "priority": "medium",
+          "executionState": "todo",
+          "allDay": false,
+          "startAt": "2026-12-05T11:58:44.294968Z",
+          "dueAt": "2026-12-06T11:58:44.294968Z",
+          "startDate": null,
+          "dueDate": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "overdue": true
+        },
+        {
+          "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+          "title": "待审关联任务",
+          "priority": "medium",
+          "executionState": "todo",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          ],
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "overdue": false
+        }
+      ]
+    },
+    {
+      "check": "the all-status customer list includes the completed linked task",
+      "pass": true,
+      "evidence": [
+        {
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "title": "客户关联任务甲改",
+          "priority": "medium",
+          "executionState": "todo",
+          "allDay": false,
+          "startAt": "2026-12-05T11:58:44.294968Z",
+          "dueAt": "2026-12-06T11:58:44.294968Z",
+          "startDate": null,
+          "dueDate": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "overdue": true
+        },
+        {
+          "taskId": "deed57b3-eaf5-4ada-8281-067f5297be2e",
+          "title": "已完成关联任务",
+          "priority": "medium",
+          "executionState": "done",
+          "allDay": false,
+          "startAt": "2026-12-05T11:58:44.333047Z",
+          "dueAt": "2026-12-06T11:58:44.333047Z",
+          "startDate": null,
+          "dueDate": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          ],
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "overdue": false
+        },
+        {
+          "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+          "title": "待审关联任务",
+          "priority": "medium",
+          "executionState": "todo",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          ],
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "overdue": false
+        }
+      ]
+    },
+    {
+      "check": "the customer overdue filter matches the report rule",
+      "pass": true,
+      "evidence": [
+        {
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "title": "客户关联任务甲改",
+          "priority": "medium",
+          "executionState": "todo",
+          "allDay": false,
+          "startAt": "2026-12-05T11:58:44.294968Z",
+          "dueAt": "2026-12-06T11:58:44.294968Z",
+          "startDate": null,
+          "dueDate": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "overdue": true
+        }
+      ]
+    },
+    {
+      "check": "a customer the employee cannot task-read yields no rows",
+      "pass": true,
+      "evidence": {
+        "items": [],
+        "total": 0,
+        "limit": 50,
+        "offset": 0,
+        "nextOffset": null,
+        "status": "open"
+      }
+    },
+    {
+      "check": "the customer detail summary uses the same open/overdue counts",
+      "pass": true,
+      "evidence": {
+        "open": 2,
+        "overdue": 1
+      }
+    },
+    {
+      "check": "the customer detail task list uses the same published task ids",
+      "pass": true,
+      "evidence": [
+        {
+          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "title": "客户关联任务甲改",
+          "priority": "medium",
+          "executionState": "todo",
+          "allDay": false,
+          "startAt": "2026-12-05T11:58:44.294968Z",
+          "dueAt": "2026-12-06T11:58:44.294968Z",
+          "startDate": null,
+          "dueDate": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+          ],
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "overdue": true
+        },
+        {
+          "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+          "title": "待审关联任务",
+          "priority": "medium",
+          "executionState": "todo",
+          "allDay": false,
+          "startAt": "2026-12-07T10:58:40.971637Z",
+          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startDate": null,
+          "dueDate": null,
+          "assigneeIds": [
+            "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+          ],
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "customerName": "青禾文创",
+          "overdue": false
+        }
+      ]
+    },
+    {
+      "check": "the assignee has a work log for the projection check",
+      "pass": true,
+      "evidence": {
+        "logId": "2ca90e43-6f4a-40f4-883c-31b6b8958469",
+        "businessDate": "2026-12-07",
+        "rowVersion": 1
+      }
+    },
+    {
+      "check": "the assignee links a private log to the task",
+      "pass": true,
+      "evidence": {
+        "logId": "2ca90e43-6f4a-40f4-883c-31b6b8958469",
+        "businessDate": "2026-12-07",
+        "rowVersion": 2
+      }
+    },
+    {
+      "check": "the assignee log omits the customer before CRM authority is granted",
+      "pass": true,
+      "evidence": {
+        "id": "2ca90e43-6f4a-40f4-883c-31b6b8958469",
+        "authorId": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+        "businessDate": "2026-12-07",
+        "body": "客户关联日志投影验收",
+        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "rowVersion": 2,
+        "createdAt": "2026-12-07T11:58:44.393233Z",
+        "updatedAt": "2026-12-07T11:58:44.399998Z",
+        "deletedAt": null,
+        "recoveredFrom": "log-row",
+        "authorName": "欧几里得",
+        "taskDeleted": false,
+        "tagIds": [],
+        "tags": [],
+        "frozen": false,
+        "frozenAt": "2026-12-08T11:58:44.393233Z",
+        "editable": true,
+        "deletable": true
+      }
+    },
+    {
+      "check": "grant profile read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "667c767f-64b6-4613-a588-c925b82ac7d1",
+          "employeeId": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "profile",
+          "sourceKey": "",
+          "fieldKey": "name",
+          "collection": false,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:44.405804Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:44.405991Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "grant task_link read for 97aba1",
+      "pass": true,
+      "evidence": {
+        "status": 200,
+        "response": {
+          "id": "c67a552b-4fbb-45be-a2ab-4296da55213b",
+          "employeeId": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+          "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+          "allCustomers": false,
+          "category": "task_link",
+          "sourceKey": "",
+          "fieldKey": "",
+          "collection": true,
+          "action": "read",
+          "effectiveFrom": "2026-12-07T11:58:44.408727Z",
+          "expiresAt": "2026-12-07T13:58:40.971637Z",
+          "updatedAt": "2026-12-07T11:58:44.408865Z",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "check": "the assignee log carries the customer after the link grant",
+      "pass": true,
+      "evidence": {
+        "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "name": "青禾文创"
+      }
+    }
+  ],
+  "result": "PASS"
+}
