@@ -493,15 +493,15 @@ public class BusinessService {
     private Map<String,Object> membership(Actor actor, String customerId, String membershipId) {
         permissions.requireCustomerRead(actor, customerId);
         var row = db.find("SELECT id,customer_id,membership_type,start_date,end_date,row_version,created_at,updated_at "
-                + "FROM customer_memberships WHERE organization_id=? AND id=?", actor.organizationId(), membershipId);
+                + "FROM customer_memberships WHERE organization_id=? AND id=? AND deleted_at IS NULL", actor.organizationId(), membershipId);
         if (row == null) throw new ApiException(404, "NOT_FOUND", "会员资格不存在");
         return decorateMembership(actor.organizationId(), row, today(actor));
     }
 
     private List<Map<String,Object>> memberships(String organizationId, String customerId, LocalDate today) {
         return db.list("SELECT id,customer_id,membership_type,start_date,end_date,row_version,created_at,updated_at "
-                        + "FROM customer_memberships WHERE organization_id=? AND customer_id=? ORDER BY start_date DESC,id",
-                organizationId, customerId).stream().map(row -> decorateMembership(organizationId, row, today)).toList();
+                        + "FROM customer_memberships WHERE organization_id=? AND customer_id=? AND deleted_at IS NULL "
+                        + "ORDER BY start_date DESC,id", organizationId, customerId).stream().map(row -> decorateMembership(organizationId, row, today)).toList();
     }
 
     private Map<String,Object> decorateMembership(String organizationId, Map<String,Object> row, LocalDate today) {
@@ -510,7 +510,8 @@ public class BusinessService {
         result.put("status", today.isBefore(start) ? "not_started" : today.isAfter(end) ? "expired" : "active");
         List<Map<String,Object>> benefits = new ArrayList<>();
         for (var benefit : db.list("SELECT id,name,fulfillment_mode,quota_total,used_count,completed_on,row_version "
-                + "FROM membership_benefits WHERE organization_id=? AND membership_id=? ORDER BY created_at,id", organizationId, s(row, "id"))) {
+                + "FROM membership_benefits WHERE organization_id=? AND membership_id=? AND deleted_at IS NULL "
+                + "ORDER BY created_at,id", organizationId, s(row, "id"))) {
             Map<String,Object> item = new LinkedHashMap<>(benefit);
             item.put("remaining", benefit.get("quotaTotal") == null ? 0 : n(benefit, "quotaTotal") - n(benefit, "usedCount"));
             item.put("fulfillments", db.list("SELECT id,occurred_on,action,amount,created_at FROM benefit_fulfillments "
@@ -523,7 +524,7 @@ public class BusinessService {
 
     private Map<String,Object> benefit(String organizationId, String benefitId) {
         var row = db.one("SELECT id,name,fulfillment_mode,quota_total,used_count,completed_on,row_version FROM membership_benefits "
-                + "WHERE organization_id=? AND id=?", organizationId, benefitId);
+                + "WHERE organization_id=? AND id=? AND deleted_at IS NULL", organizationId, benefitId);
         Map<String,Object> result = new LinkedHashMap<>(row);
         result.put("remaining", row.get("quotaTotal") == null ? 0 : n(row, "quotaTotal") - n(row, "usedCount"));
         result.put("fulfillments", db.list("SELECT id,occurred_on,action,amount,created_at FROM benefit_fulfillments "
@@ -630,7 +631,7 @@ public class BusinessService {
 
     private List<Map<String,Object>> contacts(String organizationId, String customerId) {
         return db.list("SELECT id,customer_id,name,title,phone,email,row_version FROM customer_contacts "
-                + "WHERE organization_id=? AND customer_id=? ORDER BY created_at,id", organizationId, customerId);
+                + "WHERE organization_id=? AND customer_id=? AND deleted_at IS NULL ORDER BY created_at,id", organizationId, customerId);
     }
 
     private void requireCompany(String customerId, String organizationId) {

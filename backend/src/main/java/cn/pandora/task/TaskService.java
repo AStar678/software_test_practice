@@ -1,8 +1,9 @@
 package cn.pandora.task;
 
 import cn.pandora.auth.Access;
-import cn.pandora.auth.CompanyTree;
 import cn.pandora.auth.Actor;
+import cn.pandora.auth.CompanyTree;
+import cn.pandora.crm.CrmTaskLinks;
 import cn.pandora.common.ApiException;
 import cn.pandora.common.Db;
 import cn.pandora.common.Events;
@@ -28,9 +29,9 @@ import static cn.pandora.common.Db.n;
 public class TaskService {
     /** Snapshot fields in a stable order so the recorded history and the reviewer diff are deterministic. */
     private static final List<String> FORM_FIELDS = List.of("title", "description", "acceptanceCriteria", "priority",
-            "allDay", "startAt", "dueAt", "startDate", "dueDate", "assigneeIds", "parentTaskId", "tagIds");
+            "allDay", "startAt", "dueAt", "startDate", "dueDate", "assigneeIds", "parentTaskId", "tagIds", "customerId");
     private static final List<String> ORDINARY_FIELDS = List.of("title", "description", "acceptanceCriteria",
-            "priority", "tagIds", "parentTaskId");
+            "priority", "tagIds", "parentTaskId", "customerId");
     private static final Set<String> FORM = union(Set.copyOf(FORM_FIELDS), "tagId");
     /** Reopening may replace inactive assignees while preserving the task's base information. */
     private static final Set<String> REOPEN_FORM = Set.of("allDay", "startAt", "dueAt", "startDate", "dueDate", "assigneeIds");
@@ -68,6 +69,7 @@ public class TaskService {
     private final ExpiryService expiry;
     private final CompanyTree companyTree;
     private final Tags tags;
+    private final CrmTaskLinks customerLinks;
     private final ThreadLocal<ReadBatch> batchReads = new ThreadLocal<>();
 
     /** Test seam: the real dependencies are derived from the same Db when constructed directly. */
@@ -75,9 +77,14 @@ public class TaskService {
         this(db, access, events, clock, expiry, new CompanyTree(db), new Tags(db, access, new CompanyTree(db)));
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public TaskService(Db db, Access access, Events events, Clock clock, ExpiryService expiry,
                        CompanyTree companyTree, Tags tags) {
+        this(db, access, events, clock, expiry, companyTree, tags, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public TaskService(Db db, Access access, Events events, Clock clock, ExpiryService expiry,
+                       CompanyTree companyTree, Tags tags, CrmTaskLinks customerLinks) {
         this.db = db;
         this.access = access;
         this.events = events;
@@ -85,6 +92,7 @@ public class TaskService {
         this.expiry = expiry;
         this.companyTree = companyTree;
         this.tags = tags;
+        this.customerLinks = customerLinks;
     }
 
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -246,6 +254,11 @@ public class TaskService {
         return access.readScope(actor.organizationId(),()->withReadBatch(loadTaskBatch(actor),()->
                 filteredTasks(actor,filters).stream().map(row->{
                     Map<String,Object> view=new LinkedHashMap<>(row.version());
+                    view.remove("customerId");
+                    if (customerLinks != null) {
+                        Map<String,Object> customer = customerLinks.customerView(actor, s(row.version(), "customerId"));
+                        if (customer != null) view.put("customer", customer);
+                    }
                     view.put("id",s(row.task(),"id"));view.put("taskId",s(row.task(),"id"));
                     view.put("originalCreatorId",s(row.task(),"originalCreatorId"));
                     view.put("businessOwnerId",access.businessOwner(row.task()));
@@ -963,7 +976,7 @@ public class TaskService {
         if (includeComparison) {
             view.put("baseVersionId", s(request, "baseVersionId"));
             view.put("baseVersion", base == null ? null : snapshotView(actor, base));
-            view.put("diff", diff(actor, base, proposed));
+            view.put("diff", projectDiff(actor, diff(actor, base, proposed)));
         }
         Set<String> participantIds = new LinkedHashSet<>(assignees(actor, s(proposed, "id")));
         if (includeComparison && base != null) {
@@ -1004,6 +1017,29 @@ public class TaskService {
             changes.add(Map.of("field", "assigneeIds", "before", String.join(",", beforeOrder), "after", String.join(",", afterOrder)));
         }
         return changes;
+    }
+
+    /**
+     * The reviewer diff may name a customer only with the independent name + link read authority. An
+     * unreadable side is blank; if both sides are unreadable the row is omitted, so neither customer id
+     * is ever disclosed.
+     */
+    private List<Map<String, Object>> projectDiff(Actor actor, List<Map<String, Object>> changes) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (var change : changes) {
+            if (!"customerId".equals(s(change, "field"))) {
+                result.add(change);
+                continue;
+            }
+            if (customerLinks == null) continue;
+            Map<String, Object> before = customerLinks.customerView(actor, s(change, "before"));
+            Map<String, Object> after = customerLinks.customerView(actor, s(change, "after"));
+            if (before == null && after == null) continue;
+            result.add(Map.of("field", "customerId",
+                    "before", before == null ? "" : s(before, "name"),
+                    "after", after == null ? "" : s(after, "name")));
+        }
+        return result;
     }
 
     public Map<String, Object> decide(Actor actor, String id, String ifMatch, Map<String, Object> input) {
@@ -1594,12 +1630,26 @@ public class TaskService {
                 entry.put(key, row.get(key));
             }
             entry.put("detail", row.get("detailJson") == null ? Map.of() : db.parse(s(row, "detailJson")));
+            if ("customerId".equals(s(row, "fieldName"))) {
+                if (customerLinks == null) continue;
+                Map<String,Object> before = customerLinks.customerView(actor, s(row, "beforeValue"));
+                Map<String,Object> after = customerLinks.customerView(actor, s(row, "afterValue"));
+                if (before == null && after == null) continue;
+                entry.put("beforeValue", before == null ? "" : s(before, "name"));
+                entry.put("afterValue", after == null ? "" : s(after, "name"));
+            }
             entries.add(entry);
         }
         List<Map<String, Object>> versions = new ArrayList<>();
-        for (Map<String, Object> row : db.list("SELECT id,version_no,status,title,priority,all_day,start_at,due_at,start_date,due_date,execution_state,progress_note,created_by,created_at,applied_at,expired_at FROM task_versions WHERE organization_id=? AND task_id=? ORDER BY version_no,id", actor.organizationId(), taskId)) {
+        for (Map<String, Object> row : db.list("SELECT id,version_no,status,title,priority,all_day,start_at,due_at,start_date,due_date,execution_state,progress_note,created_by,created_at,applied_at,expired_at,customer_id FROM task_versions WHERE organization_id=? AND task_id=? ORDER BY version_no,id", actor.organizationId(), taskId)) {
             List<String> order = assignees(actor, s(row, "id"));
             row.put("assigneeIds", order);
+            String customerId = s(row, "customerId");
+            row.remove("customerId");
+            if (customerLinks != null) {
+                Map<String,Object> customer = customerLinks.customerView(actor, customerId);
+                if (customer != null) row.put("customer", customer);
+            }
             versions.add(row);
         }
         List<Map<String, Object>> reassignments = db.list("SELECT * FROM request_reassignments WHERE organization_id=? AND task_id=? ORDER BY created_at,id", actor.organizationId(), taskId);
@@ -1668,6 +1718,10 @@ public class TaskService {
         for (String id : people) if (names.containsKey(id)) resolved.put(id, names.get(id));
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("taskId", taskId);
+        if (customerLinks != null) {
+            Map<String,Object> customer = customerLinks.customerForTask(actor, taskId);
+            if (customer != null) result.put("customer", customer);
+        }
         result.put("originalCreatorId", s(task, "originalCreatorId"));
         result.put("businessOwnerId",access.businessOwner(task));
         result.put("businessTransfers",db.list("SELECT * FROM task_business_transfers WHERE organization_id=? AND task_id=? ORDER BY occurred_at,id",actor.organizationId(),taskId));
@@ -1777,6 +1831,9 @@ public class TaskService {
         if (!"change".equals(kind) || base == null || !assignees(context,s(base,"id")).equals(newOwners))
             validateActiveOwners(context, newOwners);
         Actor applicant = activeActor(context, s(request, "applicantId"));
+        if (customerLinks != null)
+            customerLinks.requireApplicantChange(applicant,
+                    base == null ? null : s(base, "customerId"), s(proposed, "customerId"));
         // A creation (and its resubmission) is approved against the same company-wide candidate rule the
         // submit used; published assignee edits and reopen use the company-wide employee range too.
         if ("create".equals(kind)) validateCreationAssignable(applicant, newOwners);
@@ -1917,6 +1974,8 @@ public class TaskService {
         if (!"change".equals(kind) || base==null || !assignees(actor,s(base,"id")).equals(owners))
             validateActiveOwners(actor,owners);
         validateRequestActor(actor,task,base,kind,proposed);
+        if (customerLinks != null)
+            customerLinks.requireChange(actor, base == null ? null : s(base, "customerId"), s(proposed, "customerId"));
         String versionId = insertVersion(actor, taskId, proposed, owners, direct ? "applied" : "proposed");
         proposed.put("id", versionId);
         String requestId = Db.id();
@@ -2051,6 +2110,7 @@ public class TaskService {
         for (Map<String, Object> change : changes) {
             if (text.length() > 800) break;
             String field = Objects.toString(change.get("field"), "");
+            if ("customerId".equals(field)) continue;
             String before = Objects.toString(change.get("before"), "");
             String after = Objects.toString(change.get("after"), "");
             if ("assigneeIds".equals(field)) {
@@ -2097,6 +2157,7 @@ public class TaskService {
             case "parentTaskId" -> "上级任务";
             case "tagIds" -> "标签";
             case "progressNote" -> "当前进展";
+            case "customerId" -> "客户";
             default -> field;
         };
     }
@@ -2105,7 +2166,8 @@ public class TaskService {
     private static String messageLabel(String field) {
         return switch (field) {
             case "title", "description", "acceptanceCriteria", "priority", "allDay", "startAt", "dueAt",
-                    "startDate", "dueDate", "assigneeIds", "parentTaskId", "tagIds", "progressNote" -> fieldLabel(field);
+                    "startDate", "dueDate", "assigneeIds", "parentTaskId", "tagIds", "progressNote",
+                    "customerId" -> fieldLabel(field);
             case "limit" -> "每页条数";
             case "offset" -> "翻页位置";
             case "from" -> "开始日期";
@@ -2132,6 +2194,7 @@ public class TaskService {
         var result=new ArrayList<Map<String,String>>();
         for(var change:diff(actor,base,proposed)) {
             String field=s(change,"field");
+            if("customerId".equals(field)) continue;
             String before=s(change,"before"),after=s(change,"after");
             if("assigneeIds".equals(field)) {before=names(actor,before);after=names(actor,after);}
             if("priority".equals(field)) {before=priorityLabel(before);after=priorityLabel(after);}
@@ -2270,8 +2333,8 @@ public class TaskService {
 
     private String insertVersion(Actor actor, String taskId, Map<String, Object> values, List<String> owners, String status) {
         String id = Db.id();
-        db.update("INSERT INTO task_versions(id,organization_id,task_id,version_no,title,description,acceptance_criteria,priority,all_day,start_at,due_at,start_date,due_date,execution_state,progress_note,parent_task_id,status,created_by,created_at,all_day_cutoff_time,tag_id,tag_name_snapshot,tag_color_snapshot) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                id, actor.organizationId(), taskId, nextVersionNumber(actor, taskId), values.get("title"), values.get("description"), values.get("acceptanceCriteria"), values.get("priority"), bool(values.get("allDay"), "allDay"), Timestamp.from(instant(values.get("startAt"), "startAt")), Timestamp.from(instant(values.get("dueAt"), "dueAt")), values.get("startDate"), values.get("dueDate"), values.get("executionState"), values.get("progressNote"), values.get("parentTaskId"), status, actor.id(), now(), cutoffTime(values.get("allDayCutoffTime")), values.get("tagId"), values.get("tagNameSnapshot"), values.get("tagColorSnapshot"));
+        db.update("INSERT INTO task_versions(id,organization_id,task_id,version_no,title,description,acceptance_criteria,priority,all_day,start_at,due_at,start_date,due_date,execution_state,progress_note,parent_task_id,customer_id,status,created_by,created_at,all_day_cutoff_time,tag_id,tag_name_snapshot,tag_color_snapshot) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                id, actor.organizationId(), taskId, nextVersionNumber(actor, taskId), values.get("title"), values.get("description"), values.get("acceptanceCriteria"), values.get("priority"), bool(values.get("allDay"), "allDay"), Timestamp.from(instant(values.get("startAt"), "startAt")), Timestamp.from(instant(values.get("dueAt"), "dueAt")), values.get("startDate"), values.get("dueDate"), values.get("executionState"), values.get("progressNote"), values.get("parentTaskId"), values.get("customerId"), status, actor.id(), now(), cutoffTime(values.get("allDayCutoffTime")), values.get("tagId"), values.get("tagNameSnapshot"), values.get("tagColorSnapshot"));
         int tagOrdinal=0;
         for(var tag:versionTags(actor,values))
             db.update("INSERT INTO task_version_tags(organization_id,version_id,tag_id,ordinal,tag_name_snapshot,tag_color_snapshot) VALUES(?,?,?,?,?,?)",
@@ -2400,6 +2463,10 @@ public class TaskService {
         boolean seeParent = parent == null || canSeeEffective(actor, parent);
         result.put("parentTaskId", seeParent ? parent : null);
         result.put("parentUnavailable", !seeParent);
+        if (customerLinks != null) {
+            Map<String,Object> customer = customerLinks.customerView(actor, s(version, "customerId"));
+            if (customer != null) result.put("customer", customer);
+        }
         return result;
     }
 
@@ -2714,6 +2781,10 @@ public class TaskService {
         values.put("dueAt", due.toString());
         values.put("assigneeIds", ids(values.get("assigneeIds")));
         values.put("parentTaskId", optionalId(values.get("parentTaskId"), "parentTaskId"));
+        String customerId = optionalId(values.get("customerId"), "customerId");
+        if (customerId != null && db.find("SELECT id FROM customers WHERE organization_id=? AND id=?",
+                actor.organizationId(), customerId) == null) throw bad("客户不存在");
+        values.put("customerId", customerId);
         List<Map<String,Object>> oldTags = versionTags(actor,base);
         List<String> oldIds = oldTags.stream().map(t->s(t,"tagId")).toList();
         List<String> wanted = oldIds;
