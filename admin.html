@@ -278,6 +278,18 @@
       <p class="muted">到期前 30、7、1 天分档提醒员工本人和直属上级，同一合同、截止日期、收件人和档位只入队一次。</p>
       <div class="row"><button class="ghost" id="hrSmsScan">立即检测短信提醒</button></div>
       <table><thead><tr><th>员工</th><th>接收人</th><th>身份</th><th>手机号</th><th>截止日期</th><th>号码状态</th></tr></thead><tbody id="hrSmsPreview"></tbody></table>
+      <h3>飞书通知</h3>
+      <p class="muted" id="hrFeishuStatus" role="status">正在读取飞书配置…</p>
+      <div class="row"><button class="ghost" id="hrFeishuScan">立即检测飞书提醒</button><button class="ghost" id="hrFeishuRefresh">刷新飞书状态</button></div>
+      <details><summary>绑定员工飞书账号</summary>
+        <div class="row"><label for="hrFeishuQuery">员工姓名</label><input id="hrFeishuQuery" placeholder="搜索员工"><button class="ghost" id="hrFeishuSearch">搜索</button></div>
+        <label for="hrFeishuEmployee">员工</label><select id="hrFeishuEmployee"><option value="">请先搜索员工</option></select>
+        <label for="hrFeishuOpenId">飞书账号 open_id</label><input id="hrFeishuOpenId" placeholder="ou_…" maxlength="128">
+        <div class="row"><button class="primary" id="hrFeishuBind">保存绑定</button><button class="ghost" id="hrFeishuUnbind">解除绑定</button></div>
+        <p class="muted">绑定同一个飞书应用中的账号。员工和直属上级分别绑定，身份关系按当前组织位置确定。</p>
+      </details>
+      <table><thead><tr><th>员工</th><th>接收人</th><th>身份</th><th>飞书绑定</th></tr></thead><tbody id="hrFeishuPreview"></tbody></table>
+      <table><thead><tr><th>员工</th><th>接收人</th><th>状态</th><th>处理结果</th></tr></thead><tbody id="hrFeishuRecent"></tbody></table>
       <h3>最近短信记录</h3>
       <table><thead><tr><th>员工</th><th>接收人</th><th>手机号</th><th>状态</th><th>处理结果</th></tr></thead><tbody id="hrSmsRecent"></tbody></table>
       <div class="row">
@@ -1765,6 +1777,7 @@ async function downloadHrAttachment(id,fileName) {
 }
 async function loadHrExpiry() {
   loadHrSms();
+  loadHrFeishu();
   try {
     const days=$('hrExpiryDays').value||'30';
     const result=(await api('GET','/api/v1/hr/contracts/expiry?days='+encodeURIComponent(days))).body;
@@ -1792,6 +1805,41 @@ $('hrSmsScan').onclick=async()=>{
   try{const r=(await api('POST','/api/v1/hr/contracts/sms/scan',{})).body;ok(r.enabled?'检测完成，新增 '+r.queued+' 条短信':'自动提醒尚未开启，请先完成短信配置');await loadHrSms();}
   catch(error){fail(error);}finally{button.disabled=false;}
 };
+let hrFeishuBindings=[];
+async function loadHrFeishu(){
+  const epoch=state.epoch,token=state.token;
+  try{
+    const r=(await api('GET','/api/v1/hr/contracts/feishu')).body;
+    if(epoch!==state.epoch||token!==state.token)return;
+    hrFeishuBindings=r.bindings||[];
+    $('hrFeishuStatus').textContent=r.configured?(r.enabled?'飞书自动提醒已开启':'飞书应用已配置，自动提醒未开启'):'尚未配置飞书应用，请先完成应用凭证和通知企业配置';
+    $('hrFeishuPreview').innerHTML=(r.preview||[]).map(c=>`<tr><td>${esc(c.displayName)}</td><td>${esc(c.recipientName)}</td><td>${esc(c.relationship)}</td><td>${c.feishuStatus==='ready'?'已绑定':'未绑定'}</td></tr>`).join('')||'<tr><td colspan="4">暂无待提醒合同，或组织关系尚未就绪。</td></tr>';
+    const statuses={PENDING:'等待发送',SENDING:'发送中',SENT:'飞书已接受',FAILED:'发送失败',CANCELLED:'已取消'};
+    $('hrFeishuRecent').innerHTML=(r.recent||[]).map(c=>`<tr><td>${esc(c.displayName)}</td><td>${esc(c.recipientName)}</td><td>${esc(statuses[c.status]||c.status)}</td><td>${esc(c.resultDetail||'—')}</td></tr>`).join('')||'<tr><td colspan="4">暂无飞书发送记录。</td></tr>';
+  }catch(error){if(epoch===state.epoch&&token===state.token)$('hrFeishuStatus').textContent=error.message;}
+}
+$('hrFeishuRefresh').onclick=loadHrFeishu;
+$('hrFeishuScan').onclick=async()=>{
+  const b=$('hrFeishuScan');b.disabled=true;
+  try{const r=(await api('POST','/api/v1/hr/contracts/feishu/scan',{})).body;ok(r.enabled?'新增 '+r.queued+' 条飞书提醒':'请先开启飞书自动提醒');await loadHrFeishu();}catch(error){fail(error);}finally{b.disabled=false;}
+};
+$('hrFeishuSearch').onclick=async()=>{
+  const epoch=state.epoch,token=state.token;
+  try{const r=(await api('GET','/api/v1/hr/employees?active=true&limit=100&q='+encodeURIComponent($('hrFeishuQuery').value.trim()))).body;
+    if(epoch!==state.epoch||token!==state.token)return;
+    $('hrFeishuEmployee').innerHTML='<option value="">请选择员工</option>'+(r.items||[]).map(e=>`<option value="${esc(e.id)}">${esc(e.displayName)} · ${esc(e.teamName||e.departmentName||'公司')}</option>`).join('');
+    $('hrFeishuOpenId').value='';
+  }catch(error){if(epoch===state.epoch&&token===state.token)fail(error);}
+};
+$('hrFeishuEmployee').onchange=()=>{$('hrFeishuOpenId').value=(hrFeishuBindings.find(b=>b.employeeId===$('hrFeishuEmployee').value)||{}).openId||'';};
+async function saveHrFeishuBinding(remove){
+  const id=$('hrFeishuEmployee').value;if(!id){fail(new Error('请选择员工'));return;}
+  const b=$('hrFeishuBind'),u=$('hrFeishuUnbind');b.disabled=true;u.disabled=true;
+  try{await api(remove?'DELETE':'PUT','/api/v1/hr/contracts/feishu/bindings/'+encodeURIComponent(id),remove?undefined:{openId:$('hrFeishuOpenId').value.trim()});ok(remove?'已解除飞书绑定':'飞书绑定已保存');await loadHrFeishu();if(remove)$('hrFeishuOpenId').value='';}
+  catch(error){fail(error);}finally{b.disabled=false;u.disabled=false;}
+}
+$('hrFeishuBind').onclick=()=>saveHrFeishuBinding(false);
+$('hrFeishuUnbind').onclick=()=>saveHrFeishuBinding(true);
 async function loadHrNotifications() {
   try {
     const result=(await api('GET','/api/v1/hr/contracts/expiry?days=30')).body;

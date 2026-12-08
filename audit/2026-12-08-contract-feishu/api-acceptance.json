@@ -1,0 +1,12 @@
+{
+  "unconfiguredChannelDisabled": true,
+  "bothRolesPreviewed": true,
+  "bindingBothRoles": true,
+  "duplicateBindingRejected": true,
+  "invalidIdRejected": true,
+  "unknownEmployeeRejected": true,
+  "disabledChannelDoesNotQueue": true,
+  "anonymousRejected": true,
+  "employeeAppSessionRejected": true,
+  "testBindingsRemoved": true
+}

@@ -1,0 +1,68 @@
+{
+  "enterprise": "北京交通大学软件实训",
+  "testAccount": "敖翔",
+  "status": {
+    "configured": true,
+    "enabled": true,
+    "appId": "cli_ab9294a17fe15c00",
+    "bindings": [
+      {
+        "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "displayName": "亚里士多德"
+      }
+    ],
+    "preview": [
+      {
+        "subjectEmployeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "contractId": "fc6fa0f3-a461-313e-9f63-a08d2ff49dd9",
+        "displayName": "亚里士多德",
+        "recipientId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "recipientName": "亚里士多德",
+        "relationship": "员工本人",
+        "endDate": "2026-12-28",
+        "daysLeft": 19,
+        "band": 30,
+        "feishuStatus": "ready"
+      },
+      {
+        "subjectEmployeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "contractId": "fc6fa0f3-a461-313e-9f63-a08d2ff49dd9",
+        "displayName": "亚里士多德",
+        "recipientId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+        "recipientName": "柏拉图",
+        "relationship": "直属上级",
+        "endDate": "2026-12-28",
+        "daysLeft": 19,
+        "band": 30,
+        "feishuStatus": "unbound"
+      }
+    ],
+    "recent": [
+      {
+        "id": "3aa5f6c0-57b6-4d38-b4c9-5f80d2b86cb4",
+        "contractId": "fc6fa0f3-a461-313e-9f63-a08d2ff49dd9",
+        "status": "SENT",
+        "band": 30,
+        "endDate": "2026-12-28",
+        "attempts": 1,
+        "resultDetail": "飞书已接受消息",
+        "messageId": "om_x100b7eb6a20168a0cf3260fa51aed1b",
+        "createdAt": "2026-12-08T16:22:27.982690Z",
+        "sentAt": "2026-12-08T16:22:37.186166Z",
+        "displayName": "亚里士多德",
+        "recipientName": "亚里士多德"
+      }
+    ]
+  },
+  "repeatScan": {
+    "queued": 0,
+    "enabled": true
+  },
+  "clientVerified": true,
+  "clientVerifiedContent": {
+    "employee": "亚里士多德",
+    "endDate": "2026-12-28",
+    "daysLeft": 19,
+    "relationship": "员工本人"
+  }
+}

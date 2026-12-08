@@ -20,6 +20,11 @@ else:
     if not allowed: raise SystemExit('Set PANDORA_HR_SMS_ALLOWED_PHONES for initial test setup')
     settings={'PANDORA_SMS_GATEWAY_TOKEN':secrets.token_urlsafe(32),'PANDORA_HR_CONTRACT_SMS_ENABLED':'true',
               'PANDORA_HR_SMS_ALLOWED_PHONES':allowed}
+feishu=base/'.runtime/feishu.json'
+if feishu.exists():
+    extra=json.loads(feishu.read_text())
+    if any(not key.startswith('PANDORA_FEISHU_') for key in extra): raise SystemExit('Unexpected Feishu configuration key')
+    env.update(extra)
 env.update(settings)
 config.write_text(json.dumps(settings));config.chmod(0o600)
 env_path=base/'.runtime/contract-sms-process.json'
