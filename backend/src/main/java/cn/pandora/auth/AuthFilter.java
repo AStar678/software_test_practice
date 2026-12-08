@@ -31,6 +31,9 @@ public class AuthFilter extends OncePerRequestFilter {
         res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("X-Frame-Options","DENY");
         if(!req.getRequestURI().startsWith("/api/") || (req.getRequestURI().equals("/api/v1/auth/sessions") && req.getMethod().equals("POST"))) { chain.doFilter(req,res); return; }
         res.setHeader("Cache-Control","no-store");
+        // The SMS gateway runs on a dedicated phone with no user session; it proves itself with a
+        // shared token that SmsGatewayController verifies. Keep this ahead of the session gate.
+        if(req.getRequestURI().startsWith("/api/v1/gateway/")) { chain.doFilter(req,res); return; }
         Actor actor;
         try {
             String header=req.getHeader("Authorization");

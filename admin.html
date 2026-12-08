@@ -303,6 +303,19 @@
       <table><thead><tr><th>员工</th><th>部门/团队</th><th>状态</th><th>操作</th></tr></thead><tbody id="hrAccessRows"></tbody></table>
     </section>
 
+    <section id="tab-sms">
+      <h2>紧急短信</h2>
+      <p class="muted">只发送给管理员本人；内容经后端排队，由专用手机网关发出，不经过第三方短信平台。</p>
+      <div class="card"><strong>发送状态</strong><div id="smsStatus" role="status">正在读取…</div></div>
+      <label for="smsContent">短信内容（1–200 字）</label>
+      <textarea id="smsContent" rows="3" maxlength="200" placeholder="例如：3号产线异常，请立即处理"></textarea>
+      <p class="muted" id="smsCount">0/200</p>
+      <div class="error" id="smsError" role="alert"></div>
+      <div class="row"><button class="primary" id="smsSend">发送短信</button><button class="ghost" id="smsRefresh">刷新状态</button></div>
+      <h3>最近发送</h3>
+      <div id="smsRecent"></div>
+    </section>
+
     <section id="tab-company">
       <h2>公司信息</h2>
       <div class="row">
@@ -373,7 +386,7 @@
 const ADMIN_TABS = [
   ['employees','员工'], ['hr-access','人事访问'], ['organization','组织调整'], ['positions','展示职位'],
   ['account','管理员账号'], ['company','公司信息'],
-  ['history','任务历史'], ['notifications','通知管理']
+  ['history','任务历史'], ['notifications','通知管理'], ['sms','紧急短信']
 ];
 const HR_TABS = [['hr-employees','人事档案'], ['hr-expiry','合同到期'], ['hr-notifications','人事通知'], ['hr-account','本人账号']];
 const state = { token: null, user: null, sessionPurpose: 'app', structure: null, employees: [], employeeTotal: 0, editing: null, transferring: null, history: { offset: 0, total: 0 }, notifications: { offset: 0, total: 0 }, tabs: [], hrEmployees: [], hrEmployee: null, hrContracts: [], hrAccess: null };
@@ -608,7 +621,58 @@ function selectTab(id, button) {
   if (id === 'hr-access') loadHrAccess();
   if (id === 'hr-expiry') loadHrExpiry();
   if (id === 'hr-notifications') loadHrNotifications();
+  if (id === 'sms') loadSms();
 }
+
+const smsStateLabel = (status) => ({
+  PENDING:'排队中', SENDING:'发送中', SENT:'已发送', FAILED:'发送失败'
+})[status] || status || '未知';
+
+function renderSms(body) {
+  const readiness = !body.configured ? '未配置管理员手机号（pandora.sms.admin-phone）'
+    : (body.gatewayEnabled ? '已就绪' : '网关接口未启用（pandora.sms.gateway-token）');
+  $('smsStatus').textContent = readiness + '；收件人 ' + (body.recipient || '—')
+    + '；今日 ' + (body.todayCount || 0) + '/' + (body.dailyLimit || 0) + ' 条';
+  const rows = body.recent || [];
+  $('smsRecent').innerHTML = rows.length
+    ? '<table><thead><tr><th>时间</th><th>状态</th><th>结果</th></tr></thead><tbody>'
+      + rows.map(row => '<tr><td>' + esc(row.createdAt || '') + '</td><td>'
+        + esc(smsStateLabel(row.status)) + '</td><td>' + esc(row.resultDetail || '') + '</td></tr>').join('')
+      + '</tbody></table>'
+    : '<p class="muted">暂无发送记录。</p>';
+}
+
+async function loadSms() {
+  try {
+    const { body } = await api('GET', '/api/v1/admin/sms');
+    renderSms(body);
+  } catch (error) {
+    $('smsStatus').textContent = '读取失败：' + (error.message || error);
+  }
+}
+
+$('smsContent').oninput = () => { $('smsCount').textContent = $('smsContent').value.length + '/200'; };
+$('smsRefresh').onclick = () => loadSms();
+$('smsSend').onclick = async () => {
+  const content = $('smsContent').value.trim();
+  if (!content) { $('smsError').textContent = '请填写短信内容'; return; }
+  if (!await askConfirmation('将向管理员本人发送短信：\n' + content, {title:'发送短信', confirmText:'发送'})) return;
+  $('smsError').textContent = '';
+  const button = $('smsSend');
+  button.disabled = true;
+  try {
+    await api('POST', '/api/v1/admin/sms', { content }, { key: newKey() });
+    $('smsContent').value = '';
+    $('smsCount').textContent = '0/200';
+    ok('短信已进入发送队列');
+    await loadSms();
+  } catch (error) {
+    $('smsError').textContent = error.message || String(error);
+  } finally {
+    button.disabled = false;
+  }
+};
+
 
 async function reloadAll() {
   try {

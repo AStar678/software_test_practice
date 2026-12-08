@@ -32,4 +32,9 @@ pandora:
   seed: ${PANDORA_SEED:false}
   startup-maintenance-enabled: ${PANDORA_STARTUP_MAINTENANCE_ENABLED:true}
   worker-enabled: ${PANDORA_WORKER_ENABLED:true}
+  sms:
+    admin-phone: ${PANDORA_SMS_ADMIN_PHONE:}
+    gateway-token: ${PANDORA_SMS_GATEWAY_TOKEN:}
+    daily-limit: ${PANDORA_SMS_DAILY_LIMIT:20}
+    per-minute-limit: ${PANDORA_SMS_PER_MINUTE_LIMIT:3}
   demo-password: ${PANDORA_DEMO_PASSWORD:111}
