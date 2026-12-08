@@ -36,6 +36,8 @@ public final class MainActivity extends Activity {
   final Map<String, String> participantNames = new ConcurrentHashMap<>();
   boolean busy, ready, destroyed;
   String page = "map";
+  /** Set by a push-notification tap; opens the notification list once the workspace is usable. */
+  boolean pendingOpenNotifications;
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private LinearLayout root, body;
   private FrameLayout content;
@@ -59,11 +61,45 @@ public final class MainActivity extends Activity {
     calendarUi = new CalendarUi(this);
     sessions = new SessionStore(this);
     layout();
+    if (getIntent().getBooleanExtra("pushOpenNotifications", false)) pendingOpenNotifications = true;
     restoreSession();
     if (Build.VERSION.SDK_INT >= 33)
       getOnBackInvokedDispatcher()
           .registerOnBackInvokedCallback(
               android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
+  }
+
+  /** A tap on a pushed notification lands here while the activity is alive at the top of its task. */
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    setIntent(intent);
+    if (intent.getBooleanExtra("pushOpenNotifications", false) && ready && !busy)
+      workspaceUi.notifications();
+  }
+
+  /** Android 13+ requires POST_NOTIFICATIONS at runtime for system push. */
+  void requestPostNotifications() {
+    if (Build.VERSION.SDK_INT >= 33
+        && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+            != android.content.pm.PackageManager.PERMISSION_GRANTED)
+      requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 9101);
+  }
+
+  @Override
+  public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+    super.onRequestPermissionsResult(request, permissions, results);
+    if (request != 9101 || permissions.length == 0) return;
+    boolean granted = results.length > 0
+        && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    if (granted) {
+      toast("已开启系统通知，潘多拉的新消息会推送到通知栏。");
+      // Frames that arrived before the grant were held back (not deduplicated); a fresh
+      // connection replays the unread backlog so they finally reach the notification bar.
+      PushService.restart(this);
+    } else {
+      toast("未开启通知权限，新消息只会在应用内显示。");
+    }
   }
 
   @SuppressWarnings("deprecation")
@@ -235,6 +271,7 @@ public final class MainActivity extends Activity {
                       && f.status == 401
                       && !api.token.isEmpty()) {
                     sessions.forget();
+                    PushService.stop(this);
                     api.clear();
                     clear();
                     login("登录已过期，请重新登录。");
@@ -295,7 +332,14 @@ public final class MainActivity extends Activity {
     run(this::load, unused -> {
       ready = true;
       navigation.setVisibility(View.VISIBLE);
+      // Signed in: the push stream may now carry the (possibly new) session to the notification bar.
+      PushService.start(this);
+      requestPostNotifications();
       navigate("map");
+      if (pendingOpenNotifications) {
+        pendingOpenNotifications = false;
+        workspaceUi.notifications();
+      }
     }, error -> {
       if (!box.isAttachedToWindow()) return;
       u.note(box, error);
@@ -390,6 +434,7 @@ public final class MainActivity extends Activity {
                       "/auth/password", obj("currentPassword", currentValue, "newPassword", value)),
               r -> {
                 sessions.forget();
+                PushService.stop(this);
                 api.clear();
                 clear();
                 login("密码已修改，请使用新密码登录。");
@@ -402,6 +447,7 @@ public final class MainActivity extends Activity {
     if (busy) return;
     sessions.forget();
     Runnable finish = () -> {
+      PushService.stop(this);
       api.clear();
       clear();
       login("");

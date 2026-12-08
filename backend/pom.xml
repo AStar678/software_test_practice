@@ -23,7 +23,12 @@
   </dependencies>
   <build>
     <resources>
-      <resource><directory>src/main/resources</directory></resource>
+      <resource>
+        <directory>src/main/resources</directory>
+        <!-- Finder duplicated several resources as "Name 2.sql"/"Name 3.sql"; Flyway treats
+             the duplicate migration as a version clash, so keep them out of the jar. -->
+        <excludes><exclude>**/* 2.*</exclude><exclude>**/* 3.*</exclude></excludes>
+      </resource>
       <resource>
         <directory>${project.basedir}/..</directory><targetPath>static</targetPath>
         <includes>
@@ -34,7 +39,24 @@
         </includes>
       </resource>
     </resources>
-    <plugins><plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin></plugins></build>
+    <plugins>
+      <!-- Finder-style "Name 2.java" copies are byte-identical to the tracked originals and would
+           collide as duplicate classes; compile only the real sources. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <exclude>**/* 2.java</exclude>
+            <exclude>**/* 3.java</exclude>
+          </excludes>
+          <testExcludes>
+            <testExclude>**/* 2.java</testExclude>
+            <testExclude>**/* 3.java</testExclude>
+          </testExcludes>
+        </configuration>
+      </plugin>
+      <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
+    </plugins></build>
   <profiles>
     <profile>
       <id>test-coverage</id>

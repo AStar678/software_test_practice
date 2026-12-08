@@ -4,7 +4,10 @@ import cn.pandora.auth.Actor;
 import cn.pandora.common.Writes;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.util.Map;
+
+import static cn.pandora.common.Db.s;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -13,14 +16,15 @@ public class WorkspaceController {
     private final CommentService comments;
     private final DailyItemService dailyItems;
     private final Writes writes;
+    private final PushHub push;
     /** Test seam kept for controller-only unit tests; production injects the dependency explicitly. */
     public WorkspaceController(WorkspaceService workspace,Writes writes) {
-        this(workspace,null,null,writes);
+        this(workspace,null,null,writes,null);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
-    public WorkspaceController(WorkspaceService workspace,CommentService comments,DailyItemService dailyItems,Writes writes) {
-        this.workspace=workspace;this.comments=comments;this.dailyItems=dailyItems;this.writes=writes;
+    public WorkspaceController(WorkspaceService workspace,CommentService comments,DailyItemService dailyItems,Writes writes,PushHub push) {
+        this.workspace=workspace;this.comments=comments;this.dailyItems=dailyItems;this.writes=writes;this.push=push;
     }
 
     @GetMapping("/me") public Map<String,Object> me(@RequestAttribute("actor") Actor a) {return workspace.me(a);}
@@ -96,6 +100,15 @@ public class WorkspaceController {
         return writes.run(a,key,"DELETE /comments/"+id,Map.of(),match,()->comments.delete(a,id,match));
     }
     @GetMapping("/notifications") public Map<String,Object> notifications(@RequestAttribute("actor") Actor a,@RequestParam Map<String,String> filters) {return workspace.notifications(a,filters);}
+    /**
+     * Live push stream for the Android client: one long-lived SSE response per device, authenticated
+     * by the same Bearer session as this request. The first frames replay the unread backlog; later
+     * frames announce each newly delivered notification. Heartbeats and session re-validation are
+     * handled inside the hub, so an expired session closes the stream instead of hanging.
+     */
+    @GetMapping("/notifications/stream") public SseEmitter notificationStream(@RequestAttribute("actor") Actor a,@RequestAttribute("token") String token) {
+        return push.subscribe(a,token);
+    }
     @GetMapping("/notifications/{id}") public ResponseEntity<Map<String,Object>> notification(@RequestAttribute("actor") Actor a,@PathVariable String id) {
         var result=workspace.notification(a,id);return ResponseEntity.ok().eTag("\""+result.get("rowVersion")+"\"").body(result);
     }
@@ -109,7 +122,9 @@ public class WorkspaceController {
     /** Event-level withdrawal: business initiator or notification manager, strictly under 180 seconds. */
     @PostMapping("/notifications/{id}/withdraw") public Map<String,Object> withdrawNotification(@RequestAttribute("actor") Actor a,@PathVariable String id,@RequestHeader(value="Idempotency-Key",required=false) String key,@RequestBody(required=false) Map<String,Object> body) {
         var input=body==null?Map.<String,Object>of():body;
-        return writes.run(a,key,"POST /notifications/"+id+"/withdraw",input,null,()->workspace.withdrawNotification(a,id,input));
+        var result=writes.run(a,key,"POST /notifications/"+id+"/withdraw",input,null,()->workspace.withdrawNotification(a,id,input));
+        if (push!=null) push.withdrawn(a,s(result,"eventId"));
+        return result;
     }
     /** Dedicated read-only current-task summary for a delivered message. */
     @GetMapping("/notifications/{id}/task") public Map<String,Object> notificationTask(@RequestAttribute("actor") Actor a,@PathVariable String id) {return workspace.notificationTask(a,id);}
@@ -124,6 +139,8 @@ public class WorkspaceController {
     @GetMapping("/admin/notifications") public Map<String,Object> adminNotifications(@RequestAttribute("actor") Actor a,@RequestParam Map<String,String> filters) {return workspace.adminNotifications(a,filters);}
     @PostMapping("/admin/notifications/{eventId}/withdraw") public Map<String,Object> adminWithdraw(@RequestAttribute("actor") Actor a,@PathVariable String eventId,@RequestHeader(value="Idempotency-Key",required=false) String key,@RequestBody(required=false) Map<String,Object> body) {
         var input=body==null?Map.<String,Object>of():body;
-        return writes.run(a,key,"POST /admin/notifications/"+eventId+"/withdraw",input,null,()->workspace.withdrawEvent(a,eventId,input));
+        var result=writes.run(a,key,"POST /admin/notifications/"+eventId+"/withdraw",input,null,()->workspace.withdrawEvent(a,eventId,input));
+        if (push!=null) push.withdrawn(a,eventId);
+        return result;
     }
 }

@@ -40,6 +40,18 @@ def generateNetworkSecurity = tasks.register('generateNetworkSecurity') {
     }
 }
 
+// Finder-style "Name 2.java"/"Name 2.xml" copies collide with the tracked originals as duplicate
+// classes or invalid resource names; the originals are the only real sources. The resource merger
+// honors neither source-set excludes nor filtered file trees, so it reads a synced copy instead.
+def filteredMainRes = layout.buildDirectory.dir('generated/filtered-res/main')
+def filterMainRes = tasks.register('filterMainRes', Sync) {
+    from('src/main/res')
+    into(filteredMainRes)
+    exclude '**/* 2.xml'
+    exclude '**/* 3.xml'
+}
+tasks.named('preBuild').configure { dependsOn generateNetworkSecurity, filterMainRes }
+
 android {
     namespace 'cn.pandora.mobile'
     compileSdk 36
@@ -49,8 +61,8 @@ android {
         applicationId 'cn.pandora.workspace'
         minSdk 26
         targetSdk 36
-        versionCode 6
-        versionName '1.0.2-native'
+        versionCode 7
+        versionName '1.1.0-push'
         buildConfigField 'String', 'START_URL', JsonOutput.toJson(webUrl)
         buildConfigField 'boolean', 'ALLOW_HTTP', allowHttp.toString()
     }
@@ -66,15 +78,40 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    sourceSets.main.res.srcDir generatedNetworkResources
+    // Finder-style "Name 2.java"/"Name 2.xml" copies collide with the tracked originals as
+    // duplicate classes/resources; the originals are the only real sources.
+    sourceSets {
+        main {
+            java {
+                exclude '**/* 2.java'
+                exclude '**/* 3.java'
+            }
+            res {
+                srcDirs = [filteredMainRes, generatedNetworkResources]
+            }
+        }
+        test {
+            java {
+                exclude '**/* 2.java'
+                exclude '**/* 3.java'
+            }
+        }
+    }
     lint {
         abortOnError true
         checkReleaseBuilds true
+        // The synced duplicate "Name 2.java" files in src/test crash lint's test-source
+        // analysis; main sources stay fully linted.
+        ignoreTestSources true
     }
 }
 
-tasks.named('preBuild').configure { dependsOn generateNetworkSecurity }
+
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
+    // Local unit tests parse the real SSE wire format; the android.jar stub of org.json throws.
+    testImplementation 'org.json:json:20240303'
 }
+
+tasks.named('preBuild').configure { dependsOn generateNetworkSecurity }

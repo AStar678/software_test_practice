@@ -23,7 +23,7 @@
 | 日程 | 本人和授权下属切换、月历事件条、事件行数连续调节与溢出日列表、月/日切换、每8小时一行的日时间轴、全天任务、本人日志 |
 | 日志 | 按授权人员/部门/姓名/日期/内容筛选，详情、当日日志新增或继续编辑、关联任务选择/清除、历史只读 |
 | 统计 | 任务计数、紧急程度分布、关键词词云、规则分析刷新、建议来源任务链接 |
-| 通知 | 列表、打开已读、申请结果、删除、撤回、历史只读任务、撤回及关系变化状态 |
+| 通知 | 列表、打开已读、申请结果、删除、撤回、历史只读任务、撤回及关系变化状态；系统级手机推送（见「手机推送」章节） |
 | 我的 | 组织信息、下属资料与获准联系方式/日志/交接预设入口、本人姓名/电话/邮箱/预设头像/照片头像 |
 
 `ApiClient` 通过原生 HTTP 直接请求 `website.properties` 配置的服务器 `/api/v1`。后端代码、数据库与接口协议不修改。保持 `Authorization`、`If-Match`、`ETag`、`Idempotency-Key`、分页、版本冲突与会话隔离语义。服务端继续负责所有权限校验和业务裁决。公司时区读取自 `/me` 的 `organizationTimeZone`，日志日期以服务器 `businessDate` 为准。
@@ -77,3 +77,31 @@ adb shell am start -n cn.pandora.workspace.debug/cn.pandora.mobile.MainActivity
 - 今日日志输入框增大至至少 12 行、320dp 高，较长日志可在框内滚动，底部保存入口保留。
 
 本次调整的构建、Lint 和 20 项单元测试通过，已安装到手机的独立原生新版。解锁后完成 Android 15 真机验证：四个模块均为 920×549 像素；手柄下拉将月历事件行数从 1 行增加到 5 行，上拉减少到 3 行；日志输入框实测高度为 960 像素（320dp），保存入口可见。本轮未提交业务数据，原套壳版安装信息保持一致。截图、测量记录和安装包位于 `output/android-native-ui`。
+
+## 手机推送（1.1.0-push）
+
+通知栏里的消息推送和微信一致：App 在后台或手机息屏时，新消息、审批结果和截止提醒仍然推到系统通知栏；点开系统通知直接进入潘多拉的通知页。
+
+### 工作原理
+
+- 后端新增 SSE 长连接端点 `GET /api/v1/notifications/stream`（Bearer 认证），登录后 App 的 `PushService` 作为前台服务保持一条 SSE 连接，服务器每 15 秒发一次心跳注释帧。
+- 推送帧有 `notification` 和 `revoked` 两类：新事件推 `notification`，撤回推 `revoked`；连接建立时服务器先补发最多 25 条未读消息（离线补偿）。
+- `PushNotify` 按事件类别发系统通知：普通类静默上栏，`reminder`（截止提醒/逾期）类通知附带息屏唤醒，撤回帧到达后 3 分钟窗口内的对应系统通知会自动取消。
+- 权限未授予期间收到的帧不会丢失：去重在真正发出后才标记，重连时统一补发。
+- 断线由 `PushClient` 检测并以 5 秒起步、指数退避（上限 5 分钟）重连，重连成功即补发离线期间的消息；`PushAlarm` 每 15 分钟兜底拉活前台服务，`PushBootReceiver` 在开机后自动恢复推送。
+- 推送可在工作台「手机推送」卡片中开启、重启、暂停；会话失效（401）或退出登录时自动停止推送服务。
+
+### 真机验证（2026-12-08，荣耀 Android 15，演示后端 127.0.0.1:8080 经 adb reverse）
+
+- 首次授权「通知」后 24 条积压消息全部自动补发上栏；服务稳定在前台（`isForeground=true`）。
+- 息屏锁屏状态下他人评论 3 秒内推到通知栏；管理端撤回后对应系统通知在 5 秒内自动取消。
+- 截止提醒（`task.reminder_20`）成功唤醒锁屏手机（`mWakefulness: Dozing → Awake`）。
+- 断开 adb reverse 模拟断网后重连，断网期间的评论经 backlog 自动补发；服务全程未停止。
+
+### 本轮变更清单（1.1.0-push，2026-12-08）
+
+- 新增：`PushService`（前台服务与重连调度）、`PushClient`（SSE 客户端）、`PushEvent`/`PushEventTest`（帧解析）、`PushNotify`（系统通知与唤醒）、`PushPrefs`（会话外去重环）、`PushAlarm`/`PushAlarmReceiver`（兜底拉活）、`PushBootReceiver`（开机自启）。
+- 修改：`MainActivity`（登录/登出/权限回调挂接推送）、`WorkspaceUi`（「手机推送」控制卡片）、`AndroidManifest.xml`（前台服务与权限声明）、`app/build.gradle`（本地单测依赖、版本号、资源过滤）。
+- 后端配套（详见 `backend/`）：`PushHub`（SSE 广播与 backlog）、`EventsWorker` 挂接（评论、撤回、提醒事件实时推送）、`WorkspaceController` 新增 stream 端点；269 项后端单测全部通过。
+
+> 说明：本轮演示使用本地演示后端（`http://127.0.0.1:8080/`，`backend/scripts/start-demo.sh` 启动，App 端经 `adb reverse tcp:8080 tcp:8080` 访问）。远程服务器发布推迟，`website.properties` 中的远程地址按原样保留。

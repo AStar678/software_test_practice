@@ -40,12 +40,13 @@ public class EventsWorker {
     private final TransactionTemplate transaction;
     private final Access access;
     private final Clock clock;
+    private final PushHub push;
     private final AtomicBoolean running = new AtomicBoolean();
 
     public EventsWorker(Db db,WorkspaceService workspace,ExpiryService expiry,ReminderService reminders,
-                        ObjectMapper mapper,PlatformTransactionManager tx,Access access,Clock clock) {
+                        ObjectMapper mapper,PlatformTransactionManager tx,Access access,Clock clock,PushHub push) {
         this.db=db;this.workspace=workspace;this.expiry=expiry;this.reminders=reminders;
-        this.mapper=mapper;this.transaction=new TransactionTemplate(tx);this.access=access;this.clock=clock;
+        this.mapper=mapper;this.transaction=new TransactionTemplate(tx);this.access=access;this.clock=clock;this.push=push;
     }
 
     @Scheduled(fixedDelayString="${pandora.worker.delay-ms:3000}",initialDelayString="${pandora.worker.initial-delay-ms:3000}")
@@ -124,14 +125,30 @@ public class EventsWorker {
                     copySummary=commentDeleted?"该评论已删除，正文不再展示。":"你的工作关系或访问范围已变化，请查看当前工作安排。";
                     copyTitle=null;readonly=true;
                 }
-                db.update("INSERT IGNORE INTO notifications(id,organization_id,event_id,recipient_id,event_type,task_id,summary,"
+                String copyId=id();
+                int inserted=db.update("INSERT IGNORE INTO notifications(id,organization_id,event_id,recipient_id,event_type,task_id,summary,"
                                 + "request_id,task_version_id,delivered_at,expires_at,source,readonly,title,change_summary,relation_lost,content_masked,object_type,object_id) "
                                 + "VALUES(?,?,?,?,?,?,?,?,?,?,?,'event',?,?,?,?,?,?,?)",
-                        id(),org,s(event,"id"),recipient,s(event,"eventType"),keepTask?taskId:null,copySummary,
+                        copyId,org,s(event,"id"),recipient,s(event,"eventType"),keepTask?taskId:null,copySummary,
                         contentMasked?null:s(event,"requestId"),contentMasked?null:s(event,"taskVersionId"),Timestamp.from(now),
                         event.get("expiresAt"),readonly,copyTitle,
                         contentMasked||revoked?null:s(event,"changeSummary"),relationLost,contentMasked,
                         contentMasked?null:objectType,contentMasked?null:objectId);
+                // Announce a genuinely new copy to the employee's live devices. INSERT IGNORE makes a
+                // replayed event a no-op, so a retry never re-rings a phone; the hub defers the SSE
+                // write to after-commit of this organization scan.
+                if (inserted==1 && push!=null) {
+                    Map<String,Object> copy=new LinkedHashMap<>();
+                    copy.put("id",copyId);
+                    copy.put("title",copyTitle);
+                    copy.put("summary",copySummary);
+                    copy.put("event_type",s(event,"eventType"));
+                    copy.put("task_id",keepTask&&!revoked?taskId:null);
+                    copy.put("content_masked",contentMasked);
+                    copy.put("delivered_at",Timestamp.from(now));
+                    copy.put("event_revoked_at",event.get("revokedAt"));
+                    push.delivered(org,recipient,PushHub.payload(copy,false));
+                }
             }
             db.update("UPDATE domain_events SET status='delivered',delivered_at=? WHERE organization_id=? AND id=? AND status='pending'",
                     Timestamp.from(now),org,s(event,"id"));
