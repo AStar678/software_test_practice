@@ -27,7 +27,12 @@ spring:
       max-file-size: 10MB
       max-request-size: 12MB
 pandora:
+  sms:
+    gateway-token: ${PANDORA_SMS_GATEWAY_TOKEN:}
+    daily-limit: ${PANDORA_SMS_DAILY_LIMIT:20}
   hr:
+    contract-sms-enabled: ${PANDORA_HR_CONTRACT_SMS_ENABLED:false}
+    sms-allowed-phones: ${PANDORA_HR_SMS_ALLOWED_PHONES:}
     expiry-warning-days: ${PANDORA_HR_EXPIRY_WARNING_DAYS:30}
   seed: ${PANDORA_SEED:false}
   startup-maintenance-enabled: ${PANDORA_STARTUP_MAINTENANCE_ENABLED:true}

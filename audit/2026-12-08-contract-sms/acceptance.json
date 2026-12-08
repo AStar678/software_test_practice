@@ -1,0 +1,59 @@
+{
+  "apiStatus": 200,
+  "enabled": true,
+  "lastSeen": "2026-12-08T14:51:15.048113Z",
+  "recent": [
+    {
+      "contractId": "fc6fa0f3-a461-313e-9f63-a08d2ff49dd9",
+      "subjectId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+      "contractCode": "劳动合同 2024-2026",
+      "displayName": "亚里士多德",
+      "recipientName": "柏拉图",
+      "recipient": "131****2910",
+      "status": "SENT",
+      "resultDetail": "运营商已接受（1条），不代表收件人已阅读",
+      "createdAt": "2026-12-08T14:50:09.107236Z",
+      "sentAt": "2026-12-08T14:50:14.833262Z",
+      "band": 30
+    },
+    {
+      "contractId": "fc6fa0f3-a461-313e-9f63-a08d2ff49dd9",
+      "subjectId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+      "contractCode": "劳动合同 2024-2026",
+      "displayName": "亚里士多德",
+      "recipientName": "亚里士多德",
+      "recipient": "178****9720",
+      "status": "SENT",
+      "resultDetail": "运营商已接受（1条），不代表收件人已阅读",
+      "createdAt": "2026-12-08T14:50:09.106625Z",
+      "sentAt": "2026-12-08T14:50:14.249612Z",
+      "band": 30
+    }
+  ],
+  "preview": [
+    {
+      "contractId": "fc6fa0f3-a461-313e-9f63-a08d2ff49dd9",
+      "displayName": "亚里士多德",
+      "recipientId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+      "recipientName": "亚里士多德",
+      "relationship": "员工本人",
+      "phone": "178****9720",
+      "endDate": "2026-12-28",
+      "daysLeft": 20,
+      "band": 30,
+      "reason": "ready"
+    },
+    {
+      "contractId": "fc6fa0f3-a461-313e-9f63-a08d2ff49dd9",
+      "displayName": "亚里士多德",
+      "recipientId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+      "recipientName": "柏拉图",
+      "relationship": "直属上级",
+      "phone": "131****2910",
+      "endDate": "2026-12-28",
+      "daysLeft": 20,
+      "band": 30,
+      "reason": "ready"
+    }
+  ]
+}

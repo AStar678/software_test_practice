@@ -274,6 +274,12 @@
 
     <section id="tab-hr-expiry">
       <h2>合同到期</h2>
+      <p class="muted" id="hrSmsStatus" role="status">正在读取短信通知状态…</p>
+      <p class="muted">到期前 30、7、1 天分档提醒员工本人和直属上级，同一合同、截止日期、收件人和档位只入队一次。</p>
+      <div class="row"><button class="ghost" id="hrSmsScan">立即检测短信提醒</button></div>
+      <table><thead><tr><th>员工</th><th>接收人</th><th>身份</th><th>手机号</th><th>截止日期</th><th>号码状态</th></tr></thead><tbody id="hrSmsPreview"></tbody></table>
+      <h3>最近短信记录</h3>
+      <table><thead><tr><th>员工</th><th>接收人</th><th>手机号</th><th>状态</th><th>处理结果</th></tr></thead><tbody id="hrSmsRecent"></tbody></table>
       <div class="row">
         <label for="hrExpiryDays">提前天数</label>
         <input id="hrExpiryDays" type="number" min="0" max="365" value="30">
@@ -1758,6 +1764,7 @@ async function downloadHrAttachment(id,fileName) {
   } catch(error){fail(error);}
 }
 async function loadHrExpiry() {
+  loadHrSms();
   try {
     const days=$('hrExpiryDays').value||'30';
     const result=(await api('GET','/api/v1/hr/contracts/expiry?days='+encodeURIComponent(days))).body;
@@ -1767,6 +1774,24 @@ async function loadHrExpiry() {
       <td>${c.expiryStatus==='expired'?'已到期':'即将到期'}</td><td>${esc(String(c.daysLeft))}</td></tr>`).join(''):'<tr><td colspan="6" class="muted">暂无到期合同。</td></tr>';
   } catch(error){fail(error);}
 }
+async function loadHrSms() {
+  const epoch=state.epoch,token=state.token;
+  try {
+    const r=(await api('GET','/api/v1/hr/contracts/sms')).body;
+    if(epoch!==state.epoch||token!==state.token)return;
+    const seen=r.gatewayLastSeen&&Date.now()-Date.parse(r.gatewayLastSeen)<90000;
+    $('hrSmsStatus').textContent='自动提醒：'+(r.enabled?'已开启':'未开启')+' · 手机网关：'+(seen?'在线':r.gatewayEnabled?'等待手机连接':'未配置')+(r.restrictedRecipients?' · 仅向已确认的号码发送':'');
+    const reasons={ready:'可发送',invalid_phone:'手机号缺失或无效',restricted_phone:'号码尚未确认'};
+    $('hrSmsPreview').innerHTML=(r.preview||[]).map(c=>`<tr><td>${esc(c.displayName)}</td><td>${esc(c.recipientName)}</td><td>${esc(c.relationship)}</td><td>${esc(c.phone)}</td><td>${esc(c.endDate)}</td><td>${esc(reasons[c.reason]||c.reason)}</td></tr>`).join('')||'<tr><td colspan="6">暂无待提醒合同，或组织关系尚未就绪。</td></tr>';
+    const statuses={PENDING:'等待手机发送',SENDING:'手机正在处理',SENT:'运营商已接受',FAILED:'失败或已取消'};
+    $('hrSmsRecent').innerHTML=(r.recent||[]).map(c=>`<tr><td>${esc(c.displayName)}</td><td>${esc(c.recipientName)}</td><td>${esc(c.recipient)}</td><td>${esc(statuses[c.status]||c.status)}</td><td>${esc(c.resultDetail||'—')}</td></tr>`).join('')||'<tr><td colspan="5">暂无短信记录。</td></tr>';
+  }catch(error){if(epoch===state.epoch&&token===state.token)$('hrSmsStatus').textContent=error.message;}
+}
+$('hrSmsScan').onclick=async()=>{
+  const button=$('hrSmsScan');button.disabled=true;
+  try{const r=(await api('POST','/api/v1/hr/contracts/sms/scan',{})).body;ok(r.enabled?'检测完成，新增 '+r.queued+' 条短信':'自动提醒尚未开启，请先完成短信配置');await loadHrSms();}
+  catch(error){fail(error);}finally{button.disabled=false;}
+};
 async function loadHrNotifications() {
   try {
     const result=(await api('GET','/api/v1/hr/contracts/expiry?days=30')).body;

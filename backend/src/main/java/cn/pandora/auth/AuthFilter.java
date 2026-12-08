@@ -31,6 +31,10 @@ public class AuthFilter extends OncePerRequestFilter {
         res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("X-Frame-Options","DENY");
         if(!req.getRequestURI().startsWith("/api/") || (req.getRequestURI().equals("/api/v1/auth/sessions") && req.getMethod().equals("POST"))) { chain.doFilter(req,res); return; }
         res.setHeader("Cache-Control","no-store");
+        // Only these machine routes bypass user sessions; their controller checks X-Gateway-Token.
+        boolean gateway=("GET".equals(req.getMethod()) && req.getRequestURI().equals("/api/v1/gateway/sms/pending"))
+                || ("POST".equals(req.getMethod()) && req.getRequestURI().matches("/api/v1/gateway/sms/[A-Za-z0-9-]+/ack"));
+        if(gateway) { chain.doFilter(req,res); return; }
         Actor actor;
         try {
             String header=req.getHeader("Authorization");
