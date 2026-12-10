@@ -226,6 +226,11 @@ public class CrmPermissions {
             throw new ApiException(403, "FORBIDDEN", "当前账号无权解除该客户关联");
     }
 
+    boolean canRemoveTaskLink(Actor actor, String customerId) {
+        return founder(actor) || (nameReadable(actor, customerId)
+                && activeGrantExact(actor, customerId, TASK_LINK, "", "", DELETE));
+    }
+
     /** Replace requires removing the old customer and adding the new one in the same command. */
     public void requireTaskLinkChange(Actor actor, String oldCustomerId, String newCustomerId) {
         if (Objects.equals(oldCustomerId, newCustomerId)) return;

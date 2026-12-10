@@ -9,6 +9,17 @@ import '../../core/widgets/state_views.dart';
 import 'crm_providers.dart';
 import 'crm_workspace_page.dart';
 
+final crmWorkbookPickerProvider = Provider<Future<({String name, List<int> bytes})?> Function()>((ref) {
+  return () async {
+    final selection = await FilePicker.pickFiles(
+      type: FileType.custom, allowedExtensions: const ['xlsx', 'xls'],
+    );
+    if (selection.isEmpty) return null;
+    final file = selection.first;
+    return (name: file.name, bytes: await file.readAsBytes());
+  };
+});
+
 class CrmImportView extends ConsumerStatefulWidget {
   const CrmImportView({super.key});
   @override
@@ -19,8 +30,7 @@ class _CrmImportViewState extends ConsumerState<CrmImportView> {
   List<Map<String, Object?>> sources = const [];
   List<Map<String, Object?>> customers = const [];
   String? sourceKey;
-  PlatformFile? file;
-  List<int>? fileBytes;
+  ({String name, List<int> bytes})? file;
   String? sheet;
   List<String> sheets = const [];
   Map<String, Object?>? batch;
@@ -52,18 +62,19 @@ class _CrmImportViewState extends ConsumerState<CrmImportView> {
   }
 
   Future<void> chooseFile() async {
-    final selected = await FilePicker.pickFiles(
-      type: FileType.custom, allowedExtensions: const ['xlsx', 'xls'],
-    );
-    if (selected.isEmpty || !mounted) return;
-    final picked = selected.first;
-    final bytes = await picked.readAsBytes();
     final ticket = ++generation;
     final epoch = ref.read(accountEpochProvider);
-    setState(() { file = picked; fileBytes = bytes; sheet = null; sheets = const []; batch = null; busy = true; error = null; });
+    setState(() { busy = true; error = null; });
     try {
+      final picked = await ref.read(crmWorkbookPickerProvider)();
+      if (!mounted || ticket != generation || epoch != ref.read(accountEpochProvider)) return;
+      if (picked == null) {
+        setState(() => busy = false);
+        return;
+      }
+      setState(() { file = picked; sheet = null; sheets = const []; batch = null; });
       final inspected = await ref.read(crmApiProvider).upload(
-          '/imports/workbook', picked.name, bytes, const {});
+          '/imports/workbook', picked.name, picked.bytes, const {});
       if (!mounted || ticket != generation || epoch != ref.read(accountEpochProvider)) return;
       final names = crmRows(inspected['sheets']).map((row) => crmText(row['name'])).toList();
       setState(() { sheets = names; sheet = names.isEmpty ? null : names.first; busy = false; });
@@ -74,13 +85,13 @@ class _CrmImportViewState extends ConsumerState<CrmImportView> {
 
   Future<void> preview() async {
     final selected = file;
-    if (selected == null || fileBytes == null || sourceKey == null || sheet == null) return;
+    if (selected == null || sourceKey == null || sheet == null) return;
     final ticket = ++generation;
     final epoch = ref.read(accountEpochProvider);
     setState(() { busy = true; error = null; batch = null; });
     try {
       final result = await ref.read(crmApiProvider).upload('/imports',
-          selected.name, fileBytes!, {'sourceKey': sourceKey!, 'sheet': sheet!},
+          selected.name, selected.bytes, {'sourceKey': sourceKey!, 'sheet': sheet!},
           key: 'crm-preview-${DateTime.now().microsecondsSinceEpoch}');
       if (!mounted || ticket != generation || epoch != ref.read(accountEpochProvider)) return;
       setState(() { batch = result; busy = false; });
@@ -154,13 +165,16 @@ class _CrmImportViewState extends ConsumerState<CrmImportView> {
     final epoch = ref.read(accountEpochProvider);
     setState(() { busy = true; error = null; });
     try {
-      final result = await ref.read(crmApiProvider).write('POST',
+      final confirmed = await ref.read(crmApiProvider).write('POST',
           '/imports/${current['id']}/confirm', const {},
           'crm-confirm-${current['id']}',
           version: (current['rowVersion'] as num).toInt());
       if (!mounted || ticket != generation || epoch != ref.read(accountEpochProvider)) return;
-      setState(() { batch = {...current, 'status': 'confirmed', 'result': result}; busy = false; });
+      setState(() => batch = {...current, ...confirmed, 'confirmable': false});
       ref.invalidate(crmSummaryProvider);
+      final saved = await ref.read(crmApiProvider).get('/imports/${current['id']}');
+      if (!mounted || ticket != generation || epoch != ref.read(accountEpochProvider)) return;
+      setState(() { batch = saved; busy = false; });
     } catch (caught) {
       if (mounted && ticket == generation) setState(() { error = caught; busy = false; });
     }
@@ -169,6 +183,7 @@ class _CrmImportViewState extends ConsumerState<CrmImportView> {
   @override
   Widget build(BuildContext context) {
     final current = batch;
+    final failure = crmMap(current?['error']);
     return ListView(padding: const EdgeInsets.all(16), children: [
       if (error != null) ErrorView(error: error!, onRetry: loadSources),
       DropdownButtonFormField<String>(initialValue: sourceKey,
@@ -188,6 +203,16 @@ class _CrmImportViewState extends ConsumerState<CrmImportView> {
       if (current != null) ...[
         ListTile(title: Text('批次 ${current['status']}'),
             subtitle: Text('到期时间 ${crmText(current['expiresAt'])}')),
+        if (failure.isNotEmpty) ListTile(
+          title: Text(crmText(failure['message'])),
+          subtitle: Text(crmText(failure['code'])),
+        ),
+        for (final issue in crmRows(failure['issues']))
+          ListTile(
+            title: Text(crmText(issue['message'])),
+            subtitle: Text([issue['cell'], issue['header'], issue['code']]
+                .whereType<String>().join(' · ')),
+          ),
         for (final entry in crmMap(current['preview']).entries)
           if (const ['totals', 'expiresAt'].contains(entry.key)) ListTile(dense: true,
               title: Text(entry.key), subtitle: Text(crmText(entry.value))),
@@ -196,11 +221,24 @@ class _CrmImportViewState extends ConsumerState<CrmImportView> {
             title: Text('${customer['userName']} · ${customer['action']}'),
             subtitle: Text('原行：${crmText(customer['rows'])}'),
             children: [
-              ListTile(title: const Text('摘要变化'),
-                subtitle: Text(crmText(crmMap(customer['summary'])['changes']))),
+              if (customer['newCustomer'] == true)
+                ListTile(title: const Text('新客户类型'),
+                  subtitle: Text(customer['kind'] == 'company' ? '企业客户' : '个人客户')),
+              for (final summary in [crmMap(customer['summary'])])
+                _ImportChanges(
+                  title: [
+                    '来源卡摘要',
+                    if (summary['action'] != null) crmText(summary['action']),
+                  ].join(' · '),
+                  rows: customer['rows'],
+                  changes: summary['changes'],
+                ),
               for (final detail in crmRows(customer['details']))
-                ListTile(title: Text('明细 ${detail['detailKey']}'),
-                    subtitle: Text(crmText(detail['action']))),
+                _ImportChanges(
+                  title: '明细 ${detail['detailKey']} · ${detail['action']}',
+                  rows: detail['rows'],
+                  changes: detail['changes'],
+                ),
               for (final issue in crmRows(customer['issues']))
                 ListTile(title: Text(crmText(issue['code'])),
                     subtitle: Text(crmText(issue['message']))),
@@ -221,5 +259,26 @@ class _CrmImportViewState extends ConsumerState<CrmImportView> {
           ListTile(title: const Text('导入结果'), subtitle: Text(crmText(current['result']))),
       ],
     ]);
+  }
+}
+
+class _ImportChanges extends StatelessWidget {
+  const _ImportChanges({required this.title, required this.rows, required this.changes});
+  final String title;
+  final Object? rows;
+  final Object? changes;
+
+  @override
+  Widget build(BuildContext context) {
+    final diffs = crmRows(changes);
+    return ListTile(
+      title: Text(title),
+      subtitle: Text([
+        '原行：${crmText(rows)}',
+        if (diffs.isEmpty) '字段无变化',
+        for (final diff in diffs)
+          '${diff['label']}：${diff['before'] ?? '空'} → ${diff['after'] ?? '空'}',
+      ].join('\n')),
+    );
   }
 }

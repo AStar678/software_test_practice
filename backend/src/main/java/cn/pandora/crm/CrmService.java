@@ -666,6 +666,15 @@ public class CrmService {
             item.put("fields", values);
             projectedDetails.add(item);
         }
+        Object latestOrderStatus = null;
+        if ("store".equals(source.key()) && !projectedDetails.isEmpty() && readable(read, "ordered_at")) {
+            ZoneId zone = companyZone(actor);
+            projectedDetails.sort(Comparator.comparing(detail -> orderPlacement(detail, zone),
+                    Comparator.nullsLast(Comparator.reverseOrder())));
+            var latest = projectedDetails.getFirst();
+            if (orderPlacement(latest, zone) != null && latest.get("fields") instanceof Map<?,?> values)
+                latestOrderStatus = values.get("order_status");
+        }
         List<Map<String,Object>> projectedMemberships = new ArrayList<>();
         if (!memberships.isEmpty()) {
             LocalDate today = today(actor);
@@ -702,6 +711,7 @@ public class CrmService {
         view.put("sourceKey", source.key());
         view.put("name", source.name());
         view.put("summary", summary);
+        if (latestOrderStatus != null) view.put("latestOrderStatus", latestOrderStatus);
         boolean cardReadable = card != null && (read == null || summaryReadable(read, fields));
         view.put("cardId", card == null ? null : s(card, "id"));
         view.put("rowVersion", !cardReadable || card == null ? null : n(card, "rowVersion"));
@@ -929,8 +939,26 @@ public class CrmService {
     }
 
     private LocalDate today(Actor actor) {
+        return clock.instant().atZone(companyZone(actor)).toLocalDate();
+    }
+
+    private ZoneId companyZone(Actor actor) {
         String zone = s(db.one("SELECT time_zone FROM organizations WHERE id=?", actor.organizationId()), "timeZone");
-        return clock.instant().atZone(ZoneId.of(zone)).toLocalDate();
+        return ZoneId.of(zone);
+    }
+
+    private static Instant orderPlacement(Map<String,Object> detail, ZoneId zone) {
+        if (!(detail.get("fields") instanceof Map<?,?> fields)
+                || !(fields.get("ordered_at") instanceof String value)) return null;
+        try {
+            return OffsetDateTime.parse(value).toInstant();
+        } catch (DateTimeParseException ignored) {
+            try {
+                return LocalDateTime.parse(value).atZone(zone).toInstant();
+            } catch (DateTimeParseException invalid) {
+                return null;
+            }
+        }
     }
 
     private Map<String,List<Map<String,Object>>> contactsFor(String organizationId, List<String> customerIds) {

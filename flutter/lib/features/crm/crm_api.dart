@@ -24,4 +24,21 @@ class CrmApi {
           bytes: bytes, fields: fields, idempotencyKey: key)).data;
 
   Future<List<int>> download(String path) => client.download('/crm$path');
+
+  Stream<Map<String, Object?>> pages(
+    String path, [
+    Map<String, Object?> query = const {},
+  ]) async* {
+    int? offset;
+    do {
+      final page = await get(path, {
+        ...query,
+        'limit': 200,
+        'offset': ?offset,
+      });
+      yield page;
+      final next = page['nextOffset'];
+      offset = next is int && next > (offset ?? 0) ? next : null;
+    } while (offset != null);
+  }
 }

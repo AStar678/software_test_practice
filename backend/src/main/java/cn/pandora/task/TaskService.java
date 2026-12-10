@@ -563,6 +563,10 @@ public class TaskService {
         List<String> owners = assignees(actor, current);
         if (!access.canSeeTask(actor, task, version, owners)) throw ApiException.notFound();
         Map<String, Object> result = taskView(actor, task, version, owners);
+        if (s(version, "customerId") != null && customerLinks != null
+                && result.get("editableFields") instanceof List<?> fields && fields.contains("customerId")) {
+            result.put("canClearCustomerLink", true);
+        }
         result.put("pinned", isPinned(actor, id));
         // The effective route and, for whoever may see it, this request's own route (DEV-010).
         Map<String, Object> pendingRequest = pending(actor, id, false);
@@ -1958,6 +1962,32 @@ public class TaskService {
         return row == null || row.get("dueAt") == null ? null : instant(row.get("dueAt"), "dueAt");
     }
 
+    boolean checkCustomerLinkReplay(Actor actor, Map<String, Object> cached) {
+        String requestId = s(cached, "requestId");
+        if (customerLinks == null || requestId == null
+                || !Set.of("pending", "direct", "approved").contains(Objects.toString(cached.get("outcome"), "")))
+            return false;
+        var request = db.find("SELECT r.applicant_id, b.customer_id AS old_customer_id, "
+                        + "p.customer_id AS new_customer_id FROM approval_requests r "
+                        + "JOIN task_versions p ON p.organization_id=r.organization_id AND p.id=r.proposed_version_id "
+                        + "LEFT JOIN task_versions b ON b.organization_id=r.organization_id AND b.id=r.base_version_id "
+                        + "WHERE r.organization_id=? AND r.id=?", actor.organizationId(), requestId);
+        if (request == null) return false;
+        String oldId = s(request, "oldCustomerId");
+        String newId = s(request, "newCustomerId");
+        if (Objects.equals(oldId, newId)) return false;
+        try {
+            if ("approved".equals(cached.get("outcome"))) {
+                customerLinks.requireApplicantChange(activeActor(actor, s(request, "applicantId")), oldId, newId);
+            } else {
+                customerLinks.requireChange(actor, oldId, newId);
+            }
+        } catch (ApiException error) {
+            throw conflict("AUTHORIZATION_CHANGED", "权限已变化，请使用新请求");
+        }
+        return true;
+    }
+
     private Map<String, Object> submit(Actor actor, Map<String, Object> task, Map<String, Object> base, Map<String, Object> proposed, List<String> owners, Route route, String kind, String body) {
         String taskId = s(task, "id");
         Instant deadline = expiry.applicableDeadline(kind, base, proposed);
@@ -2401,7 +2431,12 @@ public class TaskService {
         boolean canTablePin = canTablePin(actor, task, owners);
         result.put("canTablePin", canTablePin);
         result.put("tablePinned", canTablePin && isTablePinned(actor, s(task, "id")));
-        result.put("editableFields",List.copyOf(editableFieldsFor(actor,task,owners,request!=null,s(task,"executionState"))));
+        Set<String> editable = editableFieldsFor(actor, task, owners, request != null, s(task, "executionState"));
+        if (editable.contains("customerId") && customerLinks != null
+                && !customerLinks.canReplaceOrClear(actor, s(version, "customerId"))) {
+            editable.remove("customerId");
+        }
+        result.put("editableFields", List.copyOf(editable));
         // Calendar-only proposal: never replace effective fields or disclose the full review snapshot.
         if (request != null) {
             Map<String,Object> proposed=version(actor,s(request,"proposedVersionId"));

@@ -289,6 +289,22 @@ def main() -> int:
             check('the link survives the old-client-style edit',
                   after.get('customer', {}).get('id') == studio, after.get('customer'))
 
+            grants = call(base, 'GET', '/api/v1/crm/grants', ft)[1]['items']
+            remove_grant = next(item for item in grants if item['employeeId'] == employee_id
+                                and item['customerId'] == studio and item['category'] == 'task_link'
+                                and item['action'] == 'delete')
+            status, _ = call(base, 'DELETE', '/api/v1/crm/grants/' + remove_grant['id'], ft,
+                             key='drop-remove-' + uuid.uuid4().hex)
+            check('the existing link remove grant is revoked', status == 200)
+            status, no_remove = task_detail(et, t1)
+            check('task detail omits link editing capability without the remove grant',
+                  status == 200 and 'customerId' not in no_remove['editableFields'], no_remove)
+            for target in (None, school):
+                status, denied = change_task(et, t1, {'customerId': target})
+                check('the server rejects clearing or replacing without the remove grant',
+                      status == 403 and denied.get('code') == 'FORBIDDEN', denied)
+            grant(ft, employee_id, studio, 'task_link', 'delete')
+
             status, result = change_task(et, t1, {'customerId': school})
             check('a customer rebind requires and receives a pending approval', status == 200, result)
             status, before = task_detail(ft, t1)
@@ -306,12 +322,25 @@ def main() -> int:
             check('the rebind appears on the new customer side',
                   status == 200 and any(item['taskId'] == t1 for item in school_tasks['items']), school_tasks)
 
+            grants = call(base, 'GET', '/api/v1/crm/grants', ft)[1]['items']
+            school_link_read = next(item for item in grants if item['employeeId'] == employee_id
+                                    and item['customerId'] == school and item['category'] == 'task_link'
+                                    and item['action'] == 'read')
+            status, _ = call(base, 'DELETE', '/api/v1/crm/grants/' + school_link_read['id'], ft,
+                             key='drop-school-link-read-' + uuid.uuid4().hex)
+            check('the link read grant can be removed independently', status == 200)
+            status, hidden_link = task_detail(et, t1)
+            check('an authorized remover gets a clear action without customer identity',
+                  status == 200 and hidden_link.get('canClearCustomerLink') is True
+                  and 'customer' not in hidden_link and 'customerId' not in hidden_link, hidden_link)
             status, result = change_task(et, t1, {'customerId': None})
-            check('an explicit null starts a removal approval', status == 200, result)
+            check('an explicit null starts a removal approval without link read', status == 200, result)
             status, approved, _, _ = approve(t1)
             check('the removal is approved', status == 200 and approved.get('outcome') == 'approved', approved)
             status, after = task_detail(ft, t1)
-            check('the cleared link is absent from detail', 'customer' not in after, after)
+            check('the cleared link and clear capability are absent from detail',
+                  'customer' not in after and 'canClearCustomerLink' not in after, after)
+            grant(ft, employee_id, school, 'task_link', 'read')
             check('the cleared task is absent from both customer task lists',
                   all(item['taskId'] != t1 for item in call(base, 'GET', f'/api/v1/crm/customers/{studio}/tasks', et)[1]['items'])
                   and all(item['taskId'] != t1 for item in call(base, 'GET', f'/api/v1/crm/customers/{school}/tasks', et)[1]['items']))
@@ -348,6 +377,11 @@ def main() -> int:
             grant(ft, employee_id, school, 'task_link', 'create')
 
             # ---- Replay after a customer-link grant change is refused.
+            ordinary_key = 'legacy-replay-' + uuid.uuid4().hex
+            status, ordinary = create_task(et, '兼容旧重放任务', [employee_id], None, 24, key=ordinary_key)
+            check('the ordinary write commits before retry', status == 201, ordinary)
+            db.server_side("UPDATE idempotency_keys SET response_json=JSON_REMOVE(response_json,'$._linkVersion') "
+                           f"WHERE key_value='{ordinary_key}'")
             replay_key = 'replay-create-' + uuid.uuid4().hex
             status, replay_task = create_task(et, '重放关联任务', [employee_id], studio, 24, key=replay_key)
             check('the task create succeeds before the grant change', status == 201 and replay_task.get('taskId'), replay_task)
@@ -358,6 +392,11 @@ def main() -> int:
             status, _ = call(base, 'DELETE', '/api/v1/crm/grants/' + employee_read['id'], ft,
                              key='drop-read-' + uuid.uuid4().hex)
             check('a customer-link grant is revoked before replay', status == 200)
+            status, ordinary_retry = create_task(et, '兼容旧重放任务', [employee_id], None, 24, key=ordinary_key)
+            check('an ordinary pre-V44 cache entry replays after a CRM grant change',
+                  status == 201 and ordinary_retry == ordinary, ordinary_retry)
+            check('ordinary replay creates no duplicate task',
+                  db.scalar("SELECT COUNT(*) FROM task_versions WHERE title='兼容旧重放任务'") == 1)
             replay_body = {'title': '重放关联任务', 'description': '重放关联任务', 'priority': 'medium',
                            'allDay': False, 'startAt': (now - dt.timedelta(hours=1)).isoformat(),
                            'dueAt': (now + dt.timedelta(hours=24)).isoformat(),

@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
+import '../../core/errors/app_error.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/state_views.dart';
 import 'crm_providers.dart';
@@ -20,46 +22,30 @@ class CrmCustomerPage extends ConsumerStatefulWidget {
 
 class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
     with WidgetsBindingObserver {
-  Map<String, Object?>? customer;
-  Object? error;
-  int request = 0;
-  Timer? refreshTimer;
-  Timer? expiryTimer;
-  String? scheduledExpiry;
+  final storage = PageStorageBucket();
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) => load());
-    unawaited(load());
   }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(load());
+    if (state == AppLifecycleState.resumed) ref.invalidate(crmSummaryProvider);
   }
   @override
   void dispose() {
-    request++;
-    refreshTimer?.cancel();
-    expiryTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
   Future<void> load() async {
-    final ticket = ++request;
-    final epoch = ref.read(accountEpochProvider);
-    if (!mounted) return;
-    setState(() { customer = null; error = null; });
     try {
-      final data = await ref.read(crmApiProvider).get('/customers/${widget.customerId}');
-      if (!mounted || ticket != request || epoch != ref.read(accountEpochProvider)) return;
-      setState(() => customer = data);
-    } catch (caught) {
-      if (!mounted || ticket != request || epoch != ref.read(accountEpochProvider)) return;
-      setState(() { customer = null; error = caught; });
+      final updated = ref.refresh(crmCustomerProvider(widget.customerId).future);
+      await updated;
+    } catch (_) {
+      // The provider surfaces the error on the page.
     }
   }
-  Future<void> edit(Map<String, Object?> data, Map<String, Object?> authority) async {
+  Set<String> editableProfileFields(Map<String, Object?> data, Map<String, Object?> authority) {
     final readable = (data['readableProfileFields'] as List? ?? const [])
         .map((value) => value.toString()).toSet();
     final grants = crmRows(authority['grants']);
@@ -73,10 +59,46 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
         allowed.add(field);
       }
     }
+    return allowed;
+  }
+
+  Future<void> edit(Map<String, Object?> data, Map<String, Object?> authority) async {
+    final allowed = editableProfileFields(data, authority);
     if (allowed.isEmpty) return;
+    final id = widget.customerId;
+    final epoch = ref.read(accountEpochProvider);
+    bool matches(Map<String, Object?>? current, Map<String, Object?>? summary) =>
+        current != null && summary != null && current['rowVersion'] == data['rowVersion'] &&
+        setEquals(editableProfileFields(current, summary), allowed);
     final changes = await showDialog<Map<String, Object?>>(
-      context: context, builder: (_) => CrmProfileDialog(existing: data, fields: allowed));
-    if (changes == null || changes.isEmpty || !mounted) return;
+      context: context, builder: (_) => Consumer(builder: (context, ref, child) {
+        final summary = ref.watch(crmSummaryProvider);
+        final projection = ref.watch(crmCustomerProvider(id));
+        final loading = summary.isLoading || projection.isLoading;
+        if (ref.watch(accountEpochProvider) != epoch || (!loading &&
+            !matches(projection.asData?.value, summary.asData?.value))) {
+          return AlertDialog(
+            content: const Text('客户资料已刷新，请重新打开编辑'),
+            actions: [TextButton(onPressed: () => Navigator.pop(context),
+                child: const Text('关闭'))],
+          );
+        }
+        return Stack(alignment: Alignment.center, children: [
+          Visibility(
+            visible: !loading,
+            maintainState: true,
+            child: CrmProfileDialog(existing: data, fields: allowed),
+          ),
+          if (loading) const AlertDialog(content: Text('正在检查客户权限')),
+        ]);
+      }));
+    if (changes == null || changes.isEmpty || !mounted || epoch != ref.read(accountEpochProvider)) return;
+    final summary = ref.read(crmSummaryProvider);
+    final projection = ref.read(crmCustomerProvider(id));
+    if (summary.isLoading || projection.isLoading ||
+        !matches(projection.asData?.value, summary.asData?.value)) {
+      return;
+    }
     final keys = ref.read(operationKeysProvider);
     final scope = 'crm-customer:${widget.customerId}';
     final path = '/crm/customers/${widget.customerId}';
@@ -87,24 +109,15 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
       keys.complete(scope);
       if (mounted) await load();
     } catch (caught) {
-      if (mounted) setState(() => error = caught);
+      if (mounted && epoch == ref.read(accountEpochProvider)) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userMessageFor(caught))));
+      }
     }
   }
   @override
   Widget build(BuildContext context) {
     final summary = ref.watch(crmSummaryProvider);
-    final authority = summary.asData?.value;
-    final expiry = authority?['nextGrantExpiry']?.toString();
-    if (!summary.isLoading && expiry != scheduledExpiry) {
-      expiryTimer?.cancel();
-      scheduledExpiry = expiry;
-      final delay = authority == null ? null : crmExpiryDelay(authority);
-      if (delay != null) {
-        expiryTimer = Timer(delay, () {
-          if (mounted) ref.invalidate(crmSummaryProvider);
-        });
-      }
-    }
+    final projection = ref.watch(crmCustomerProvider(widget.customerId));
     if (summary.isLoading) {
       return const PandoraPage(title: '客户详情', showBack: true,
           child: LoadingView());
@@ -113,11 +126,11 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
       return const PandoraPage(title: '客户详情', showBack: true,
           child: EmptyView(message: '当前账号无权访问客户管理'));
     }
-    if (error != null) {
+    if (projection.hasError && !projection.isLoading) {
       return PandoraPage(title: '客户详情', showBack: true,
-          child: ErrorView(error: error!, onRetry: load));
+          child: ErrorView(error: projection.error!, onRetry: load));
     }
-    final data = customer;
+    final data = projection.isLoading ? null : projection.asData?.value;
     if (data == null) {
       return const PandoraPage(title: '客户详情', showBack: true,
           child: LoadingView());
@@ -127,20 +140,15 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
         grant['category'] == 'task_link' && grant['action'] == 'create' &&
         (grant['allCustomers'] == true || grant['customerId'] == widget.customerId));
     final tasks = crmRows(data['tasks']);
-    final readableProfile = (data['readableProfileFields'] as List? ?? const [])
-        .map((value) => value.toString()).toSet();
-    final canEdit = readableProfile.any((field) =>
-        summary.asData?.value['founder'] == true || grants.any((grant) =>
-          grant['category'] == 'profile' && grant['action'] == 'update' &&
-          (grant['allCustomers'] == true || grant['customerId'] == widget.customerId) &&
-          (grant['collection'] == true || grant['fieldKey'] == field)));
+    final canEdit = editableProfileFields(data, summary.asData!.value).isNotEmpty;
     return PandoraPage(title: crmText(data['name']), showBack: true,
       actions: [
         if (canEdit) IconButton(icon: const Icon(Icons.edit_outlined),
             onPressed: () => edit(data, summary.asData!.value)),
         IconButton(icon: const Icon(Icons.refresh), onPressed: load),
       ],
-      child: RefreshIndicator(onRefresh: load, child: ListView(
+      child: PageStorage(bucket: storage, child: RefreshIndicator(onRefresh: load, child: ListView(
+        key: const PageStorageKey('customer-detail'),
         padding: const EdgeInsets.all(16), children: [
           Text(crmText(data['name']), style: Theme.of(context).textTheme.titleLarge),
           for (final key in const ['kind', 'phone', 'email', 'serviceNeed'])
@@ -174,22 +182,32 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
               }),
           const Divider(),
           Text('信息来源', style: Theme.of(context).textTheme.titleMedium),
-          for (final source in crmRows(data['sources'])) _SourceCard(source: source),
+          for (final source in crmRows(data['sources'])) _SourceCard(
+              source: source, customerId: widget.customerId),
         ],
-      )),
+      ))),
     );
   }
 }
 
-class _SourceCard extends StatelessWidget {
-  const _SourceCard({required this.source});
+class _SourceCard extends ConsumerWidget {
+  const _SourceCard({required this.source, required this.customerId});
   final Map<String, Object?> source;
+  final String customerId;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final summary = crmMap(source['summary']);
+    final sourceKey = source['sourceKey'];
+    final store = sourceKey == 'store';
+    final collapsed = store ? {
+      if (summary.containsKey('member_expiry')) 'member_expiry': summary['member_expiry'],
+      if (source.containsKey('latestOrderStatus')) '最近订单状态': source['latestOrderStatus'],
+    } : summary;
+    final epoch = ref.watch(accountEpochProvider);
     return Card(child: ExpansionTile(
+      key: PageStorageKey(sourceKey),
       title: Text(crmText(source['name'])),
-      subtitle: summary.isEmpty ? null : Text(summary.entries
+      subtitle: collapsed.isEmpty ? null : Text(collapsed.entries
           .map((entry) => '${entry.key}: ${entry.value}').join(' · '),
           maxLines: 2, overflow: TextOverflow.ellipsis),
       children: [
@@ -198,20 +216,35 @@ class _SourceCard extends StatelessWidget {
         for (final detail in crmRows(source['details']))
           ListTile(title: Text(crmText(detail['detailKey']).isEmpty
               ? '来源明细' : crmText(detail['detailKey'])),
-            subtitle: Text(crmMap(detail['fields']).entries.take(3)
-                .map((entry) => '${entry.key}: ${entry.value}').join(' · ')),
+            subtitle: Text(_detailSummary(crmMap(detail['fields']), store)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => showDialog<void>(context: context,
-                builder: (context) => AlertDialog(
-                  title: Text(crmText(source['name'])),
+                builder: (_) => Consumer(builder: (context, ref, child) {
+                  final projection = ref.watch(crmCustomerProvider(customerId));
+                  Map<String, Object?>? visibleSource;
+                  Map<String, Object?>? visibleDetail;
+                  if (epoch == ref.watch(accountEpochProvider) && !projection.isLoading) {
+                    for (final card in crmRows(projection.asData?.value?['sources'])) {
+                      if (card['sourceKey'] != sourceKey) continue;
+                      visibleSource = card;
+                      for (final row in crmRows(card['details'])) {
+                        if (row['id'] == detail['id']) { visibleDetail = row; break; }
+                      }
+                    }
+                  }
+                  return AlertDialog(
+                  title: Text(visibleDetail == null ? '来源明细' : crmText(visibleSource?['name'])),
                   content: SingleChildScrollView(child: Column(
                     mainAxisSize: MainAxisSize.min,
-                    children: [for (final entry in crmMap(detail['fields']).entries)
+                    children: [
+                      if (visibleDetail == null) Text(projection.isLoading
+                          ? '正在检查客户权限' : '当前无可见明细'),
+                      for (final entry in crmMap(visibleDetail?['fields']).entries)
                       ListTile(title: Text(entry.key), subtitle: Text(crmText(entry.value)))],
                   )),
                   actions: [TextButton(onPressed: () => Navigator.pop(context),
                       child: const Text('关闭'))],
-                ))),
+                ); }))),
         for (final membership in crmRows(source['memberships']))
           _MembershipCard(membership: membership),
         for (final record in crmRows(source['legacyHistory']))
@@ -227,6 +260,21 @@ class _SourceCard extends StatelessWidget {
             ]),
       ],
     ));
+  }
+
+  String _detailSummary(Map<String, Object?> fields, bool store) {
+    if (!store) {
+      return fields.entries.take(3)
+          .map((entry) => '${entry.key}: ${entry.value}').join(' · ');
+    }
+    const labels = {
+      'goods_info': '商品信息', 'order_status': '订单状态',
+      'pay_status': '支付状态', 'ordered_at': '下单时间',
+    };
+    return [
+      for (final entry in labels.entries)
+        if (fields[entry.key] != null) '${entry.value}：${fields[entry.key]}',
+    ].join(' · ');
   }
 }
 
