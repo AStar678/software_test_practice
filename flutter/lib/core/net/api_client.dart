@@ -114,6 +114,75 @@ class ApiClient {
     );
   }
 
+  Future<ApiResult<Map<String, Object?>>> upload({
+    required String path,
+    required String fileName,
+    required List<int> bytes,
+    required Map<String, String> fields,
+    String? idempotencyKey,
+  }) async {
+    if (!config.isConfigured || !config.isTransportAllowed) {
+      throw ApiException(kind: ApiErrorKind.network,
+          message: '客户端未配置有效的服务地址');
+    }
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final token = await session.authorize();
+      if (token == null) throw ApiException.sessionExpired();
+      final generation = session.credentialGeneration;
+      try {
+        final response = await _dio.post<Object?>(
+          '$_baseUrl$path',
+          data: FormData.fromMap({
+            ...fields,
+            'file': MultipartFile.fromBytes(bytes, filename: fileName),
+          }),
+          options: Options(headers: {
+            'Authorization': 'Bearer $token',
+            'Idempotency-Key': ?idempotencyKey,
+          }, contentType: 'multipart/form-data'),
+        );
+        return ApiResult(data: asJsonMap(response.data),
+            statusCode: response.statusCode ?? 200);
+      } on DioException catch (error) {
+        if (error.response?.statusCode == 401 && attempt == 0) {
+          if (await session.handleUnauthorized(generation)) continue;
+          throw ApiException.sessionExpired();
+        }
+        final mapped = mapDioException(error);
+        if (mapped.isUnauthorized) session.notifyExpired();
+        throw mapped;
+      }
+    }
+    throw ApiException.sessionExpired();
+  }
+
+  Future<List<int>> download(String path) async {
+    if (!config.isConfigured || !config.isTransportAllowed) {
+      throw ApiException(kind: ApiErrorKind.network,
+          message: '客户端未配置有效的服务地址');
+    }
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final token = await session.authorize();
+      if (token == null) throw ApiException.sessionExpired();
+      final generation = session.credentialGeneration;
+      try {
+        final response = await _dio.get<List<int>>('$_baseUrl$path',
+            options: Options(responseType: ResponseType.bytes,
+                headers: {'Authorization': 'Bearer $token'}));
+        return response.data ?? const [];
+      } on DioException catch (error) {
+        if (error.response?.statusCode == 401 && attempt == 0) {
+          if (await session.handleUnauthorized(generation)) continue;
+          throw ApiException.sessionExpired();
+        }
+        final mapped = mapDioException(error);
+        if (mapped.isUnauthorized) session.notifyExpired();
+        throw mapped;
+      }
+    }
+    throw ApiException.sessionExpired();
+  }
+
   Future<ApiResult<T>> _request<T>({
     required String method,
     required String path,

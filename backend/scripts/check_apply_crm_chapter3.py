@@ -152,6 +152,10 @@ def main() -> int:
         OUTPUT.parent.mkdir(parents=True, exist_ok=True)
         prepare(scratch, 'crm-chapter3-acceptance', True, 18221, MANIFEST)
         db = Mysql(scratch, DEFAULT_OPTION_FILE)
+        # Import acceptance starts without source cards; the final demo seeds those
+        # separately for product walkthroughs. Reset only this disposable DB.
+        db.server_side('DELETE FROM customer_source_details')
+        db.server_side('DELETE FROM customer_source_cards')
 
         # ---- Schema and template catalogue.
         check('V45 adds the template import flags',

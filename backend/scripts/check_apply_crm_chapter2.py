@@ -83,6 +83,10 @@ def main() -> int:
         OUTPUT.parent.mkdir(parents=True, exist_ok=True)
         prepare(scratch, 'crm-chapter2-acceptance', True, 18198, MANIFEST)
         db = Mysql(scratch, DEFAULT_OPTION_FILE)
+        # The completed demo now has sample CRM authority and a linked task. This chapter
+        # exercises its own grants and links from an empty state in this disposable DB.
+        db.server_side('DELETE FROM crm_field_grants')
+        db.server_side('UPDATE task_versions SET customer_id=NULL WHERE customer_id IS NOT NULL')
         check('V44 adds the task-version customer reference',
               db.scalar("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() "
                         "AND table_name='task_versions' AND column_name='customer_id'") == 1)

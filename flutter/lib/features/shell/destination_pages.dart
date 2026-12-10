@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +9,7 @@ import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
 import '../analytics/presentation/analytics_page.dart';
 import '../auth/presentation/password_change_page.dart';
-import '../business/presentation/business_providers.dart';
+import '../crm/crm_providers.dart';
 import '../profile/presentation/profile_pages.dart';
 import '../profile/presentation/profile_providers.dart';
 import '../schedule/presentation/task_calendar_page.dart';
@@ -38,17 +40,60 @@ class StatsPage extends StatelessWidget {
 }
 
 /// 我的：本人资料、改密与退出。组织身份标签不展示，使用真实职务路径。
-class MePage extends ConsumerWidget {
+class MePage extends ConsumerStatefulWidget {
   const MePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MePage> createState() => _MePageState();
+}
+
+class _MePageState extends ConsumerState<MePage> with WidgetsBindingObserver {
+  Timer? authorityTimer;
+  Timer? expiryTimer;
+  String? scheduledExpiry;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    authorityTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted) ref.invalidate(crmSummaryProvider);
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) ref.invalidate(crmSummaryProvider);
+  }
+
+  @override
+  void dispose() {
+    authorityTimer?.cancel();
+    expiryTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     ref.listenTabRefresh(AppTab.me, () {
       ref.invalidate(selfProfileProvider);
-      ref.invalidate(businessPermissionsProvider);
+      ref.invalidate(crmSummaryProvider);
     });
     final user = ref.watch(currentUserProvider);
-    final business = ref.watch(businessPermissionsProvider);
+    final crm = ref.watch(crmSummaryProvider);
+    final summary = crm.asData?.value;
+    final expiry = summary?['nextGrantExpiry']?.toString();
+    if (!crm.isLoading && expiry != scheduledExpiry) {
+      expiryTimer?.cancel();
+      scheduledExpiry = expiry;
+      final delay = summary == null ? null : crmExpiryDelay(summary);
+      if (delay != null) {
+        expiryTimer = Timer(delay, () {
+          if (mounted) ref.invalidate(crmSummaryProvider);
+        });
+      }
+    }
     if (user == null) {
       return const Scaffold(body: Center(child: Text('未登录')));
     }
@@ -60,11 +105,11 @@ class MePage extends ConsumerWidget {
           children: [
             const SelfProfileCard(),
             const SizedBox(height: 12),
-            if (business.asData?.value.entryVisible == true) ...[
+            if (!crm.isLoading && crm.asData?.value['entryVisible'] == true) ...[
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.storefront_outlined),
-                  title: const Text('客户与业务'),
+                  title: const Text('客户管理'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => GoRouterHelper.of(context).push('/business'),
                 ),

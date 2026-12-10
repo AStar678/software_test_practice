@@ -674,7 +674,30 @@ public class CrmService {
                 if (node != null) projectedMemberships.add(node);
             }
         }
-        if (summary.isEmpty() && projectedDetails.isEmpty() && projectedMemberships.isEmpty()) return null;
+        List<Map<String,Object>> legacyHistory = new ArrayList<>();
+        if (permissions.founder(actor)) {
+            for (var record : db.list("SELECT b.id,b.title,b.business_date AS business_date,b.status "
+                            + "FROM business_records b JOIN business_record_customers bc "
+                            + "ON bc.organization_id=b.organization_id AND bc.business_id=b.id "
+                            + "WHERE bc.organization_id=? AND bc.customer_id=? AND "
+                            + "CASE b.business_type WHEN 'order' THEN 'store' "
+                            + "WHEN 'annual_pass' THEN 'annual_pass' WHEN 'service' THEN 'membership_service' "
+                            + "WHEN 'visit' THEN 'visit' WHEN 'salon' THEN 'salon' ELSE 'other' END=? "
+                            + "ORDER BY b.business_date DESC,b.id",
+                    actor.organizationId(), customerId, source.key())) {
+                Map<String,Object> historical = new LinkedHashMap<>(record);
+                historical.put("contributions", db.list(
+                        "SELECT bc.contribution_role AS role,u.display_name AS employee_name "
+                        + "FROM business_contributions bc JOIN users u "
+                        + "ON u.organization_id=bc.organization_id AND u.id=bc.employee_id "
+                        + "WHERE bc.organization_id=? AND bc.business_id=? "
+                        + "ORDER BY bc.contribution_role,u.display_name",
+                        actor.organizationId(), s(record, "id")));
+                legacyHistory.add(historical);
+            }
+        }
+        if (summary.isEmpty() && projectedDetails.isEmpty() && projectedMemberships.isEmpty()
+                && legacyHistory.isEmpty()) return null;
         Map<String,Object> view = new LinkedHashMap<>();
         view.put("sourceKey", source.key());
         view.put("name", source.name());
@@ -684,6 +707,7 @@ public class CrmService {
         view.put("rowVersion", !cardReadable || card == null ? null : n(card, "rowVersion"));
         view.put("details", projectedDetails);
         view.put("memberships", projectedMemberships);
+        if (!legacyHistory.isEmpty()) view.put("legacyHistory", legacyHistory);
         return view;
     }
 

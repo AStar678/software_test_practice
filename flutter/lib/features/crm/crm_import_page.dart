@@ -1,0 +1,225 @@
+import 'dart:async';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
+import '../../core/widgets/state_views.dart';
+import 'crm_providers.dart';
+import 'crm_workspace_page.dart';
+
+class CrmImportView extends ConsumerStatefulWidget {
+  const CrmImportView({super.key});
+  @override
+  ConsumerState<CrmImportView> createState() => _CrmImportViewState();
+}
+
+class _CrmImportViewState extends ConsumerState<CrmImportView> {
+  List<Map<String, Object?>> sources = const [];
+  List<Map<String, Object?>> customers = const [];
+  String? sourceKey;
+  PlatformFile? file;
+  List<int>? fileBytes;
+  String? sheet;
+  List<String> sheets = const [];
+  Map<String, Object?>? batch;
+  Object? error;
+  bool busy = false;
+  int generation = 0;
+  @override
+  void initState() { super.initState(); unawaited(loadSources()); }
+  @override
+  void dispose() { generation++; super.dispose(); }
+
+  Future<void> loadSources() async {
+    final ticket = ++generation;
+    final epoch = ref.read(accountEpochProvider);
+    try {
+      final results = await Future.wait([
+        ref.read(crmApiProvider).get('/source-templates'),
+        ref.read(crmApiProvider).get('/grants'),
+      ]);
+      if (!mounted || ticket != generation || epoch != ref.read(accountEpochProvider)) return;
+      setState(() {
+        sources = crmRows(results[0]['items']).where((row) => row['active'] == true).toList();
+        customers = crmRows(results[1]['customers']);
+        sourceKey ??= sources.isEmpty ? null : crmText(sources.first['key']);
+      });
+    } catch (caught) {
+      if (mounted && ticket == generation) setState(() => error = caught);
+    }
+  }
+
+  Future<void> chooseFile() async {
+    final selected = await FilePicker.pickFiles(
+      type: FileType.custom, allowedExtensions: const ['xlsx', 'xls'],
+    );
+    if (selected.isEmpty || !mounted) return;
+    final picked = selected.first;
+    final bytes = await picked.readAsBytes();
+    final ticket = ++generation;
+    final epoch = ref.read(accountEpochProvider);
+    setState(() { file = picked; fileBytes = bytes; sheet = null; sheets = const []; batch = null; busy = true; error = null; });
+    try {
+      final inspected = await ref.read(crmApiProvider).upload(
+          '/imports/workbook', picked.name, bytes, const {});
+      if (!mounted || ticket != generation || epoch != ref.read(accountEpochProvider)) return;
+      final names = crmRows(inspected['sheets']).map((row) => crmText(row['name'])).toList();
+      setState(() { sheets = names; sheet = names.isEmpty ? null : names.first; busy = false; });
+    } catch (caught) {
+      if (mounted && ticket == generation) setState(() { error = caught; busy = false; });
+    }
+  }
+
+  Future<void> preview() async {
+    final selected = file;
+    if (selected == null || fileBytes == null || sourceKey == null || sheet == null) return;
+    final ticket = ++generation;
+    final epoch = ref.read(accountEpochProvider);
+    setState(() { busy = true; error = null; batch = null; });
+    try {
+      final result = await ref.read(crmApiProvider).upload('/imports',
+          selected.name, fileBytes!, {'sourceKey': sourceKey!, 'sheet': sheet!},
+          key: 'crm-preview-${DateTime.now().microsecondsSinceEpoch}');
+      if (!mounted || ticket != generation || epoch != ref.read(accountEpochProvider)) return;
+      setState(() { batch = result; busy = false; });
+    } catch (caught) {
+      if (mounted && ticket == generation) setState(() { error = caught; busy = false; });
+    }
+  }
+
+  Future<void> resolve(Map<String, Object?> row) async {
+    final current = batch;
+    if (current == null) return;
+    final rowNo = row['rowNo'];
+    final value = await showDialog<Map<String, Object?>>(
+      context: context, builder: (dialogContext) {
+        String? selectedCustomer;
+        String? kind;
+        final field = TextEditingController();
+        final replacement = TextEditingController();
+        return StatefulBuilder(builder: (context, update) => AlertDialog(
+          title: Text('处理第 $rowNo 行'),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('原行：${crmText(row['message'])}'),
+              DropdownButtonFormField<String>(initialValue: selectedCustomer ?? '',
+                decoration: const InputDecoration(labelText: '匹配客户'),
+                items: [const DropdownMenuItem(value: '', child: Text('保持预览匹配')),
+                  for (final customer in customers) DropdownMenuItem(
+                    value: crmText(customer['id']), child: Text(crmText(customer['name'])))],
+                onChanged: (value) => update(() => selectedCustomer = value?.isEmpty == true ? null : value)),
+              DropdownButtonFormField<String>(initialValue: kind ?? '',
+                  decoration: const InputDecoration(labelText: '新客户类型'),
+                  items: const [DropdownMenuItem(value: '', child: Text('保持来源默认')),
+                    DropdownMenuItem(value: 'personal', child: Text('个人客户')),
+                    DropdownMenuItem(value: 'company', child: Text('企业客户'))],
+                  onChanged: (value) => update(() => kind = value?.isEmpty == true ? null : value)),
+              TextField(controller: field, decoration: const InputDecoration(labelText: '修正字段键（可留空）')),
+              TextField(controller: replacement, decoration: const InputDecoration(labelText: '修正值')),
+            ],
+          )),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+            FilledButton(onPressed: () => Navigator.pop(context, {
+              'rowNo': rowNo,
+              'newCustomerKind': ?kind,
+              if (selectedCustomer?.trim().isNotEmpty == true) 'customerId': selectedCustomer!.trim(),
+              if (field.text.trim().isNotEmpty) 'fields': {field.text.trim(): replacement.text},
+            }), child: const Text('应用')),
+          ],
+        ));
+      });
+    if (value == null || !mounted) return;
+    final ticket = ++generation;
+    final epoch = ref.read(accountEpochProvider);
+    setState(() { busy = true; error = null; });
+    try {
+      final updated = await ref.read(crmApiProvider).write('PUT',
+          '/imports/${current['id']}/resolutions', {'resolutions': [value]},
+          'crm-resolve-${DateTime.now().microsecondsSinceEpoch}',
+          version: (current['rowVersion'] as num).toInt());
+      if (!mounted || ticket != generation || epoch != ref.read(accountEpochProvider)) return;
+      setState(() { batch = updated; busy = false; });
+    } catch (caught) {
+      if (mounted && ticket == generation) setState(() { error = caught; busy = false; });
+    }
+  }
+
+  Future<void> confirm() async {
+    final current = batch;
+    if (current == null || current['confirmable'] != true) return;
+    final ticket = ++generation;
+    final epoch = ref.read(accountEpochProvider);
+    setState(() { busy = true; error = null; });
+    try {
+      final result = await ref.read(crmApiProvider).write('POST',
+          '/imports/${current['id']}/confirm', const {},
+          'crm-confirm-${current['id']}',
+          version: (current['rowVersion'] as num).toInt());
+      if (!mounted || ticket != generation || epoch != ref.read(accountEpochProvider)) return;
+      setState(() { batch = {...current, 'status': 'confirmed', 'result': result}; busy = false; });
+      ref.invalidate(crmSummaryProvider);
+    } catch (caught) {
+      if (mounted && ticket == generation) setState(() { error = caught; busy = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = batch;
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      if (error != null) ErrorView(error: error!, onRetry: loadSources),
+      DropdownButtonFormField<String>(initialValue: sourceKey,
+        decoration: const InputDecoration(labelText: '信息来源'),
+        items: [for (final row in sources) DropdownMenuItem(
+          value: crmText(row['key']), child: Text(crmText(row['name'])))],
+        onChanged: busy ? null : (value) => setState(() { sourceKey = value; batch = null; })),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(onPressed: busy ? null : chooseFile,
+          icon: const Icon(Icons.attach_file), label: Text(file?.name ?? '选择 Excel 文件')),
+      if (sheets.isNotEmpty) DropdownButtonFormField<String>(initialValue: sheet,
+          decoration: const InputDecoration(labelText: '工作表'),
+          items: [for (final name in sheets) DropdownMenuItem(value: name, child: Text(name))],
+          onChanged: busy ? null : (value) => setState(() { sheet = value; batch = null; })),
+      FilledButton(onPressed: busy ? null : preview, child: const Text('预览导入')),
+      if (busy) const LinearProgressIndicator(),
+      if (current != null) ...[
+        ListTile(title: Text('批次 ${current['status']}'),
+            subtitle: Text('到期时间 ${crmText(current['expiresAt'])}')),
+        for (final entry in crmMap(current['preview']).entries)
+          if (const ['totals', 'expiresAt'].contains(entry.key)) ListTile(dense: true,
+              title: Text(entry.key), subtitle: Text(crmText(entry.value))),
+        for (final customer in crmRows(crmMap(current['preview'])['customers']))
+          Card(child: ExpansionTile(
+            title: Text('${customer['userName']} · ${customer['action']}'),
+            subtitle: Text('原行：${crmText(customer['rows'])}'),
+            children: [
+              ListTile(title: const Text('摘要变化'),
+                subtitle: Text(crmText(crmMap(customer['summary'])['changes']))),
+              for (final detail in crmRows(customer['details']))
+                ListTile(title: Text('明细 ${detail['detailKey']}'),
+                    subtitle: Text(crmText(detail['action']))),
+              for (final issue in crmRows(customer['issues']))
+                ListTile(title: Text(crmText(issue['code'])),
+                    subtitle: Text(crmText(issue['message']))),
+            ],
+          )),
+        for (final issue in crmRows(crmMap(current['preview'])['rowIssues']))
+          ListTile(title: Text('第 ${issue['rowNo']} 行 · ${issue['code']}'),
+              subtitle: Text(crmText(issue['message']))),
+        for (final row in crmRows(current['rows']))
+          ListTile(title: Text('第 ${row['rowNo']} 行 · ${crmText(row['customerName'])}'),
+            subtitle: Text('${crmText(row['status'])} ${crmText(row['message'])}'),
+            trailing: current['status'] == 'preview'
+                ? IconButton(icon: const Icon(Icons.edit_outlined),
+                    onPressed: busy ? null : () => resolve(row)) : null),
+        if (current['confirmable'] == true)
+          FilledButton(onPressed: busy ? null : confirm, child: const Text('确认导入')),
+        if (current['result'] != null)
+          ListTile(title: const Text('导入结果'), subtitle: Text(crmText(current['result']))),
+      ],
+    ]);
+  }
+}

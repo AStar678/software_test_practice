@@ -81,6 +81,11 @@ public class CrmController {
         return taskQuery.followUpReport(actor, filters);
     }
 
+    @GetMapping("/reports/assignees")
+    public Map<String,Object> reportAssignees(@RequestAttribute("actor") Actor actor) {
+        return taskQuery.reportAssignees(actor);
+    }
+
     @PostMapping("/customers")
     public Map<String,Object> createCustomer(@RequestAttribute("actor") Actor actor,
                                              @RequestHeader(value="Idempotency-Key", required=false) String key,

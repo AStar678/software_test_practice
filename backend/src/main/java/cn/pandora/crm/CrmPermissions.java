@@ -269,14 +269,23 @@ public class CrmPermissions {
         customerScope.put("customerIds", new ArrayList<>(scope.customerIds()));
         result.put("customerScope", customerScope);
         List<Map<String,Object>> grants = new ArrayList<>();
+        Instant nextExpiry = null;
         if (actor != null && actor.business()) {
             Timestamp at = Timestamp.from(now());
             for (var row : db.list("SELECT * FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
                             + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) "
                             + "ORDER BY category,source_key,field_key,action",
-                    actor.organizationId(), actor.id(), at, at)) grants.add(serializeGrant(row));
+                    actor.organizationId(), actor.id(), at, at)) {
+                grants.add(serializeGrant(row));
+                if (row.get("expiresAt") != null) {
+                    Instant expiry = Instant.parse(s(row, "expiresAt"));
+                    if (nextExpiry == null || expiry.isBefore(nextExpiry)) nextExpiry = expiry;
+                }
+            }
         }
         result.put("grants", grants);
+        result.put("serverNow", now().toString());
+        result.put("nextGrantExpiry", nextExpiry == null ? null : nextExpiry.toString());
         Map<String,Object> categories = new LinkedHashMap<>();
         categories.put(PROFILE, profileFields());
         categories.put(CONTACT, contactFields());

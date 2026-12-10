@@ -96,6 +96,14 @@ class _TaskDetailBody extends ConsumerWidget {
           style: Theme.of(context).textTheme.titleLarge
               ?.copyWith(fontWeight: FontWeight.w600),
         ),
+        if (task.customerId != null && task.customerName != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.storefront_outlined),
+            title: Text(task.customerName!),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/business/customers/${task.customerId}'),
+          ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 6,

@@ -136,6 +136,26 @@ public class CrmTaskQueryService {
         return result;
     }
 
+    @Transactional(readOnly=true, isolation=Isolation.REPEATABLE_READ)
+    public Map<String,Object> reportAssignees(Actor actor) {
+        permissions.requireReport(actor);
+        access.requireCurrent(actor);
+        Set<String> ids = new TreeSet<>();
+        for (var task : linkedTasks(actor, null, null, false)) {
+            Object raw = task.get("assigneeIds");
+            if (raw instanceof Collection<?> assignees)
+                for (Object id : assignees) if (id != null) ids.add(String.valueOf(id));
+        }
+        List<Map<String,Object>> items = new ArrayList<>();
+        for (String id : ids) {
+            var row = db.find("SELECT id,display_name FROM users WHERE organization_id=? AND id=?",
+                    actor.organizationId(), id);
+            if (row != null) items.add(Map.of("id", id, "name", s(row, "displayName")));
+        }
+        items.sort(Comparator.comparing(item -> s(item, "name")));
+        return Map.of("items", items);
+    }
+
     /**
      * One row per current published task linked to a customer. A multi-owner task is filtered by any
      * owner but still appears once; a pending proposal is never read because only current_version_id
