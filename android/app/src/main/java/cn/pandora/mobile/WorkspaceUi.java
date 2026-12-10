@@ -585,7 +585,6 @@ final class WorkspaceUi {
         noticeRead = noticeCategory = noticeMode = 0;
       }
       MainActivity.Panel panel = a.panel("通知");
-      pushStatus(panel.body);
       LinearLayout filters = u.row();
       panel.body.addView(filters);
       Spinner read = noticeFilter(filters, "已读状态", new String[] {"全部", "未读", "已读"}, noticeRead);
@@ -649,29 +648,6 @@ final class WorkspaceUi {
       mode.setOnItemSelectedListener(filterChanged);
       render.run();
     });
-  }
-
-  /** Connection row for the phone push: state, errors and the permission/start controls. */
-  private void pushStatus(LinearLayout body) {
-    LinearLayout card = u.card(body);
-    u.heading(card, "手机推送");
-    boolean permitted = PushNotify.canPost(a);
-    boolean running = PushService.isRunning();
-    String state = PushService.state();
-    String error = PushService.lastError();
-    String text = !permitted
-        ? "系统通知权限未开启，新通知只会在应用内显示。"
-        : running
-            ? "推送" + state + "，新通知会像微信一样推到手机通知栏。"
-            : "推送未运行。" + (error.isEmpty() ? "" : " " + error);
-    u.note(card, text);
-    if (!permitted) u.button(card, "开启系统通知权限", false, () -> a.requestPostNotifications());
-    else if (!running) u.button(card, "开启手机推送", false, () -> PushService.start(a));
-    else {
-      u.button(card, "重启推送", false, () -> PushService.restart(a));
-      u.button(card, "暂停推送", false, () -> PushService.stop(a));
-    }
-    u.note(card, "若息屏后偶尔收不到：请在系统设置中允许潘多拉「自启动」与「后台运行」，并把电池策略设为不受限制。");
   }
 
   private Spinner noticeFilter(LinearLayout filters, String label, String[] values, int current) {
