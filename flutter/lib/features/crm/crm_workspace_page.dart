@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +21,17 @@ String crmText(Object? value) => value?.toString() ?? '';
 Map<String, Object?> crmMap(Object? value) =>
     value is Map ? Map<String, Object?>.from(value) : const {};
 
+String _browseAuthority(Map<String, Object?> summary) {
+  final scope = crmMap(summary['customerScope']);
+  return jsonEncode([
+    summary['founder'] == true,
+    summary['report'] == true,
+    scope['all'] == true,
+    ((scope['customerIds'] as List?) ?? const []).map(crmText).toList()..sort(),
+    crmRows(summary['grants']).map(jsonEncode).toList()..sort(),
+  ]);
+}
+
 class CrmWorkspacePage extends ConsumerStatefulWidget {
   const CrmWorkspacePage({super.key, this.section});
   final String? section;
@@ -30,51 +42,38 @@ class CrmWorkspacePage extends ConsumerStatefulWidget {
 
 class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
     with WidgetsBindingObserver {
-  Timer? authorityTimer;
-  Timer? expiryTimer;
-  String? scheduledExpiry;
   String customerQuery = '';
   String customerFilter = 'all';
+  int foregroundRevision = 0;
   final customerStorage = PageStorageBucket();
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    authorityTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (mounted) ref.invalidate(crmSummaryProvider);
-    });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) ref.invalidate(crmSummaryProvider);
+    if (state == AppLifecycleState.resumed) {
+      setState(() => foregroundRevision++);
+      ref.invalidate(crmSummaryProvider);
+    }
   }
 
   @override
   void dispose() {
-    authorityTimer?.cancel();
-    expiryTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final epoch = ref.watch(accountEpochProvider);
     final authority = ref.watch(crmSummaryProvider);
-    final summary = authority.asData?.value;
-    final expiry = summary?['nextGrantExpiry']?.toString();
-    if (!authority.isLoading && expiry != scheduledExpiry) {
-      expiryTimer?.cancel();
-      scheduledExpiry = expiry;
-      final delay = summary == null ? null : crmExpiryDelay(summary);
-      if (delay != null) {
-        expiryTimer = Timer(delay, () {
-          if (mounted) ref.invalidate(crmSummaryProvider);
-        });
-      }
-    }
+    final retainBrowse = widget.section == null ||
+        widget.section == 'customers' || widget.section == 'report';
     return authority.when(
-      skipLoadingOnRefresh: false,
+      skipLoadingOnRefresh: retainBrowse || widget.section == 'import',
       loading: () => const PandoraPage(title: '客户管理', showBack: true,
           child: LoadingView(label: '正在检查客户权限')),
       error: (error, _) => PandoraPage(title: '客户管理', showBack: true,
@@ -97,6 +96,7 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
           return const PandoraPage(title: '客户管理', showBack: true,
               child: EmptyView(message: '当前账号无权访问此页面'));
         }
+        final browseKey = (epoch, _browseAuthority(summary));
         return PandoraPage(
           title: switch (section) {
             'report' => '客户报表',
@@ -111,11 +111,24 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
             onPressed: () => ref.invalidate(crmSummaryProvider),
           )],
           child: switch (section) {
-            'report' => const CrmReportView(),
-            'import' => const CrmImportView(),
+            'report' => Visibility(
+              visible: !authority.isLoading,
+              maintainState: true,
+              replacement: const LoadingView(label: '正在检查客户权限'),
+              child: CrmReportView(
+                key: ValueKey(browseKey),
+                foregroundRevision: foregroundRevision,
+              ),
+            ),
+            'import' => CrmImportView(key: ValueKey(epoch)),
             'templates' => const CrmTemplateView(),
             'grants' => const CrmGrantsView(),
-            _ => PageStorage(bucket: customerStorage, child: CrmCustomerList(
+            _ => Visibility(
+              visible: !authority.isLoading,
+              maintainState: true,
+              replacement: const LoadingView(label: '正在检查客户权限'),
+              child: PageStorage(bucket: customerStorage, child: CrmCustomerList(
+              key: ValueKey(browseKey),
               summary: summary,
               initialQuery: customerQuery,
               initialFilter: customerFilter,
@@ -123,7 +136,7 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
                 customerQuery = query;
                 customerFilter = filter;
               },
-            )),
+            ))),
           },
         );
       },
@@ -171,32 +184,38 @@ class _CrmCustomerListState extends ConsumerState<CrmCustomerList> {
     widget.onStateChanged(search.text, filter);
     final ticket = ++request;
     final epoch = ref.read(accountEpochProvider);
+    bool current() => mounted && ticket == request &&
+        epoch == ref.read(accountEpochProvider);
+    final query = search.text.trim();
+    final selectedFilter = filter;
+    final mine = ref.read(currentUserProvider)?.id;
     setState(() { loading = true; error = null; rows = const []; });
     try {
       final api = ref.read(crmApiProvider);
-      final list = await api.get('/customers', {
-        'q': search.text.trim(), 'limit': 200,
-      });
-      var result = crmRows(list['items']);
-      if (filter != 'all') {
-        final mine = ref.read(currentUserProvider)?.id;
-        final selected = <Map<String, Object?>>[];
-        for (final customer in result) {
+      final result = <Map<String, Object?>>[];
+      await for (final page in api.pages('/customers', {'q': query})) {
+        if (!current()) return;
+        for (final customer in crmRows(page['items'])) {
+          if (selectedFilter == 'all') {
+            result.add(customer);
+            continue;
+          }
           try {
-            final tasks = await api.get('/customers/${customer['id']}/tasks',
-                {'status': filter == 'overdue' ? 'overdue' : 'open', 'limit': 200});
-            final visible = crmRows(tasks['items']);
-            if (filter == 'overdue' || visible.any((task) =>
-                (task['assigneeIds'] as List? ?? const []).contains(mine))) {
-              if (visible.isNotEmpty) selected.add(customer);
+            await for (final tasks in api.pages('/customers/${customer['id']}/tasks',
+                {'status': selectedFilter == 'overdue' ? 'overdue' : 'open'})) {
+              if (!current()) return;
+              if (crmRows(tasks['items']).any((task) => selectedFilter == 'overdue' ||
+                  (task['assigneeIds'] as List? ?? const []).contains(mine))) {
+                result.add(customer);
+                break;
+              }
             }
           } catch (_) {
             // A customer may be readable without the separate task-link grant.
           }
         }
-        result = selected;
       }
-      if (!mounted || ticket != request || epoch != ref.read(accountEpochProvider)) return;
+      if (!current()) return;
       setState(() { rows = result; loading = false; });
     } catch (caught) {
       if (!mounted || ticket != request || epoch != ref.read(accountEpochProvider)) return;
@@ -277,7 +296,9 @@ class _CrmCustomerListState extends ConsumerState<CrmCustomerList> {
 }
 
 class CrmReportView extends ConsumerStatefulWidget {
-  const CrmReportView({super.key});
+  const CrmReportView({super.key, this.foregroundRevision = 0});
+  final int foregroundRevision;
+
   @override
   ConsumerState<CrmReportView> createState() => _CrmReportViewState();
 }
@@ -292,6 +313,13 @@ class _CrmReportViewState extends ConsumerState<CrmReportView> {
   @override
   void initState() { super.initState(); unawaited(load()); unawaited(loadAssignees()); }
   @override
+  void didUpdateWidget(covariant CrmReportView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.foregroundRevision != oldWidget.foregroundRevision) {
+      unawaited(load());
+    }
+  }
+  @override
   void dispose() { request++; super.dispose(); }
   Future<void> loadAssignees() async {
     try {
@@ -304,12 +332,20 @@ class _CrmReportViewState extends ConsumerState<CrmReportView> {
   Future<void> load() async {
     final ticket = ++request;
     final epoch = ref.read(accountEpochProvider);
+    bool current() => mounted && ticket == request &&
+        epoch == ref.read(accountEpochProvider);
     setState(() { report = null; error = null; });
     try {
-      final data = await ref.read(crmApiProvider).get('/reports/follow-ups',
-          {'overdue': overdue, 'employeeId': employeeId, 'limit': 200});
-      if (!mounted || ticket != request || epoch != ref.read(accountEpochProvider)) return;
-      setState(() => report = data);
+      final tasks = <Map<String, Object?>>[];
+      Map<String, Object?>? firstPage;
+      await for (final page in ref.read(crmApiProvider).pages('/reports/follow-ups',
+          {'overdue': overdue, 'employeeId': employeeId})) {
+        if (!current()) return;
+        firstPage ??= page;
+        tasks.addAll(crmRows(page['tasks']));
+      }
+      if (!current()) return;
+      setState(() => report = {...?firstPage, 'tasks': tasks});
     } catch (caught) {
       if (!mounted || ticket != request || epoch != ref.read(accountEpochProvider)) return;
       setState(() => error = caught);

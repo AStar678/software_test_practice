@@ -123,6 +123,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
   bool _saving = false;
   bool _defaultAssigneeApplied = false;
   bool _loadingMeta = true;
+  bool _metadataReady = false;
   late final int _epoch;
   bool get _current => _epoch == ref.read(accountEpochProvider);
   String? _error;
@@ -250,6 +251,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
         ];
         if (_isCreate && _assignees.isNotEmpty) _defaultAssigneeApplied = true;
         _loadingMeta = false;
+        _metadataReady = true;
       });
       if (_isCreate && _customerId != null) {
         try {
@@ -503,40 +505,82 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
     }
   }
 
+  bool _linkGrant(Map<String, Object?> summary, String action, Object? id) {
+    return summary['founder'] == true || crmRows(summary['grants']).any((grant) =>
+        grant['category'] == 'task_link' && grant['action'] == action &&
+        (grant['allCustomers'] == true || id == null || grant['customerId'] == id));
+  }
+
+  bool _canSetLink(Map<String, Object?> summary) {
+    if (!_can('customerId')) return false;
+    final original = _existing?.customerId;
+    if (original != null) {
+      return _customerNameReadable(summary, original) &&
+          _linkGrant(summary, 'delete', original);
+    }
+    return _isCreate || _currentUnprojectedTask()?.canEditField('customerId') == true;
+  }
+
+  TaskRecord? _currentUnprojectedTask() {
+    final existing = _existing!;
+    final projection = ref.read(taskCustomerProjectionProvider(existing.id));
+    final task = projection.isLoading ? null : projection.asData?.value;
+    return task?.rowVersion == existing.rowVersion ? task : null;
+  }
+
   Future<void> _pickCustomer() async {
-    final api = ref.read(crmApiProvider);
-    final results = await Future.wait([
-      api.get('/summary'), api.get('/customers', {'limit': 200}),
-    ]);
+    final rows = <Map<String, Object?>>[];
+    try {
+      await for (final page in ref.read(crmApiProvider).pages('/customers')) {
+        if (!mounted || !_current) return;
+        rows.addAll(crmRows(page['items']));
+      }
+    } catch (error) {
+      if (mounted && _current) setState(() => _error = userMessageFor(error));
+      return;
+    }
     if (!mounted || !_current) return;
-    final summary = results[0];
-    final grants = crmRows(summary['grants']).where((grant) =>
-        grant['category'] == 'task_link' && grant['action'] == 'create').toList();
-    final rows = crmRows(results[1]['items']).where((row) =>
-        summary['founder'] == true || grants.any((grant) =>
-            grant['allCustomers'] == true || grant['customerId'] == row['id'])).toList();
     final chosen = await showDialog<Map<String, Object?>>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (_) => Consumer(builder: (context, ref, child) {
+        final authority = ref.watch(crmSummaryProvider);
+        final summary = authority.isLoading ? null : authority.asData?.value;
+        final visible = summary == null || !_current || !_canSetLink(summary)
+            ? const <Map<String, Object?>>[]
+            : rows.where((row) => _linkGrant(summary, 'create', row['id']) &&
+                _customerNameReadable(summary, row['id'])).toList();
+        return AlertDialog(
         title: const Text('关联客户'),
         content: SizedBox(width: 400, height: 400,
-          child: ListView(children: [
-            for (final row in rows) ListTile(
-              title: Text(crmText(row['name'])),
-              onTap: () => Navigator.pop(context, row),
-            ),
-          ])),
+          child: ListView.builder(itemCount: visible.length, itemBuilder: (context, index) {
+            final row = visible[index];
+            return ListTile(title: Text(crmText(row['name'])),
+              onTap: () => Navigator.pop(context, row));
+          })),
         actions: [TextButton(onPressed: () => Navigator.pop(context),
             child: const Text('取消'))],
-      ),
+      ); }),
     );
     if (chosen == null || !mounted || !_current) return;
+    final authority = ref.read(crmSummaryProvider);
+    final summary = authority.asData?.value;
+    if (authority.isLoading || summary == null || !_canSetLink(summary) ||
+        !_linkGrant(summary, 'create', chosen['id']) ||
+        !_customerNameReadable(summary, chosen['id'])) {
+      return;
+    }
     setState(() {
       _customerId = crmText(chosen['id']);
       _customerName = crmText(chosen['name']);
       _customerChanged = true;
       _dirty = true;
     });
+  }
+
+  bool _customerNameReadable(Map<String, Object?> summary, Object? id) {
+    final scope = crmMap(summary['customerScope']);
+    return summary['founder'] == true || scope['all'] == true ||
+        (scope['customerIds'] as List? ?? const []).contains(id);
   }
 
   Future<void> _save() async {
@@ -1013,6 +1057,23 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
   @override
   Widget build(BuildContext context) {
     final existing = _existing;
+    final authority = _metadataReady && (_can('customerId') || _customerId != null)
+        ? ref.watch(crmSummaryProvider) : null;
+    final summary = authority?.isLoading == false ? authority?.asData?.value : null;
+    final needsUnprojectedTask = summary != null && existing != null &&
+        existing.customerId == null && _can('customerId') &&
+        (_linkGrant(summary, 'create', null) || _linkGrant(summary, 'delete', null));
+    if (needsUnprojectedTask) {
+      ref.watch(taskCustomerProjectionProvider(existing.id));
+    }
+    final canSetLink = summary != null && _canSetLink(summary);
+    final canPickLink = canSetLink && _linkGrant(summary, 'create', null);
+    final canClearLink = canSetLink && (_customerId != null ||
+        (!_customerChanged && needsUnprojectedTask &&
+            _currentUnprojectedTask()?.canClearCustomerLink == true));
+    final customerName = summary != null && _customerNameReadable(summary, _customerId) &&
+        (_customerChanged || _isCreate || _linkGrant(summary, 'read', _customerId))
+        ? _customerName : null;
     _maybeApplyDefaultAssignee(ref.watch(currentUserProvider));
     final title = _isCreate ? '新建任务' : (_onlySchedule ? '调整排期' : '编辑任务');
     return UnsavedChangesGuard(
@@ -1193,17 +1254,17 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
                           ),
                         ),
                     ],
-                    if (_can('customerId') || _customerId != null) ...[
+                    if (canPickLink || canClearLink || customerName != null) ...[
                       const SizedBox(height: 16),
                       Text('关联客户', style: Theme.of(context).textTheme.labelLarge),
                       Row(children: [
-                        Expanded(child: Text(_customerName ??
-                            (_customerId == null ? '未关联' : '已关联客户'))),
-                        if (_can('customerId')) TextButton(
+                        Expanded(child: Text(customerName ??
+                            (_isCreate || _customerChanged ? '未关联' : ''))),
+                        if (canPickLink) TextButton(
                           onPressed: _saving ? null : _pickCustomer,
                           child: const Text('选择/更换')),
-                        if (_can('customerId') && _customerId != null)
-                          TextButton(onPressed: () => setState(() {
+                        if (canClearLink)
+                          TextButton(onPressed: _saving ? null : () => setState(() {
                             _customerId = null;
                             _customerName = null;
                             _customerChanged = true;

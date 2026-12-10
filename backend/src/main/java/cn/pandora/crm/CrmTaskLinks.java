@@ -52,6 +52,10 @@ public class CrmTaskLinks {
         permissions.requireTaskLinkChange(actor, oldCustomerId, newCustomerId);
     }
 
+    public boolean canReplaceOrClear(Actor actor, String oldCustomerId) {
+        return oldCustomerId == null || permissions.canRemoveTaskLink(actor, oldCustomerId);
+    }
+
     public void requireApplicantChange(Actor applicant, String oldCustomerId, String newCustomerId) {
         permissions.requireApplicantTaskLinkChange(applicant, oldCustomerId, newCustomerId);
     }

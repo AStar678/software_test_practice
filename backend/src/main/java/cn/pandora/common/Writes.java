@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import java.util.*;
 import java.util.function.Supplier;
+import java.util.function.Predicate;
 import static cn.pandora.common.Db.*;
 
 @Component
@@ -31,6 +32,12 @@ public class Writes {
         return runOutcome(actor,key,scope,body,ifMatch,() -> Outcome.of(work.get()));
     }
 
+    public Map<String,Object> run(Actor actor, String key, String scope, Object body, String ifMatch,
+                                  Predicate<Map<String,Object>> checkCustomerLinkReplay,
+                                  Supplier<Map<String,Object>> work) {
+        return runOutcome(actor, key, scope, body, ifMatch, checkCustomerLinkReplay, () -> Outcome.of(work.get()));
+    }
+
     /**
      * Return a previously committed response for the same idempotency key without running the
      * command. Used by commands that must fetch an external resource before entering their short
@@ -45,10 +52,9 @@ public class Writes {
         if(!digest.equals(s(previous,"requestHash"))) throw new ApiException(409,"IDEMPOTENCY_CONFLICT","同一幂等键不能用于不同请求");
         var cached=db.parse(s(previous,"responseJson"));
         Object saved=cached.remove("_authzVersion");
-        Object savedLink=cached.remove("_linkVersion");
-        var org=db.one("SELECT authz_version,customer_link_version FROM organizations WHERE id=?",actor.organizationId());
-        if(!(saved instanceof Number value) || value.longValue()!=n(org,"authzVersion")
-                || !(savedLink instanceof Number link) || link.longValue()!=n(org,"customerLinkVersion"))
+        cached.remove("_linkVersion");
+        var org=db.one("SELECT authz_version FROM organizations WHERE id=?",actor.organizationId());
+        if(!(saved instanceof Number value) || value.longValue()!=n(org,"authzVersion"))
             throw new ApiException(409,"AUTHORIZATION_CHANGED","权限已变化，请使用新请求");
         return cached;
     }
@@ -58,6 +64,12 @@ public class Writes {
      * separately because Java cannot overload on a generic type argument.
      */
     public Map<String,Object> runOutcome(Actor actor,String key,String scope,Object body,String ifMatch,Supplier<Outcome> work) {
+        return runOutcome(actor, key, scope, body, ifMatch, null, work);
+    }
+
+    private Map<String,Object> runOutcome(Actor actor, String key, String scope, Object body, String ifMatch,
+                                         Predicate<Map<String,Object>> checkCustomerLinkReplay,
+                                         Supplier<Outcome> work) {
         if(key==null || !key.matches("[A-Za-z0-9._:-]{8,80}")) throw new ApiException(400,"IDEMPOTENCY_KEY_REQUIRED","请提供有效的操作凭证后再提交");
         String digest=AuthService.hash(scope+"\n"+canonical(mapper.valueToTree(body))+"\n"+Objects.toString(ifMatch,""));
         return tx.execute(status->{
@@ -76,11 +88,12 @@ public class Writes {
             if(previous!=null) {
                 if(!digest.equals(s(previous,"requestHash"))) throw new ApiException(409,"IDEMPOTENCY_CONFLICT","同一幂等键不能用于不同请求");
                 var cached=db.parse(s(previous,"responseJson"));
-                // A later permission or customer-link change must not replay a previously authorized result.
                 Object saved=cached.remove("_authzVersion");
                 Object savedLink=cached.remove("_linkVersion");
-                if(!(saved instanceof Number value) || value.longValue()!=n(org,"authzVersion")
-                        || !(savedLink instanceof Number link) || link.longValue()!=n(org,"customerLinkVersion"))
+                if(!(saved instanceof Number value) || value.longValue()!=n(org,"authzVersion"))
+                    throw new ApiException(409,"AUTHORIZATION_CHANGED","权限已变化，请使用新请求");
+                if (checkCustomerLinkReplay != null && checkCustomerLinkReplay.test(cached)
+                        && (!(savedLink instanceof Number link) || link.longValue() != n(org, "customerLinkVersion")))
                     throw new ApiException(409,"AUTHORIZATION_CHANGED","权限已变化，请使用新请求");
                 return cached;
             }
@@ -89,7 +102,7 @@ public class Writes {
             // request must still replay, while any later authority change must invalidate the cache.
             var afterOrg=db.one("SELECT authz_version,customer_link_version FROM organizations WHERE id=?",actor.organizationId());
             Map<String,Object> stored=new LinkedHashMap<>(outcome.replayable());stored.put("_authzVersion",n(afterOrg,"authzVersion"));
-            stored.put("_linkVersion",n(afterOrg,"customerLinkVersion"));
+            if (checkCustomerLinkReplay != null) stored.put("_linkVersion",n(afterOrg,"customerLinkVersion"));
             db.update("INSERT INTO idempotency_keys(organization_id,user_id,scope,key_value,request_hash,response_json) VALUES(?,?,?,?,?,?)",actor.organizationId(),actor.id(),scope,key,digest,db.json(stored));
             Map<String,Object> response=new LinkedHashMap<>(outcome.replayable());
             response.putAll(outcome.oneTimeOnly());

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers.dart';
 import '../../approvals/data/approvals_api.dart';
+import '../../crm/crm_providers.dart';
 import '../data/tasks_api.dart';
 import '../domain/task_record.dart';
 
@@ -33,3 +34,10 @@ final taskTagsProvider = FutureProvider<List<TaskTag>>((ref) async {
   ref.watch(accountEpochProvider);
   return ref.watch(tasksApiProvider).tags();
 });
+
+final taskCustomerProjectionProvider = FutureProvider.autoDispose
+    .family<TaskRecord?, String>((ref, id) async {
+  final summary = ref.watch(crmSummaryProvider);
+  if (summary.isLoading || summary.asData?.value['entryVisible'] != true) return null;
+  return ref.watch(tasksApiProvider).detail(id);
+}, retry: (_, _) => null);

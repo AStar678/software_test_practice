@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pandora_employee/features/crm/crm_providers.dart';
 import 'package:pandora_employee/features/tasks/presentation/task_detail_page.dart';
 import 'package:pandora_employee/features/tasks/presentation/task_form_page.dart';
 
@@ -258,6 +259,98 @@ void _fakesForEditForm(FakeBackend backend) {
 }
 
 void mainEditTests() {
+  testWidgets('clears an authorized hidden customer link using explicit null', (tester) async {
+    tester.view.physicalSize = const Size(420, 1500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final backend = FakeBackend();
+    _fakesForEditForm(backend);
+    var canClear = false;
+    backend.on('GET', '/tasks/t1', (_) => FakeResponse({
+      ..._editTaskJson(),
+      'canClearCustomerLink': canClear,
+      'editableFields': ['title', 'customerId'],
+    }, etag: '"3"'));
+    backend.on('GET', '/crm/summary', (_) => FakeResponse({
+      'entryVisible': true,
+      'customerScope': {'customerIds': ['hidden']},
+      'grants': [{
+        'category': 'task_link', 'action': canClear ? 'delete' : 'create',
+        'customerId': 'hidden',
+      }],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser(), accountEpoch: () => 1);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const TaskEditPage(taskId: 't1')));
+    await tester.pumpAndSettle();
+    expect(find.text('清除'), findsNothing);
+    canClear = true;
+    container.invalidate(crmSummaryProvider);
+    await tester.pumpAndSettle();
+    expect(find.text('清除'), findsOneWidget);
+    expect(find.text('选择/更换'), findsNothing);
+    expect(find.text('hidden'), findsNothing);
+    expect(find.byIcon(Icons.storefront_outlined), findsNothing);
+    await tester.tap(find.text('清除'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, '取消客户关联');
+    await tester.tap(find.text('保存修改'));
+    await tester.pumpAndSettle();
+    final payload = backend.requestsFor('PATCH', '/tasks/t1').single.jsonBody;
+    expect(payload, containsPair('customerId', null));
+  });
+
+  testWidgets('linked task actions require the matching grants and picker follows pages', (tester) async {
+    tester.view.physicalSize = const Size(420, 1500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final backend = FakeBackend();
+    _fakesForEditForm(backend);
+    backend.on('GET', '/tasks/t1', (_) => FakeResponse({
+      ..._editTaskJson(),
+      'customer': {'id': 'old', 'name': '原客户'},
+      'editableFields': ['title', 'customerId'],
+    }));
+    var canRemove = false;
+    var canAdd = true;
+    backend.on('GET', '/crm/summary', (_) => FakeResponse({
+      'entryVisible': true, 'customerScope': {'all': true},
+      'grants': [
+        {'category': 'task_link', 'action': 'read', 'customerId': 'old'},
+        if (canRemove) {'category': 'task_link', 'action': 'delete', 'customerId': 'old'},
+        if (canAdd) {'category': 'task_link', 'action': 'create', 'customerId': 'later'},
+      ],
+    }));
+    backend.on('GET', '/crm/customers', (request) => FakeResponse(
+      request.query['offset'] == null
+          ? {'items': [{'id': 'first', 'name': '首批客户'}], 'nextOffset': 1}
+          : {'items': [{'id': 'later', 'name': '授权后续客户'}]},
+    ));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const TaskEditPage(taskId: 't1')));
+    await tester.pumpAndSettle();
+    expect(find.text('原客户'), findsOneWidget);
+    expect(find.text('选择/更换'), findsNothing);
+    expect(find.text('清除'), findsNothing);
+    canRemove = true;
+    canAdd = false;
+    container.invalidate(crmSummaryProvider);
+    await tester.pumpAndSettle();
+    expect(find.text('清除'), findsOneWidget);
+    expect(find.text('选择/更换'), findsNothing);
+    canAdd = true;
+    container.invalidate(crmSummaryProvider);
+    await tester.pumpAndSettle();
+    expect(find.text('清除'), findsOneWidget);
+    await tester.tap(find.text('选择/更换'));
+    await tester.pumpAndSettle();
+    expect(find.text('首批客户'), findsNothing);
+    await tester.tap(find.text('授权后续客户'));
+    await tester.pumpAndSettle();
+    expect(find.text('授权后续客户'), findsOneWidget);
+  });
+
   testWidgets('编辑不显示也不提交完成标准，移除最后标签发送空数组', (tester) async {
     use24HourPicker(tester);
     tester.view.physicalSize = const Size(390, 900);
