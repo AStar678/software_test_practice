@@ -13,6 +13,8 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/fading_name_text.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/domain/employee_user.dart';
+import '../../crm/crm_providers.dart';
+import '../../crm/crm_workspace_page.dart';
 import '../../home/presentation/home_providers.dart';
 import '../../people/domain/person_summary.dart';
 import '../../tags/presentation/tag_selector.dart';
@@ -45,13 +47,14 @@ Color _tagColor(String hex) =>
     Color(int.parse('FF${hex.substring(1)}', radix: 16));
 
 class TaskCreatePage extends StatelessWidget {
-  const TaskCreatePage({super.key, this.parentId});
+  const TaskCreatePage({super.key, this.parentId, this.customerId});
 
   final String? parentId;
+  final String? customerId;
 
   @override
   Widget build(BuildContext context) {
-    return TaskFormPage(initialParentId: parentId);
+    return TaskFormPage(initialParentId: parentId, initialCustomerId: customerId);
   }
 }
 
@@ -80,10 +83,12 @@ class TaskEditPage extends ConsumerWidget {
 /// 创建普通任务与字段敏感编辑共用表单。
 /// 新建与常规编辑都不写完成标准/抽象任务/百分比；编辑只提交服务端允许的字段。
 class TaskFormPage extends ConsumerStatefulWidget {
-  const TaskFormPage({super.key, this.existing, this.initialParentId});
+  const TaskFormPage({super.key, this.existing, this.initialParentId,
+      this.initialCustomerId});
 
   final TaskRecord? existing;
   final String? initialParentId;
+  final String? initialCustomerId;
 
   @override
   ConsumerState<TaskFormPage> createState() => _TaskFormPageState();
@@ -101,6 +106,9 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
   List<PersonSummary> _assignees = const [];
   List<TaskTag> _selectedTags = const [];
   String? _parentTaskId;
+  String? _customerId;
+  String? _customerName;
+  bool _customerChanged = false;
   bool _parentUnavailable = false;
   bool _parentChanged = false;
 
@@ -166,6 +174,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
       _startAt = _zone.at(businessDate, hour: 9);
       _dueAt = _zone.at(businessDate, hour: 18);
       _parentTaskId = widget.initialParentId;
+      _customerId = widget.initialCustomerId;
       if (user != null && user.defaultsSelfAsAssignee) {
         _assignees = [
           PersonSummary(
@@ -184,6 +193,8 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
     _progressController.text = existing.progressNote;
     _priority = existing.priority;
     _parentTaskId = existing.parentTaskId;
+    _customerId = existing.customerId;
+    _customerName = existing.customerName;
     _parentUnavailable = existing.parentUnavailable;
     final participants = {
       for (final person in existing.participants) person.id: person,
@@ -240,6 +251,17 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
         if (_isCreate && _assignees.isNotEmpty) _defaultAssigneeApplied = true;
         _loadingMeta = false;
       });
+      if (_isCreate && _customerId != null) {
+        try {
+          final customer = await ref.read(crmApiProvider)
+              .get('/customers/$_customerId');
+          if (mounted && _current) {
+            setState(() => _customerName = crmText(customer['name']));
+          }
+        } catch (_) {
+          if (mounted && _current) setState(() => _customerId = null);
+        }
+      }
     } catch (error) {
       if (!mounted || !_current) return;
       setState(() {
@@ -274,6 +296,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
       return true;
     }
     if (_parentChanged && _can('parentTaskId')) return true;
+    if (_customerChanged && _can('customerId')) return true;
     if (_scheduleChanged(existing)) return true;
     return false;
   }
@@ -480,6 +503,42 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
     }
   }
 
+  Future<void> _pickCustomer() async {
+    final api = ref.read(crmApiProvider);
+    final results = await Future.wait([
+      api.get('/summary'), api.get('/customers', {'limit': 200}),
+    ]);
+    if (!mounted || !_current) return;
+    final summary = results[0];
+    final grants = crmRows(summary['grants']).where((grant) =>
+        grant['category'] == 'task_link' && grant['action'] == 'create').toList();
+    final rows = crmRows(results[1]['items']).where((row) =>
+        summary['founder'] == true || grants.any((grant) =>
+            grant['allCustomers'] == true || grant['customerId'] == row['id'])).toList();
+    final chosen = await showDialog<Map<String, Object?>>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('关联客户'),
+        content: SizedBox(width: 400, height: 400,
+          child: ListView(children: [
+            for (final row in rows) ListTile(
+              title: Text(crmText(row['name'])),
+              onTap: () => Navigator.pop(context, row),
+            ),
+          ])),
+        actions: [TextButton(onPressed: () => Navigator.pop(context),
+            child: const Text('取消'))],
+      ),
+    );
+    if (chosen == null || !mounted || !_current) return;
+    setState(() {
+      _customerId = crmText(chosen['id']);
+      _customerName = crmText(chosen['name']);
+      _customerChanged = true;
+      _dirty = true;
+    });
+  }
+
   Future<void> _save() async {
     if (!_current || _saving) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -642,6 +701,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
       'assigneeIds': [for (final person in _assignees) person.id],
       'tagIds': _selectedTagIds,
       'parentTaskId': ?_parentTaskId,
+      'customerId': ?_customerId,
     };
   }
 
@@ -686,6 +746,9 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
     }
     if (_parentChanged && _can('parentTaskId')) {
       payload['parentTaskId'] = _parentTaskId;
+    }
+    if (_customerChanged && _can('customerId')) {
+      payload['customerId'] = _customerId;
     }
     if (_can('progressNote') &&
         _progressController.text.trim() != existing.progressNote) {
@@ -1129,6 +1192,24 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
                             label: const Text('新建公司标签'),
                           ),
                         ),
+                    ],
+                    if (_can('customerId') || _customerId != null) ...[
+                      const SizedBox(height: 16),
+                      Text('关联客户', style: Theme.of(context).textTheme.labelLarge),
+                      Row(children: [
+                        Expanded(child: Text(_customerName ??
+                            (_customerId == null ? '未关联' : '已关联客户'))),
+                        if (_can('customerId')) TextButton(
+                          onPressed: _saving ? null : _pickCustomer,
+                          child: const Text('选择/更换')),
+                        if (_can('customerId') && _customerId != null)
+                          TextButton(onPressed: () => setState(() {
+                            _customerId = null;
+                            _customerName = null;
+                            _customerChanged = true;
+                            _dirty = true;
+                          }), child: const Text('清除')),
+                      ]),
                     ],
                     if (_can('parentTaskId')) ...[
                       const SizedBox(height: 16),

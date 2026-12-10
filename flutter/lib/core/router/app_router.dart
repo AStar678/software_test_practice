@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/password_change_page.dart';
-import '../../features/business/presentation/business_pages.dart';
+import '../../features/crm/crm_workspace_page.dart';
+import '../../features/crm/crm_customer_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/approvals/presentation/approvals_pages.dart';
 import '../../features/daily_items/presentation/daily_item_pages.dart';
@@ -200,65 +201,52 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.business,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const BusinessWorkspacePage(),
+        builder: (context, state) => const CrmWorkspacePage(),
+      ),
+      GoRoute(
+        path: '/business/report',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const CrmWorkspacePage(section: 'report'),
+      ),
+      GoRoute(
+        path: '/business/import',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const CrmWorkspacePage(section: 'import'),
+      ),
+      GoRoute(
+        path: '/business/templates',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const CrmWorkspacePage(section: 'templates'),
       ),
       GoRoute(
         path: AppRoutes.businessCustomers,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
-            const BusinessWorkspacePage(initialView: 'customers'),
+            const CrmWorkspacePage(section: 'customers'),
       ),
       GoRoute(
         path: AppRoutes.businessRecords,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
-            const BusinessWorkspacePage(initialView: 'records'),
+            const CrmWorkspacePage(section: 'records'),
       ),
       GoRoute(
         path: AppRoutes.businessStats,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
-            const BusinessWorkspacePage(initialView: 'stats'),
+            const CrmWorkspacePage(section: 'report'),
       ),
       GoRoute(
         path: AppRoutes.businessGrants,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
-            const BusinessWorkspacePage(initialView: 'grants'),
-        routes: [
-          GoRoute(
-            path: ':id',
-            builder: (context, state) => BusinessWorkspacePage(
-              initialView: 'grants',
-              grantEmployeeId: state.pathParameters['id']!,
-            ),
-          ),
-        ],
-      ),
-      GoRoute(
-        path: AppRoutes.businessRecordNew,
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => BusinessRecordFormPage(
-          initialCustomerId: state.uri.queryParameters['customerId'],
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.businessRecordEditPattern,
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            BusinessRecordFormPage(recordId: state.pathParameters['id']),
-      ),
-      GoRoute(
-        path: AppRoutes.businessRecordPattern,
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            BusinessRecordPage(recordId: state.pathParameters['id'] ?? ''),
+            const CrmWorkspacePage(section: 'grants'),
       ),
       GoRoute(
         path: AppRoutes.businessCustomerPattern,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
-            BusinessCustomerPage(customerId: state.pathParameters['id'] ?? ''),
+            CrmCustomerPage(customerId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: AppRoutes.homeEvents,
@@ -280,7 +268,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.taskNew,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
-            TaskCreatePage(parentId: state.uri.queryParameters['parent']),
+            TaskCreatePage(parentId: state.uri.queryParameters['parent'],
+                customerId: state.uri.queryParameters['customerId']),
       ),
       GoRoute(
         path: AppRoutes.taskTable,

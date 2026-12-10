@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-07T11:58:44.809547+00:00",
+  "updated": "2026-12-10T08:08:36.970137+00:00",
   "checks": [
     {
       "check": "V44 adds the task-version customer reference",
@@ -26,7 +26,7 @@
       "pass": true,
       "evidence": {
         "code": "INVALID_INPUT",
-        "message": "å®¢æˆ·å…³è”æƒé™åªæ”¯æŒæŸ¥çœ‹ã€æ·»åŠ æˆ–è§£é™¤"
+        "message": "¿Í»§¹ØÁªÈ¨ÏŞÖ»Ö§³Ö²é¿´¡¢Ìí¼Ó»ò½â³ı"
       }
     },
     {
@@ -34,7 +34,7 @@
       "pass": true,
       "evidence": {
         "code": "INVALID_INPUT",
-        "message": "å®¢æˆ·å…³è”æƒé™ä¸ç»‘å®šä¿¡æ¯å¡æˆ–å­—æ®µ"
+        "message": "¿Í»§¹ØÁªÈ¨ÏŞ²»°ó¶¨ĞÅÏ¢¿¨»ò×Ö¶Î"
       }
     },
     {
@@ -43,7 +43,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "6d139ad9-b17f-4ceb-9f51-7315116da666",
+          "id": "bbb9b8e9-eb12-4335-9d5d-141e537a3800",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -52,9 +52,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:40.998673Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:40.999489Z",
+          "effectiveFrom": "2026-12-10T08:08:30.456186Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.458656Z",
           "warnings": [
             "NAME_READ_REQUIRED"
           ]
@@ -65,7 +65,7 @@
       "check": "a customer-link read grant without the name warns the grant UI",
       "pass": true,
       "evidence": {
-        "id": "6d139ad9-b17f-4ceb-9f51-7315116da666",
+        "id": "bbb9b8e9-eb12-4335-9d5d-141e537a3800",
         "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
         "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
         "allCustomers": false,
@@ -74,9 +74,9 @@
         "fieldKey": "",
         "collection": true,
         "action": "read",
-        "effectiveFrom": "2026-12-07T11:58:40.998673Z",
-        "expiresAt": "2026-12-07T13:58:40.971637Z",
-        "updatedAt": "2026-12-07T11:58:40.999489Z",
+        "effectiveFrom": "2026-12-10T08:08:30.456186Z",
+        "expiresAt": "2026-12-10T10:08:30.345693Z",
+        "updatedAt": "2026-12-10T08:08:30.458656Z",
         "warnings": [
           "NAME_READ_REQUIRED"
         ]
@@ -88,7 +88,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "ad925da5-1696-4cb4-a948-8c8a44369622",
+          "id": "2b130b88-d72c-4d79-89c3-20ca7e736406",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -97,9 +97,9 @@
           "fieldKey": "name",
           "collection": false,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:41.007244Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.007693Z",
+          "effectiveFrom": "2026-12-10T08:08:30.476186Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.478584Z",
           "warnings": []
         }
       }
@@ -110,7 +110,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "6d139ad9-b17f-4ceb-9f51-7315116da666",
+          "id": "bbb9b8e9-eb12-4335-9d5d-141e537a3800",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -119,9 +119,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:41.014869Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.015253Z",
+          "effectiveFrom": "2026-12-10T08:08:30.519362Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.520296Z",
           "warnings": []
         }
       }
@@ -132,7 +132,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "43d2e566-b7bc-4939-a9a6-a9b9c26f3263",
+          "id": "69c1b38b-9b52-4690-b913-ca764d04dd6c",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -141,9 +141,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "create",
-          "effectiveFrom": "2026-12-07T11:58:41.022435Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.022868Z",
+          "effectiveFrom": "2026-12-10T08:08:30.551374Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.552623Z",
           "warnings": []
         }
       }
@@ -154,7 +154,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "1b0d66a0-0141-4352-a6e4-af111989330f",
+          "id": "ce903ee4-cb06-412f-8f3b-a078869d8710",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -163,9 +163,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "delete",
-          "effectiveFrom": "2026-12-07T11:58:41.029023Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.029416Z",
+          "effectiveFrom": "2026-12-10T08:08:30.569375Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.570114Z",
           "warnings": []
         }
       }
@@ -176,7 +176,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "ad925da5-1696-4cb4-a948-8c8a44369622",
+          "id": "2b130b88-d72c-4d79-89c3-20ca7e736406",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -185,9 +185,9 @@
           "fieldKey": "name",
           "collection": false,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:41.036117Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.036447Z",
+          "effectiveFrom": "2026-12-10T08:08:30.588374Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.589407Z",
           "warnings": []
         }
       }
@@ -198,7 +198,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "6d139ad9-b17f-4ceb-9f51-7315116da666",
+          "id": "bbb9b8e9-eb12-4335-9d5d-141e537a3800",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -207,9 +207,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:41.042398Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.042736Z",
+          "effectiveFrom": "2026-12-10T08:08:30.626716Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.627509Z",
           "warnings": []
         }
       }
@@ -220,7 +220,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "43d2e566-b7bc-4939-a9a6-a9b9c26f3263",
+          "id": "69c1b38b-9b52-4690-b913-ca764d04dd6c",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -229,9 +229,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "create",
-          "effectiveFrom": "2026-12-07T11:58:41.048623Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.048989Z",
+          "effectiveFrom": "2026-12-10T08:08:30.658715Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.659984Z",
           "warnings": []
         }
       }
@@ -242,7 +242,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "1b0d66a0-0141-4352-a6e4-af111989330f",
+          "id": "ce903ee4-cb06-412f-8f3b-a078869d8710",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -251,9 +251,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "delete",
-          "effectiveFrom": "2026-12-07T11:58:41.056002Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.056301Z",
+          "effectiveFrom": "2026-12-10T08:08:30.692276Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.693125Z",
           "warnings": []
         }
       }
@@ -264,7 +264,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "823f490e-1b41-402f-8c65-b9d0cfae13ae",
+          "id": "e1c8edf8-bf5d-41c3-b913-3061fa7bf619",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
           "allCustomers": false,
@@ -273,9 +273,9 @@
           "fieldKey": "name",
           "collection": false,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:41.061811Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.062172Z",
+          "effectiveFrom": "2026-12-10T08:08:30.708277Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.709825Z",
           "warnings": []
         }
       }
@@ -286,7 +286,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "84856719-270b-4d0d-8e55-a9ad23f21279",
+          "id": "c9b88310-c517-4ab4-abe3-de731a1ccc43",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
           "allCustomers": false,
@@ -295,9 +295,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:41.067594Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.067908Z",
+          "effectiveFrom": "2026-12-10T08:08:30.736770Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.737748Z",
           "warnings": []
         }
       }
@@ -308,7 +308,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "cdb738e5-fffe-4d5f-a6ea-c1b011e08990",
+          "id": "403c78f5-ec97-4a85-9770-c76274bd292f",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
           "allCustomers": false,
@@ -317,9 +317,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "create",
-          "effectiveFrom": "2026-12-07T11:58:41.073651Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.073973Z",
+          "effectiveFrom": "2026-12-10T08:08:30.752770Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.754019Z",
           "warnings": []
         }
       }
@@ -330,7 +330,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "51841650-9b25-4ac1-9864-0ff29e755dbb",
+          "id": "fdae4718-13c6-4b4f-a55b-61c8cd0aaffa",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
           "allCustomers": false,
@@ -339,9 +339,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "delete",
-          "effectiveFrom": "2026-12-07T11:58:41.079357Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.079662Z",
+          "effectiveFrom": "2026-12-10T08:08:30.766770Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.768130Z",
           "warnings": []
         }
       }
@@ -352,7 +352,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "59e015d2-ee46-46f5-ae7b-61c7d6bc90ab",
+          "id": "fbf2f76e-52dc-4c27-a57f-52e37968d2d6",
           "employeeId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -361,9 +361,9 @@
           "fieldKey": "name",
           "collection": false,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:41.084765Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.085077Z",
+          "effectiveFrom": "2026-12-10T08:08:30.782771Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.783684Z",
           "warnings": []
         }
       }
@@ -374,7 +374,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "737f0e21-8d4a-4ced-8561-a762bb51e788",
+          "id": "fc8c2ad3-7e30-4136-8ecc-a5c8ecf7f72e",
           "employeeId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -383,9 +383,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:41.090017Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.090294Z",
+          "effectiveFrom": "2026-12-10T08:08:30.816245Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.817668Z",
           "warnings": []
         }
       }
@@ -396,7 +396,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "10642784-c680-4792-b1ba-6b2bf11024d2",
+          "id": "238bf687-0ca1-42ea-b990-9325b89a3b00",
           "employeeId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
           "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
           "allCustomers": false,
@@ -405,9 +405,9 @@
           "fieldKey": "name",
           "collection": false,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:41.095282Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.095578Z",
+          "effectiveFrom": "2026-12-10T08:08:30.846069Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.847071Z",
           "warnings": []
         }
       }
@@ -418,7 +418,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "405f990e-3581-4fcd-886c-235428198c21",
+          "id": "56ab7dea-2af8-46fb-8278-da065732c05c",
           "employeeId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
           "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
           "allCustomers": false,
@@ -427,9 +427,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:41.100586Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:41.100843Z",
+          "effectiveFrom": "2026-12-10T08:08:30.860069Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:30.860874Z",
           "warnings": []
         }
       }
@@ -438,8 +438,8 @@
       "check": "founder creates a published linked task",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "3e591b48-b230-4619-a33c-52990c307254",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "cb8f5021-abc4-49b4-9d91-0fe404e35195",
         "outcome": "direct",
         "rowVersion": 2
       }
@@ -449,30 +449,30 @@
       "pass": true,
       "evidence": {
         "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-        "name": "é’ç¦¾æ–‡åˆ›"
+        "name": "ÇàºÌÎÄ´´"
       }
     },
     {
       "check": "an assignee without CRM grants sees the task but no customer",
       "pass": true,
       "evidence": {
-        "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "id": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "versionNo": 1,
-        "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
-        "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+        "title": "¿Í»§¹ØÁªÈÎÎñ¼×",
+        "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
         "acceptanceCriteria": "",
         "priority": "medium",
         "allDay": false,
-        "startAt": "2026-12-07T10:58:40.971637Z",
-        "dueAt": "2026-12-09T11:58:40.971637Z",
+        "startAt": "2026-12-10T07:08:30.345693Z",
+        "dueAt": "2026-12-12T08:08:30.345693Z",
         "startDate": null,
         "dueDate": null,
         "executionState": "todo",
         "progressNote": "",
         "status": "applied",
         "createdBy": "274137c8-058b-31fb-9eb8-579e51c35faf",
-        "createdAt": "2026-12-07T11:58:41.111079Z",
+        "createdAt": "2026-12-10T08:08:30.907071Z",
         "allDayCutoffTime": null,
         "assigneeIds": [
           "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -484,8 +484,8 @@
         "tag": null,
         "parentTaskId": null,
         "parentUnavailable": false,
-        "versionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
-        "currentVersionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
+        "versionId": "36e53a4c-38e6-4340-8dc7-bd3c3a12c1ad",
+        "currentVersionId": "36e53a4c-38e6-4340-8dc7-bd3c3a12c1ad",
         "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
         "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
         "rowVersion": 2,
@@ -493,7 +493,7 @@
         "scheduleVersion": 1,
         "dueVersion": 1,
         "published": true,
-        "updatedAt": "2026-12-07T11:58:41.116373Z",
+        "updatedAt": "2026-12-10T08:08:30.919071Z",
         "pending": false,
         "frozen": false,
         "pendingKind": null,
@@ -523,39 +523,39 @@
             "0b4e4685-3490-31f4-b6eb-b5100dd61642"
           ],
           "reason": "direct-manager",
-          "reasonText": "æŒ‰æœ¬æ¬¡æ“ä½œè€…çš„ç›´å±ä¸Šçº§å®¡æ ¸",
+          "reasonText": "°´±¾´Î²Ù×÷ÕßµÄÖ±ÊôÉÏ¼¶ÉóºË",
           "authzVersion": 2,
           "reviewerAvailable": true,
           "blocked": false,
           "creation": false,
           "participants": [
             {
-              "displayName": "æŸæ‹‰å›¾",
-              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+              "displayName": "°ØÀ­Í¼"
             },
             {
-              "displayName": "æ¬§å‡ é‡Œå¾—",
-              "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+              "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+              "displayName": "Å·¼¸ÀïµÃ"
             }
           ]
         },
         "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
         "participants": [
           {
-            "displayName": "æŸæ‹‰å›¾",
-            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+            "displayName": "°ØÀ­Í¼"
           },
           {
-            "displayName": "è‹æ™¯æ˜•",
-            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+            "displayName": "ËÕ¾°ê¿"
           },
           {
-            "displayName": "äºšé‡Œå£«å¤šå¾·",
-            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "displayName": "ÑÇÀïÊ¿¶àµÂ"
           },
           {
-            "displayName": "æ¬§å‡ é‡Œå¾—",
-            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "Å·¼¸ÀïµÃ"
           }
         ],
         "pinned": false,
@@ -573,23 +573,23 @@
       "pass": true,
       "evidence": [
         {
-          "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 1,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "applied",
           "createdBy": "274137c8-058b-31fb-9eb8-579e51c35faf",
-          "createdAt": "2026-12-07T11:58:41.111079Z",
+          "createdAt": "2026-12-10T08:08:30.907071Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -601,8 +601,8 @@
           "tag": null,
           "parentTaskId": null,
           "parentUnavailable": false,
-          "versionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
-          "currentVersionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
+          "versionId": "36e53a4c-38e6-4340-8dc7-bd3c3a12c1ad",
+          "currentVersionId": "36e53a4c-38e6-4340-8dc7-bd3c3a12c1ad",
           "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
           "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
           "rowVersion": 2,
@@ -610,7 +610,7 @@
           "scheduleVersion": 1,
           "dueVersion": 1,
           "published": true,
-          "updatedAt": "2026-12-07T11:58:41.116373Z",
+          "updatedAt": "2026-12-10T08:08:30.919071Z",
           "pending": false,
           "frozen": false,
           "pendingKind": null,
@@ -640,39 +640,39 @@
               "0b4e4685-3490-31f4-b6eb-b5100dd61642"
             ],
             "reason": "direct-manager",
-            "reasonText": "æŒ‰æœ¬æ¬¡æ“ä½œè€…çš„ç›´å±ä¸Šçº§å®¡æ ¸",
+            "reasonText": "°´±¾´Î²Ù×÷ÕßµÄÖ±ÊôÉÏ¼¶ÉóºË",
             "authzVersion": 2,
             "reviewerAvailable": true,
             "blocked": false,
             "creation": false,
             "participants": [
               {
-                "displayName": "æŸæ‹‰å›¾",
-                "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+                "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+                "displayName": "°ØÀ­Í¼"
               },
               {
-                "displayName": "æ¬§å‡ é‡Œå¾—",
-                "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+                "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+                "displayName": "Å·¼¸ÀïµÃ"
               }
             ]
           },
           "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
           "participants": [
             {
-              "displayName": "æŸæ‹‰å›¾",
-              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+              "displayName": "°ØÀ­Í¼"
             },
             {
-              "displayName": "è‹æ™¯æ˜•",
-              "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+              "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+              "displayName": "ËÕ¾°ê¿"
             },
             {
-              "displayName": "äºšé‡Œå£«å¤šå¾·",
-              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "displayName": "ÑÇÀïÊ¿¶àµÂ"
             },
             {
-              "displayName": "æ¬§å‡ é‡Œå¾—",
-              "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+              "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+              "displayName": "Å·¼¸ÀïµÃ"
             }
           ],
           "pinned": false
@@ -684,23 +684,23 @@
       "pass": true,
       "evidence": [
         {
-          "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 1,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "applied",
           "createdBy": "274137c8-058b-31fb-9eb8-579e51c35faf",
-          "createdAt": "2026-12-07T11:58:41.111079Z",
+          "createdAt": "2026-12-10T08:08:30.907071Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -714,10 +714,10 @@
           "parentUnavailable": false,
           "customer": {
             "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "name": "é’ç¦¾æ–‡åˆ›"
+            "name": "ÇàºÌÎÄ´´"
           },
-          "versionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
-          "currentVersionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
+          "versionId": "36e53a4c-38e6-4340-8dc7-bd3c3a12c1ad",
+          "currentVersionId": "36e53a4c-38e6-4340-8dc7-bd3c3a12c1ad",
           "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
           "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
           "rowVersion": 2,
@@ -725,7 +725,7 @@
           "scheduleVersion": 1,
           "dueVersion": 1,
           "published": true,
-          "updatedAt": "2026-12-07T11:58:41.116373Z",
+          "updatedAt": "2026-12-10T08:08:30.919071Z",
           "pending": false,
           "frozen": false,
           "pendingKind": null,
@@ -755,39 +755,39 @@
               "0b4e4685-3490-31f4-b6eb-b5100dd61642"
             ],
             "reason": "direct-manager",
-            "reasonText": "æŒ‰æœ¬æ¬¡æ“ä½œè€…çš„ç›´å±ä¸Šçº§å®¡æ ¸",
+            "reasonText": "°´±¾´Î²Ù×÷ÕßµÄÖ±ÊôÉÏ¼¶ÉóºË",
             "authzVersion": 2,
             "reviewerAvailable": true,
             "blocked": false,
             "creation": false,
             "participants": [
               {
-                "displayName": "æŸæ‹‰å›¾",
-                "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+                "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+                "displayName": "°ØÀ­Í¼"
               },
               {
-                "displayName": "äºšé‡Œå£«å¤šå¾·",
-                "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+                "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+                "displayName": "ÑÇÀïÊ¿¶àµÂ"
               }
             ]
           },
           "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
           "participants": [
             {
-              "displayName": "æŸæ‹‰å›¾",
-              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+              "displayName": "°ØÀ­Í¼"
             },
             {
-              "displayName": "è‹æ™¯æ˜•",
-              "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+              "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+              "displayName": "ËÕ¾°ê¿"
             },
             {
-              "displayName": "äºšé‡Œå£«å¤šå¾·",
-              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "displayName": "ÑÇÀïÊ¿¶àµÂ"
             },
             {
-              "displayName": "æ¬§å‡ é‡Œå¾—",
-              "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+              "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+              "displayName": "Å·¼¸ÀïµÃ"
             }
           ],
           "pinned": false
@@ -798,8 +798,8 @@
       "check": "a second linked task is published",
       "pass": true,
       "evidence": {
-        "taskId": "b246e82f-bb1d-4407-b40e-0e19504b5f7a",
-        "requestId": "a97a9b46-88ee-449c-9092-958a201f6b0e",
+        "taskId": "e7125f0d-99b4-4f1c-a0e7-9d2e0a8cc48e",
+        "requestId": "69248c0d-1e34-4f86-9003-c77a84d65ec8",
         "outcome": "direct",
         "rowVersion": 2
       }
@@ -808,8 +808,8 @@
       "check": "an employee creates a pending linked task",
       "pass": true,
       "evidence": {
-        "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
-        "requestId": "8cbbc9f0-bf4c-4eb4-b15a-4c2989004bc8",
+        "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
+        "requestId": "072b7609-6236-4c6c-8896-68e602421920",
         "outcome": "pending",
         "rowVersion": 1
       }
@@ -820,13 +820,13 @@
       "evidence": {
         "items": [
           {
-            "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-            "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+            "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+            "title": "¿Í»§¹ØÁªÈÎÎñ¼×",
             "priority": "medium",
             "executionState": "todo",
             "allDay": false,
-            "startAt": "2026-12-07T10:58:40.971637Z",
-            "dueAt": "2026-12-09T11:58:40.971637Z",
+            "startAt": "2026-12-10T07:08:30.345693Z",
+            "dueAt": "2026-12-12T08:08:30.345693Z",
             "startDate": null,
             "dueDate": null,
             "assigneeIds": [
@@ -834,7 +834,7 @@
               "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
             ],
             "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "customerName": "é’ç¦¾æ–‡åˆ›",
+            "customerName": "ÇàºÌÎÄ´´",
             "overdue": false
           }
         ],
@@ -849,23 +849,23 @@
       "check": "the applicant can see its own proposed customer while pending",
       "pass": true,
       "evidence": {
-        "id": "974ddda8-77cb-4b1b-9c4c-9116f199af6b",
-        "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+        "id": "25c9d196-2512-4ecd-9de8-2bc64d64c802",
+        "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
         "versionNo": 1,
-        "title": "å¾…å®¡å…³è”ä»»åŠ¡",
-        "description": "å¾…å®¡å…³è”ä»»åŠ¡",
+        "title": "´ıÉó¹ØÁªÈÎÎñ",
+        "description": "´ıÉó¹ØÁªÈÎÎñ",
         "acceptanceCriteria": "",
         "priority": "medium",
         "allDay": false,
-        "startAt": "2026-12-07T10:58:40.971637Z",
-        "dueAt": "2026-12-08T11:58:40.971637Z",
+        "startAt": "2026-12-10T07:08:30.345693Z",
+        "dueAt": "2026-12-11T08:08:30.345693Z",
         "startDate": null,
         "dueDate": null,
         "executionState": "todo",
         "progressNote": "",
         "status": "proposed",
         "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-        "createdAt": "2026-12-07T11:58:41.180435Z",
+        "createdAt": "2026-12-10T08:08:31.124867Z",
         "allDayCutoffTime": null,
         "assigneeIds": [
           "8753895b-2df0-3b5e-a588-ff82986d4a2b"
@@ -878,7 +878,7 @@
         "parentUnavailable": false,
         "customer": {
           "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "name": "é’ç¦¾æ–‡åˆ›"
+          "name": "ÇàºÌÎÄ´´"
         }
       }
     },
@@ -886,23 +886,23 @@
       "check": "the reviewer with CRM read sees the proposed customer without a diff",
       "pass": true,
       "evidence": {
-        "id": "974ddda8-77cb-4b1b-9c4c-9116f199af6b",
-        "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+        "id": "25c9d196-2512-4ecd-9de8-2bc64d64c802",
+        "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
         "versionNo": 1,
-        "title": "å¾…å®¡å…³è”ä»»åŠ¡",
-        "description": "å¾…å®¡å…³è”ä»»åŠ¡",
+        "title": "´ıÉó¹ØÁªÈÎÎñ",
+        "description": "´ıÉó¹ØÁªÈÎÎñ",
         "acceptanceCriteria": "",
         "priority": "medium",
         "allDay": false,
-        "startAt": "2026-12-07T10:58:40.971637Z",
-        "dueAt": "2026-12-08T11:58:40.971637Z",
+        "startAt": "2026-12-10T07:08:30.345693Z",
+        "dueAt": "2026-12-11T08:08:30.345693Z",
         "startDate": null,
         "dueDate": null,
         "executionState": "todo",
         "progressNote": "",
         "status": "proposed",
         "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-        "createdAt": "2026-12-07T11:58:41.180435Z",
+        "createdAt": "2026-12-10T08:08:31.124867Z",
         "allDayCutoffTime": null,
         "assigneeIds": [
           "8753895b-2df0-3b5e-a588-ff82986d4a2b"
@@ -915,15 +915,15 @@
         "parentUnavailable": false,
         "customer": {
           "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "name": "é’ç¦¾æ–‡åˆ›"
+          "name": "ÇàºÌÎÄ´´"
         }
       }
     },
     {
-      "check": "a pending request exists for 703662",
+      "check": "a pending request exists for 54ff1b",
       "pass": true,
       "evidence": [
-        "8cbbc9f0-bf4c-4eb4-b15a-4c2989004bc8",
+        "072b7609-6236-4c6c-8896-68e602421920",
         "0b4e4685-3490-31f4-b6eb-b5100dd61642",
         "1"
       ]
@@ -932,8 +932,8 @@
       "check": "reviewer reads the pending approval",
       "pass": true,
       "evidence": {
-        "requestId": "8cbbc9f0-bf4c-4eb4-b15a-4c2989004bc8",
-        "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+        "requestId": "072b7609-6236-4c6c-8896-68e602421920",
+        "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
         "taskDeleted": false,
         "taskDeletedAt": null,
         "kind": "create",
@@ -944,11 +944,11 @@
         "rowVersion": 1,
         "previousState": "todo",
         "exemptionReason": null,
-        "createdAt": "2026-12-07T11:58:41.179009Z",
+        "createdAt": "2026-12-10T08:08:31.122868Z",
         "decidedAt": null,
-        "applicableDeadline": "2026-12-08T11:58:40.971637Z",
+        "applicableDeadline": "2026-12-11T08:08:30.345693Z",
         "expiredAt": null,
-        "title": "å¾…å®¡å…³è”ä»»åŠ¡",
+        "title": "´ıÉó¹ØÁªÈÎÎñ",
         "versionNo": 1,
         "route": {
           "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
@@ -957,40 +957,40 @@
             "0b4e4685-3490-31f4-b6eb-b5100dd61642"
           ],
           "reason": "direct-manager",
-          "reasonText": "æŒ‰æœ¬æ¬¡æ“ä½œè€…çš„ç›´å±ä¸Šçº§å®¡æ ¸",
+          "reasonText": "°´±¾´Î²Ù×÷ÕßµÄÖ±ÊôÉÏ¼¶ÉóºË",
           "authzVersion": 2,
           "reviewerAvailable": true,
           "blocked": false,
           "creation": true,
           "participants": [
             {
-              "displayName": "æŸæ‹‰å›¾",
-              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+              "displayName": "°ØÀ­Í¼"
             },
             {
-              "displayName": "äºšé‡Œå£«å¤šå¾·",
-              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "displayName": "ÑÇÀïÊ¿¶àµÂ"
             }
           ]
         },
         "proposedVersion": {
-          "id": "974ddda8-77cb-4b1b-9c4c-9116f199af6b",
-          "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
+          "id": "25c9d196-2512-4ecd-9de8-2bc64d64c802",
+          "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
           "versionNo": 1,
-          "title": "å¾…å®¡å…³è”ä»»åŠ¡",
-          "description": "å¾…å®¡å…³è”ä»»åŠ¡",
+          "title": "´ıÉó¹ØÁªÈÎÎñ",
+          "description": "´ıÉó¹ØÁªÈÎÎñ",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-11T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "proposed",
           "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "createdAt": "2026-12-07T11:58:41.180435Z",
+          "createdAt": "2026-12-10T08:08:31.124867Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b"
@@ -1003,7 +1003,7 @@
           "parentUnavailable": false,
           "customer": {
             "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "name": "é’ç¦¾æ–‡åˆ›"
+            "name": "ÇàºÌÎÄ´´"
           }
         },
         "baseVersionId": null,
@@ -1011,12 +1011,12 @@
         "diff": [],
         "participants": [
           {
-            "displayName": "æŸæ‹‰å›¾",
-            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+            "displayName": "°ØÀ­Í¼"
           },
           {
-            "displayName": "äºšé‡Œå£«å¤šå¾·",
-            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "displayName": "ÑÇÀïÊ¿¶àµÂ"
           }
         ],
         "records": []
@@ -1026,8 +1026,8 @@
       "check": "the pending creation is approved and published",
       "pass": true,
       "evidence": {
-        "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
-        "requestId": "8cbbc9f0-bf4c-4eb4-b15a-4c2989004bc8",
+        "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
+        "requestId": "072b7609-6236-4c6c-8896-68e602421920",
         "outcome": "approved",
         "rowVersion": 2,
         "requestRowVersion": 2
@@ -1039,30 +1039,30 @@
       "evidence": {
         "items": [
           {
-            "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
-            "title": "å¾…å®¡å…³è”ä»»åŠ¡",
+            "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
+            "title": "´ıÉó¹ØÁªÈÎÎñ",
             "priority": "medium",
             "executionState": "todo",
             "allDay": false,
-            "startAt": "2026-12-07T10:58:40.971637Z",
-            "dueAt": "2026-12-08T11:58:40.971637Z",
+            "startAt": "2026-12-10T07:08:30.345693Z",
+            "dueAt": "2026-12-11T08:08:30.345693Z",
             "startDate": null,
             "dueDate": null,
             "assigneeIds": [
               "8753895b-2df0-3b5e-a588-ff82986d4a2b"
             ],
             "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "customerName": "é’ç¦¾æ–‡åˆ›",
+            "customerName": "ÇàºÌÎÄ´´",
             "overdue": false
           },
           {
-            "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-            "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+            "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+            "title": "¿Í»§¹ØÁªÈÎÎñ¼×",
             "priority": "medium",
             "executionState": "todo",
             "allDay": false,
-            "startAt": "2026-12-07T10:58:40.971637Z",
-            "dueAt": "2026-12-09T11:58:40.971637Z",
+            "startAt": "2026-12-10T07:08:30.345693Z",
+            "dueAt": "2026-12-12T08:08:30.345693Z",
             "startDate": null,
             "dueDate": null,
             "assigneeIds": [
@@ -1070,7 +1070,7 @@
               "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
             ],
             "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "customerName": "é’ç¦¾æ–‡åˆ›",
+            "customerName": "ÇàºÌÎÄ´´",
             "overdue": false
           }
         ],
@@ -1085,8 +1085,8 @@
       "check": "a normal edit without customerId is accepted",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "b7b41b7b-89b3-4036-9c78-4559d35c1d1d",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "3c21f4ae-a3b3-47a7-b8fd-30271a61c857",
         "outcome": "pending",
         "rowVersion": 3
       }
@@ -1096,14 +1096,14 @@
       "pass": true,
       "evidence": {
         "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-        "name": "é’ç¦¾æ–‡åˆ›"
+        "name": "ÇàºÌÎÄ´´"
       }
     },
     {
-      "check": "a pending request exists for 2fc875",
+      "check": "a pending request exists for f9ac7c",
       "pass": true,
       "evidence": [
-        "b7b41b7b-89b3-4036-9c78-4559d35c1d1d",
+        "3c21f4ae-a3b3-47a7-b8fd-30271a61c857",
         "0b4e4685-3490-31f4-b6eb-b5100dd61642",
         "1"
       ]
@@ -1112,8 +1112,8 @@
       "check": "reviewer reads the pending approval",
       "pass": true,
       "evidence": {
-        "requestId": "b7b41b7b-89b3-4036-9c78-4559d35c1d1d",
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "3c21f4ae-a3b3-47a7-b8fd-30271a61c857",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "taskDeleted": false,
         "taskDeletedAt": null,
         "kind": "change",
@@ -1124,11 +1124,11 @@
         "rowVersion": 1,
         "previousState": "todo",
         "exemptionReason": null,
-        "createdAt": "2026-12-07T11:58:41.727380Z",
+        "createdAt": "2026-12-10T08:08:31.922241Z",
         "decidedAt": null,
-        "applicableDeadline": "2026-12-09T11:58:40.971637Z",
+        "applicableDeadline": "2026-12-12T08:08:30.345693Z",
         "expiredAt": null,
-        "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+        "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
         "versionNo": 2,
         "route": {
           "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
@@ -1137,40 +1137,40 @@
             "0b4e4685-3490-31f4-b6eb-b5100dd61642"
           ],
           "reason": "direct-manager",
-          "reasonText": "æŒ‰æœ¬æ¬¡æ“ä½œè€…çš„ç›´å±ä¸Šçº§å®¡æ ¸",
+          "reasonText": "°´±¾´Î²Ù×÷ÕßµÄÖ±ÊôÉÏ¼¶ÉóºË",
           "authzVersion": 2,
           "reviewerAvailable": true,
           "blocked": false,
           "creation": false,
           "participants": [
             {
-              "displayName": "æŸæ‹‰å›¾",
-              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+              "displayName": "°ØÀ­Í¼"
             },
             {
-              "displayName": "äºšé‡Œå£«å¤šå¾·",
-              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "displayName": "ÑÇÀïÊ¿¶àµÂ"
             }
           ]
         },
         "proposedVersion": {
-          "id": "a026203d-0b63-4ecd-822d-58eadc62b419",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "7837875a-8104-462c-9e67-0810b4585947",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 2,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "proposed",
           "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "createdAt": "2026-12-07T11:58:41.727924Z",
+          "createdAt": "2026-12-10T08:08:31.922241Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -1184,28 +1184,28 @@
           "parentUnavailable": false,
           "customer": {
             "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "name": "é’ç¦¾æ–‡åˆ›"
+            "name": "ÇàºÌÎÄ´´"
           }
         },
-        "baseVersionId": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
+        "baseVersionId": "36e53a4c-38e6-4340-8dc7-bd3c3a12c1ad",
         "baseVersion": {
-          "id": "690ffdff-d3d1-4e4c-9301-b1bd63cc8e07",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "36e53a4c-38e6-4340-8dc7-bd3c3a12c1ad",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 1,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "applied",
           "createdBy": "274137c8-058b-31fb-9eb8-579e51c35faf",
-          "createdAt": "2026-12-07T11:58:41.113774Z",
+          "createdAt": "2026-12-10T08:08:30.913070Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -1219,42 +1219,42 @@
           "parentUnavailable": false,
           "customer": {
             "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "name": "é’ç¦¾æ–‡åˆ›"
+            "name": "ÇàºÌÎÄ´´"
           }
         },
         "diff": [
           {
-            "after": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-            "before": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
-            "field": "title"
+            "field": "title",
+            "before": "¿Í»§¹ØÁªÈÎÎñ¼×",
+            "after": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä"
           }
         ],
         "participants": [
           {
-            "displayName": "æŸæ‹‰å›¾",
-            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+            "displayName": "°ØÀ­Í¼"
           },
           {
-            "displayName": "è‹æ™¯æ˜•",
-            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+            "displayName": "ËÕ¾°ê¿"
           },
           {
-            "displayName": "äºšé‡Œå£«å¤šå¾·",
-            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "displayName": "ÑÇÀïÊ¿¶àµÂ"
           },
           {
-            "displayName": "æ¬§å‡ é‡Œå¾—",
-            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "Å·¼¸ÀïµÃ"
           }
         ],
         "records": [
           {
-            "id": "7668853c-b136-4e08-a7e5-44b93438a929",
+            "id": "2de653c5-2986-4945-9a76-80c702f94ac2",
             "authorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-            "body": "è¯„å®¡éªŒæ”¶å˜æ›´",
+            "body": "ÆÀÉóÑéÊÕ±ä¸ü",
             "kind": "change",
             "effectiveAt": null,
-            "createdAt": "2026-12-07T11:58:41.728676Z"
+            "createdAt": "2026-12-10T08:08:31.923244Z"
           }
         ]
       }
@@ -1263,8 +1263,8 @@
       "check": "the omitted-field edit is approved",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "b7b41b7b-89b3-4036-9c78-4559d35c1d1d",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "3c21f4ae-a3b3-47a7-b8fd-30271a61c857",
         "outcome": "approved",
         "rowVersion": 4,
         "requestRowVersion": 2
@@ -1275,15 +1275,15 @@
       "pass": true,
       "evidence": {
         "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-        "name": "é’ç¦¾æ–‡åˆ›"
+        "name": "ÇàºÌÎÄ´´"
       }
     },
     {
       "check": "a customer rebind requires and receives a pending approval",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "690df7fe-9c3c-4aa6-aec9-202bb35103ad",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "bfc54195-52cf-4c39-9908-ef9b13bda3d0",
         "outcome": "pending",
         "rowVersion": 5
       }
@@ -1293,7 +1293,7 @@
       "pass": true,
       "evidence": {
         "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-        "name": "é’ç¦¾æ–‡åˆ›"
+        "name": "ÇàºÌÎÄ´´"
       }
     },
     {
@@ -1309,10 +1309,10 @@
       }
     },
     {
-      "check": "a pending request exists for 2fc875",
+      "check": "a pending request exists for f9ac7c",
       "pass": true,
       "evidence": [
-        "690df7fe-9c3c-4aa6-aec9-202bb35103ad",
+        "bfc54195-52cf-4c39-9908-ef9b13bda3d0",
         "0b4e4685-3490-31f4-b6eb-b5100dd61642",
         "1"
       ]
@@ -1321,8 +1321,8 @@
       "check": "reviewer reads the pending approval",
       "pass": true,
       "evidence": {
-        "requestId": "690df7fe-9c3c-4aa6-aec9-202bb35103ad",
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "bfc54195-52cf-4c39-9908-ef9b13bda3d0",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "taskDeleted": false,
         "taskDeletedAt": null,
         "kind": "change",
@@ -1333,11 +1333,11 @@
         "rowVersion": 1,
         "previousState": "todo",
         "exemptionReason": null,
-        "createdAt": "2026-12-07T11:58:42.028416Z",
+        "createdAt": "2026-12-10T08:08:32.371090Z",
         "decidedAt": null,
-        "applicableDeadline": "2026-12-09T11:58:40.971637Z",
+        "applicableDeadline": "2026-12-12T08:08:30.345693Z",
         "expiredAt": null,
-        "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+        "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
         "versionNo": 3,
         "route": {
           "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
@@ -1346,40 +1346,40 @@
             "0b4e4685-3490-31f4-b6eb-b5100dd61642"
           ],
           "reason": "direct-manager",
-          "reasonText": "æŒ‰æœ¬æ¬¡æ“ä½œè€…çš„ç›´å±ä¸Šçº§å®¡æ ¸",
+          "reasonText": "°´±¾´Î²Ù×÷ÕßµÄÖ±ÊôÉÏ¼¶ÉóºË",
           "authzVersion": 2,
           "reviewerAvailable": true,
           "blocked": false,
           "creation": false,
           "participants": [
             {
-              "displayName": "æŸæ‹‰å›¾",
-              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+              "displayName": "°ØÀ­Í¼"
             },
             {
-              "displayName": "äºšé‡Œå£«å¤šå¾·",
-              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "displayName": "ÑÇÀïÊ¿¶àµÂ"
             }
           ]
         },
         "proposedVersion": {
-          "id": "7e85c8cd-0f4b-42cc-bbf4-b78263379507",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "76d80496-5b77-4d19-aaa9-44f9cfd3463b",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 3,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "proposed",
           "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "createdAt": "2026-12-07T11:58:42.029512Z",
+          "createdAt": "2026-12-10T08:08:32.374091Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -1393,28 +1393,28 @@
           "parentUnavailable": false,
           "customer": {
             "id": "7e763332-7b89-352e-b767-56e1916b6120",
-            "name": "è¿œå±±å­¦æ ¡"
+            "name": "Ô¶É½Ñ§Ğ£"
           }
         },
-        "baseVersionId": "a026203d-0b63-4ecd-822d-58eadc62b419",
+        "baseVersionId": "7837875a-8104-462c-9e67-0810b4585947",
         "baseVersion": {
-          "id": "a026203d-0b63-4ecd-822d-58eadc62b419",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "7837875a-8104-462c-9e67-0810b4585947",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 2,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "applied",
           "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "createdAt": "2026-12-07T11:58:41.727924Z",
+          "createdAt": "2026-12-10T08:08:31.922241Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -1428,42 +1428,42 @@
           "parentUnavailable": false,
           "customer": {
             "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "name": "é’ç¦¾æ–‡åˆ›"
+            "name": "ÇàºÌÎÄ´´"
           }
         },
         "diff": [
           {
-            "after": "è¿œå±±å­¦æ ¡",
-            "before": "é’ç¦¾æ–‡åˆ›",
-            "field": "customerId"
+            "field": "customerId",
+            "before": "ÇàºÌÎÄ´´",
+            "after": "Ô¶É½Ñ§Ğ£"
           }
         ],
         "participants": [
           {
-            "displayName": "æŸæ‹‰å›¾",
-            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+            "displayName": "°ØÀ­Í¼"
           },
           {
-            "displayName": "è‹æ™¯æ˜•",
-            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+            "displayName": "ËÕ¾°ê¿"
           },
           {
-            "displayName": "äºšé‡Œå£«å¤šå¾·",
-            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "displayName": "ÑÇÀïÊ¿¶àµÂ"
           },
           {
-            "displayName": "æ¬§å‡ é‡Œå¾—",
-            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "Å·¼¸ÀïµÃ"
           }
         ],
         "records": [
           {
-            "id": "8f9091ad-5bce-475d-b275-3de26573be7f",
+            "id": "222a5473-b5cf-41e3-9dc3-549ac4a7e83c",
             "authorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-            "body": "è¯„å®¡éªŒæ”¶å˜æ›´",
+            "body": "ÆÀÉóÑéÊÕ±ä¸ü",
             "kind": "change",
             "effectiveAt": null,
-            "createdAt": "2026-12-07T11:58:42.030175Z"
+            "createdAt": "2026-12-10T08:08:32.375090Z"
           }
         ]
       }
@@ -1472,8 +1472,8 @@
       "check": "the rebind is approved",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "690df7fe-9c3c-4aa6-aec9-202bb35103ad",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "bfc54195-52cf-4c39-9908-ef9b13bda3d0",
         "outcome": "approved",
         "rowVersion": 6,
         "requestRowVersion": 2
@@ -1484,7 +1484,7 @@
       "pass": true,
       "evidence": {
         "id": "7e763332-7b89-352e-b767-56e1916b6120",
-        "name": "è¿œå±±å­¦æ ¡"
+        "name": "Ô¶É½Ñ§Ğ£"
       }
     },
     {
@@ -1493,13 +1493,13 @@
       "evidence": {
         "items": [
           {
-            "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-            "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+            "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+            "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
             "priority": "medium",
             "executionState": "todo",
             "allDay": false,
-            "startAt": "2026-12-07T10:58:40.971637Z",
-            "dueAt": "2026-12-09T11:58:40.971637Z",
+            "startAt": "2026-12-10T07:08:30.345693Z",
+            "dueAt": "2026-12-12T08:08:30.345693Z",
             "startDate": null,
             "dueDate": null,
             "assigneeIds": [
@@ -1507,7 +1507,7 @@
               "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
             ],
             "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
-            "customerName": "è¿œå±±å­¦æ ¡",
+            "customerName": "Ô¶É½Ñ§Ğ£",
             "overdue": false
           }
         ],
@@ -1522,17 +1522,17 @@
       "check": "an explicit null starts a removal approval",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "6114472e-2de3-40a5-89c3-fd307f998337",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "816972ec-082e-48c2-8a39-2b000302cc50",
         "outcome": "pending",
         "rowVersion": 7
       }
     },
     {
-      "check": "a pending request exists for 2fc875",
+      "check": "a pending request exists for f9ac7c",
       "pass": true,
       "evidence": [
-        "6114472e-2de3-40a5-89c3-fd307f998337",
+        "816972ec-082e-48c2-8a39-2b000302cc50",
         "0b4e4685-3490-31f4-b6eb-b5100dd61642",
         "1"
       ]
@@ -1541,8 +1541,8 @@
       "check": "reviewer reads the pending approval",
       "pass": true,
       "evidence": {
-        "requestId": "6114472e-2de3-40a5-89c3-fd307f998337",
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "816972ec-082e-48c2-8a39-2b000302cc50",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "taskDeleted": false,
         "taskDeletedAt": null,
         "kind": "change",
@@ -1553,11 +1553,11 @@
         "rowVersion": 1,
         "previousState": "todo",
         "exemptionReason": null,
-        "createdAt": "2026-12-07T11:58:42.342015Z",
+        "createdAt": "2026-12-10T08:08:32.857037Z",
         "decidedAt": null,
-        "applicableDeadline": "2026-12-09T11:58:40.971637Z",
+        "applicableDeadline": "2026-12-12T08:08:30.345693Z",
         "expiredAt": null,
-        "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+        "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
         "versionNo": 4,
         "route": {
           "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
@@ -1566,40 +1566,40 @@
             "0b4e4685-3490-31f4-b6eb-b5100dd61642"
           ],
           "reason": "direct-manager",
-          "reasonText": "æŒ‰æœ¬æ¬¡æ“ä½œè€…çš„ç›´å±ä¸Šçº§å®¡æ ¸",
+          "reasonText": "°´±¾´Î²Ù×÷ÕßµÄÖ±ÊôÉÏ¼¶ÉóºË",
           "authzVersion": 2,
           "reviewerAvailable": true,
           "blocked": false,
           "creation": false,
           "participants": [
             {
-              "displayName": "æŸæ‹‰å›¾",
-              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+              "displayName": "°ØÀ­Í¼"
             },
             {
-              "displayName": "äºšé‡Œå£«å¤šå¾·",
-              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "displayName": "ÑÇÀïÊ¿¶àµÂ"
             }
           ]
         },
         "proposedVersion": {
-          "id": "e8cfed62-0ae0-4aa8-b5e5-9d069fa614f5",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "7d348558-7e2c-4b4e-9332-ad7a7bbb228b",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 4,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "proposed",
           "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "createdAt": "2026-12-07T11:58:42.342945Z",
+          "createdAt": "2026-12-10T08:08:32.859035Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -1612,25 +1612,25 @@
           "parentTaskId": null,
           "parentUnavailable": false
         },
-        "baseVersionId": "7e85c8cd-0f4b-42cc-bbf4-b78263379507",
+        "baseVersionId": "76d80496-5b77-4d19-aaa9-44f9cfd3463b",
         "baseVersion": {
-          "id": "7e85c8cd-0f4b-42cc-bbf4-b78263379507",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "76d80496-5b77-4d19-aaa9-44f9cfd3463b",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 3,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "applied",
           "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "createdAt": "2026-12-07T11:58:42.029512Z",
+          "createdAt": "2026-12-10T08:08:32.374091Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -1644,42 +1644,42 @@
           "parentUnavailable": false,
           "customer": {
             "id": "7e763332-7b89-352e-b767-56e1916b6120",
-            "name": "è¿œå±±å­¦æ ¡"
+            "name": "Ô¶É½Ñ§Ğ£"
           }
         },
         "diff": [
           {
-            "after": "",
-            "before": "è¿œå±±å­¦æ ¡",
-            "field": "customerId"
+            "field": "customerId",
+            "before": "Ô¶É½Ñ§Ğ£",
+            "after": ""
           }
         ],
         "participants": [
           {
-            "displayName": "æŸæ‹‰å›¾",
-            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+            "displayName": "°ØÀ­Í¼"
           },
           {
-            "displayName": "è‹æ™¯æ˜•",
-            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+            "displayName": "ËÕ¾°ê¿"
           },
           {
-            "displayName": "äºšé‡Œå£«å¤šå¾·",
-            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "displayName": "ÑÇÀïÊ¿¶àµÂ"
           },
           {
-            "displayName": "æ¬§å‡ é‡Œå¾—",
-            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "Å·¼¸ÀïµÃ"
           }
         ],
         "records": [
           {
-            "id": "23baa668-76fc-4322-ac17-a46a29c418e4",
+            "id": "d5cf3b7d-aae5-4fe6-95f7-c1fa6795c4a6",
             "authorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-            "body": "è¯„å®¡éªŒæ”¶å˜æ›´",
+            "body": "ÆÀÉóÑéÊÕ±ä¸ü",
             "kind": "change",
             "effectiveAt": null,
-            "createdAt": "2026-12-07T11:58:42.343641Z"
+            "createdAt": "2026-12-10T08:08:32.861035Z"
           }
         ]
       }
@@ -1688,8 +1688,8 @@
       "check": "the removal is approved",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "6114472e-2de3-40a5-89c3-fd307f998337",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "816972ec-082e-48c2-8a39-2b000302cc50",
         "outcome": "approved",
         "rowVersion": 8,
         "requestRowVersion": 2
@@ -1699,23 +1699,23 @@
       "check": "the cleared link is absent from detail",
       "pass": true,
       "evidence": {
-        "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "id": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "versionNo": 4,
-        "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-        "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+        "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+        "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
         "acceptanceCriteria": "",
         "priority": "medium",
         "allDay": false,
-        "startAt": "2026-12-07T10:58:40.971637Z",
-        "dueAt": "2026-12-09T11:58:40.971637Z",
+        "startAt": "2026-12-10T07:08:30.345693Z",
+        "dueAt": "2026-12-12T08:08:30.345693Z",
         "startDate": null,
         "dueDate": null,
         "executionState": "todo",
         "progressNote": "",
         "status": "applied",
         "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-        "createdAt": "2026-12-07T11:58:41.111079Z",
+        "createdAt": "2026-12-10T08:08:30.907071Z",
         "allDayCutoffTime": null,
         "assigneeIds": [
           "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -1727,8 +1727,8 @@
         "tag": null,
         "parentTaskId": null,
         "parentUnavailable": false,
-        "versionId": "e8cfed62-0ae0-4aa8-b5e5-9d069fa614f5",
-        "currentVersionId": "e8cfed62-0ae0-4aa8-b5e5-9d069fa614f5",
+        "versionId": "7d348558-7e2c-4b4e-9332-ad7a7bbb228b",
+        "currentVersionId": "7d348558-7e2c-4b4e-9332-ad7a7bbb228b",
         "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
         "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
         "rowVersion": 8,
@@ -1736,7 +1736,7 @@
         "scheduleVersion": 1,
         "dueVersion": 1,
         "published": true,
-        "updatedAt": "2026-12-07T11:58:42.608311Z",
+        "updatedAt": "2026-12-10T08:08:33.175148Z",
         "pending": false,
         "frozen": false,
         "pendingKind": null,
@@ -1764,31 +1764,31 @@
           "basisAssigneeId": "274137c8-058b-31fb-9eb8-579e51c35faf",
           "path": [],
           "reason": "founder-exempt",
-          "reasonText": "å›ºå®šåˆ›å§‹äººæ“ä½œï¼Œè®°å½•åŸå› åç›´æ¥ç”Ÿæ•ˆ",
+          "reasonText": "¹Ì¶¨´´Ê¼ÈË²Ù×÷£¬¼ÇÂ¼Ô­ÒòºóÖ±½ÓÉúĞ§",
           "authzVersion": 2,
           "reviewerAvailable": false,
           "blocked": false,
           "creation": false,
           "participants": [
             {
-              "displayName": "è‹æ™¯æ˜•",
-              "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+              "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+              "displayName": "ËÕ¾°ê¿"
             }
           ]
         },
         "reviewerId": null,
         "participants": [
           {
-            "displayName": "è‹æ™¯æ˜•",
-            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+            "displayName": "ËÕ¾°ê¿"
           },
           {
-            "displayName": "äºšé‡Œå£«å¤šå¾·",
-            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "displayName": "ÑÇÀïÊ¿¶àµÂ"
           },
           {
-            "displayName": "æ¬§å‡ é‡Œå¾—",
-            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "Å·¼¸ÀïµÃ"
           }
         ],
         "pinned": false,
@@ -1808,17 +1808,17 @@
       "check": "a link can be restored by a fresh approval",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "9c0bc008-5d6f-4ad6-bfaa-cfa0f18481d1",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "910263a1-a957-405d-80c2-a3c760d6461f",
         "outcome": "pending",
         "rowVersion": 9
       }
     },
     {
-      "check": "a pending request exists for 2fc875",
+      "check": "a pending request exists for f9ac7c",
       "pass": true,
       "evidence": [
-        "9c0bc008-5d6f-4ad6-bfaa-cfa0f18481d1",
+        "910263a1-a957-405d-80c2-a3c760d6461f",
         "0b4e4685-3490-31f4-b6eb-b5100dd61642",
         "1"
       ]
@@ -1827,8 +1827,8 @@
       "check": "reviewer reads the pending approval",
       "pass": true,
       "evidence": {
-        "requestId": "9c0bc008-5d6f-4ad6-bfaa-cfa0f18481d1",
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "910263a1-a957-405d-80c2-a3c760d6461f",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "taskDeleted": false,
         "taskDeletedAt": null,
         "kind": "change",
@@ -1839,11 +1839,11 @@
         "rowVersion": 1,
         "previousState": "todo",
         "exemptionReason": null,
-        "createdAt": "2026-12-07T11:58:42.640313Z",
+        "createdAt": "2026-12-10T08:08:33.276148Z",
         "decidedAt": null,
-        "applicableDeadline": "2026-12-09T11:58:40.971637Z",
+        "applicableDeadline": "2026-12-12T08:08:30.345693Z",
         "expiredAt": null,
-        "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+        "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
         "versionNo": 5,
         "route": {
           "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
@@ -1852,40 +1852,40 @@
             "0b4e4685-3490-31f4-b6eb-b5100dd61642"
           ],
           "reason": "direct-manager",
-          "reasonText": "æŒ‰æœ¬æ¬¡æ“ä½œè€…çš„ç›´å±ä¸Šçº§å®¡æ ¸",
+          "reasonText": "°´±¾´Î²Ù×÷ÕßµÄÖ±ÊôÉÏ¼¶ÉóºË",
           "authzVersion": 2,
           "reviewerAvailable": true,
           "blocked": false,
           "creation": false,
           "participants": [
             {
-              "displayName": "æŸæ‹‰å›¾",
-              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+              "displayName": "°ØÀ­Í¼"
             },
             {
-              "displayName": "äºšé‡Œå£«å¤šå¾·",
-              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "displayName": "ÑÇÀïÊ¿¶àµÂ"
             }
           ]
         },
         "proposedVersion": {
-          "id": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "034e6b75-7502-4ab0-a618-c5ef992fba75",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 5,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "proposed",
           "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "createdAt": "2026-12-07T11:58:42.641057Z",
+          "createdAt": "2026-12-10T08:08:33.277149Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -1899,28 +1899,28 @@
           "parentUnavailable": false,
           "customer": {
             "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "name": "é’ç¦¾æ–‡åˆ›"
+            "name": "ÇàºÌÎÄ´´"
           }
         },
-        "baseVersionId": "e8cfed62-0ae0-4aa8-b5e5-9d069fa614f5",
+        "baseVersionId": "7d348558-7e2c-4b4e-9332-ad7a7bbb228b",
         "baseVersion": {
-          "id": "e8cfed62-0ae0-4aa8-b5e5-9d069fa614f5",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "7d348558-7e2c-4b4e-9332-ad7a7bbb228b",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 4,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "applied",
           "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "createdAt": "2026-12-07T11:58:42.342945Z",
+          "createdAt": "2026-12-10T08:08:32.859035Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -1935,37 +1935,37 @@
         },
         "diff": [
           {
-            "after": "é’ç¦¾æ–‡åˆ›",
+            "field": "customerId",
             "before": "",
-            "field": "customerId"
+            "after": "ÇàºÌÎÄ´´"
           }
         ],
         "participants": [
           {
-            "displayName": "æŸæ‹‰å›¾",
-            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+            "displayName": "°ØÀ­Í¼"
           },
           {
-            "displayName": "è‹æ™¯æ˜•",
-            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+            "displayName": "ËÕ¾°ê¿"
           },
           {
-            "displayName": "äºšé‡Œå£«å¤šå¾·",
-            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "displayName": "ÑÇÀïÊ¿¶àµÂ"
           },
           {
-            "displayName": "æ¬§å‡ é‡Œå¾—",
-            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "Å·¼¸ÀïµÃ"
           }
         ],
         "records": [
           {
-            "id": "a57994f2-48b5-4043-a6dc-d1ae8958983f",
+            "id": "ceed2785-68cd-436f-810f-db26b23fa499",
             "authorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-            "body": "è¯„å®¡éªŒæ”¶å˜æ›´",
+            "body": "ÆÀÉóÑéÊÕ±ä¸ü",
             "kind": "change",
             "effectiveAt": null,
-            "createdAt": "2026-12-07T11:58:42.641782Z"
+            "createdAt": "2026-12-10T08:08:33.279148Z"
           }
         ]
       }
@@ -1974,8 +1974,8 @@
       "check": "the restored link is approved",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "9c0bc008-5d6f-4ad6-bfaa-cfa0f18481d1",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "910263a1-a957-405d-80c2-a3c760d6461f",
         "outcome": "approved",
         "rowVersion": 10,
         "requestRowVersion": 2
@@ -1986,15 +1986,15 @@
       "pass": true,
       "evidence": {
         "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-        "name": "é’ç¦¾æ–‡åˆ›"
+        "name": "ÇàºÌÎÄ´´"
       }
     },
     {
       "check": "a rebind is submitted before the applicant loses authority",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "58a2f1c4-0164-4578-939e-ffb8d128f0ad",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "44342dae-b165-4a9d-bd35-10499fe55707",
         "outcome": "pending",
         "rowVersion": 11
       }
@@ -2005,10 +2005,10 @@
       "evidence": null
     },
     {
-      "check": "a pending request exists for 2fc875",
+      "check": "a pending request exists for f9ac7c",
       "pass": true,
       "evidence": [
-        "58a2f1c4-0164-4578-939e-ffb8d128f0ad",
+        "44342dae-b165-4a9d-bd35-10499fe55707",
         "0b4e4685-3490-31f4-b6eb-b5100dd61642",
         "1"
       ]
@@ -2017,8 +2017,8 @@
       "check": "reviewer reads the pending approval",
       "pass": true,
       "evidence": {
-        "requestId": "58a2f1c4-0164-4578-939e-ffb8d128f0ad",
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "44342dae-b165-4a9d-bd35-10499fe55707",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "taskDeleted": false,
         "taskDeletedAt": null,
         "kind": "change",
@@ -2029,11 +2029,11 @@
         "rowVersion": 1,
         "previousState": "todo",
         "exemptionReason": null,
-        "createdAt": "2026-12-07T11:58:42.926430Z",
+        "createdAt": "2026-12-10T08:08:33.696019Z",
         "decidedAt": null,
-        "applicableDeadline": "2026-12-09T11:58:40.971637Z",
+        "applicableDeadline": "2026-12-12T08:08:30.345693Z",
         "expiredAt": null,
-        "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+        "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
         "versionNo": 6,
         "route": {
           "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
@@ -2042,40 +2042,40 @@
             "0b4e4685-3490-31f4-b6eb-b5100dd61642"
           ],
           "reason": "direct-manager",
-          "reasonText": "æŒ‰æœ¬æ¬¡æ“ä½œè€…çš„ç›´å±ä¸Šçº§å®¡æ ¸",
+          "reasonText": "°´±¾´Î²Ù×÷ÕßµÄÖ±ÊôÉÏ¼¶ÉóºË",
           "authzVersion": 2,
           "reviewerAvailable": true,
           "blocked": false,
           "creation": false,
           "participants": [
             {
-              "displayName": "æŸæ‹‰å›¾",
-              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+              "displayName": "°ØÀ­Í¼"
             },
             {
-              "displayName": "äºšé‡Œå£«å¤šå¾·",
-              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "displayName": "ÑÇÀïÊ¿¶àµÂ"
             }
           ]
         },
         "proposedVersion": {
-          "id": "dddba677-f888-40de-bd71-d1307b0bb405",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "6714a3be-b36c-4705-bc1b-7700b101deb8",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 6,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "proposed",
           "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "createdAt": "2026-12-07T11:58:42.927382Z",
+          "createdAt": "2026-12-10T08:08:33.698021Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -2089,28 +2089,28 @@
           "parentUnavailable": false,
           "customer": {
             "id": "7e763332-7b89-352e-b767-56e1916b6120",
-            "name": "è¿œå±±å­¦æ ¡"
+            "name": "Ô¶É½Ñ§Ğ£"
           }
         },
-        "baseVersionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "baseVersionId": "034e6b75-7502-4ab0-a618-c5ef992fba75",
         "baseVersion": {
-          "id": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "034e6b75-7502-4ab0-a618-c5ef992fba75",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 5,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "applied",
           "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "createdAt": "2026-12-07T11:58:42.641057Z",
+          "createdAt": "2026-12-10T08:08:33.277149Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -2124,42 +2124,42 @@
           "parentUnavailable": false,
           "customer": {
             "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "name": "é’ç¦¾æ–‡åˆ›"
+            "name": "ÇàºÌÎÄ´´"
           }
         },
         "diff": [
           {
-            "after": "è¿œå±±å­¦æ ¡",
-            "before": "é’ç¦¾æ–‡åˆ›",
-            "field": "customerId"
+            "field": "customerId",
+            "before": "ÇàºÌÎÄ´´",
+            "after": "Ô¶É½Ñ§Ğ£"
           }
         ],
         "participants": [
           {
-            "displayName": "æŸæ‹‰å›¾",
-            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+            "displayName": "°ØÀ­Í¼"
           },
           {
-            "displayName": "è‹æ™¯æ˜•",
-            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+            "displayName": "ËÕ¾°ê¿"
           },
           {
-            "displayName": "äºšé‡Œå£«å¤šå¾·",
-            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "displayName": "ÑÇÀïÊ¿¶àµÂ"
           },
           {
-            "displayName": "æ¬§å‡ é‡Œå¾—",
-            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "Å·¼¸ÀïµÃ"
           }
         ],
         "records": [
           {
-            "id": "1a3e44f3-8e9b-4566-932d-c3951bfd25da",
+            "id": "4ad60704-5234-4b81-939f-8a939785f076",
             "authorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-            "body": "è¯„å®¡éªŒæ”¶å˜æ›´",
+            "body": "ÆÀÉóÑéÊÕ±ä¸ü",
             "kind": "change",
             "effectiveAt": null,
-            "createdAt": "2026-12-07T11:58:42.927977Z"
+            "createdAt": "2026-12-10T08:08:33.699021Z"
           }
         ]
       }
@@ -2169,30 +2169,30 @@
       "pass": true,
       "evidence": {
         "code": "CUSTOMER_LINK_PERMISSION_LOST",
-        "message": "ç”³è¯·äººçš„å®¢æˆ·å…³è”æƒé™å·²å¤±æ•ˆï¼Œç”³è¯·æœªç”Ÿæ•ˆ"
+        "message": "ÉêÇëÈËµÄ¿Í»§¹ØÁªÈ¨ÏŞÒÑÊ§Ğ§£¬ÉêÇëÎ´ÉúĞ§"
       }
     },
     {
       "check": "the failed approval publishes no partial link",
       "pass": true,
       "evidence": {
-        "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "id": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "versionNo": 5,
-        "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-        "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+        "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+        "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
         "acceptanceCriteria": "",
         "priority": "medium",
         "allDay": false,
-        "startAt": "2026-12-07T10:58:40.971637Z",
-        "dueAt": "2026-12-09T11:58:40.971637Z",
+        "startAt": "2026-12-10T07:08:30.345693Z",
+        "dueAt": "2026-12-12T08:08:30.345693Z",
         "startDate": null,
         "dueDate": null,
         "executionState": "todo",
         "progressNote": "",
         "status": "applied",
         "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-        "createdAt": "2026-12-07T11:58:41.111079Z",
+        "createdAt": "2026-12-10T08:08:30.907071Z",
         "allDayCutoffTime": null,
         "assigneeIds": [
           "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -2206,10 +2206,10 @@
         "parentUnavailable": false,
         "customer": {
           "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "name": "é’ç¦¾æ–‡åˆ›"
+          "name": "ÇàºÌÎÄ´´"
         },
-        "versionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
-        "currentVersionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "versionId": "034e6b75-7502-4ab0-a618-c5ef992fba75",
+        "currentVersionId": "034e6b75-7502-4ab0-a618-c5ef992fba75",
         "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
         "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
         "rowVersion": 11,
@@ -2217,7 +2217,7 @@
         "scheduleVersion": 1,
         "dueVersion": 1,
         "published": true,
-        "updatedAt": "2026-12-07T11:58:42.926430Z",
+        "updatedAt": "2026-12-10T08:08:33.696019Z",
         "pending": true,
         "frozen": true,
         "pendingKind": "change",
@@ -2228,8 +2228,8 @@
         "editableFields": [],
         "pendingSchedule": {
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null
         },
@@ -2238,31 +2238,31 @@
           "basisAssigneeId": "274137c8-058b-31fb-9eb8-579e51c35faf",
           "path": [],
           "reason": "founder-exempt",
-          "reasonText": "å›ºå®šåˆ›å§‹äººæ“ä½œï¼Œè®°å½•åŸå› åç›´æ¥ç”Ÿæ•ˆ",
+          "reasonText": "¹Ì¶¨´´Ê¼ÈË²Ù×÷£¬¼ÇÂ¼Ô­ÒòºóÖ±½ÓÉúĞ§",
           "authzVersion": 2,
           "reviewerAvailable": false,
           "blocked": false,
           "creation": false,
           "participants": [
             {
-              "displayName": "è‹æ™¯æ˜•",
-              "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+              "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+              "displayName": "ËÕ¾°ê¿"
             }
           ]
         },
         "reviewerId": null,
         "participants": [
           {
-            "displayName": "è‹æ™¯æ˜•",
-            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+            "displayName": "ËÕ¾°ê¿"
           },
           {
-            "displayName": "äºšé‡Œå£«å¤šå¾·",
-            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "displayName": "ÑÇÀïÊ¿¶àµÂ"
           },
           {
-            "displayName": "æ¬§å‡ é‡Œå¾—",
-            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "Å·¼¸ÀïµÃ"
           }
         ],
         "pinned": false,
@@ -2282,8 +2282,8 @@
       "check": "the reviewer can reject the stuck request",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "58a2f1c4-0164-4578-939e-ffb8d128f0ad",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "44342dae-b165-4a9d-bd35-10499fe55707",
         "outcome": "rejected",
         "rowVersion": 12,
         "requestRowVersion": 2
@@ -2295,7 +2295,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "5901f940-4cb2-4130-be33-a12190363ede",
+          "id": "0e28688d-8f2b-4c00-8c4c-9f256cc5adcd",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
           "allCustomers": false,
@@ -2304,9 +2304,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "create",
-          "effectiveFrom": "2026-12-07T11:58:43.482750Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:43.482975Z",
+          "effectiveFrom": "2026-12-10T08:08:34.457713Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:34.458608Z",
           "warnings": []
         }
       }
@@ -2315,8 +2315,8 @@
       "check": "the task create succeeds before the grant change",
       "pass": true,
       "evidence": {
-        "taskId": "acbee97d-d5f2-4469-97e4-f51ed978f261",
-        "requestId": "b99bebcb-e3c3-4a45-8a8a-43671a97f8d0",
+        "taskId": "b472abe9-4d8f-4436-9a94-b08f464ca45a",
+        "requestId": "18a5cb8a-29d9-4af1-a128-b12c236ed1c9",
         "outcome": "pending",
         "rowVersion": 1
       }
@@ -2331,7 +2331,7 @@
       "pass": true,
       "evidence": {
         "code": "AUTHORIZATION_CHANGED",
-        "message": "æƒé™å·²å˜åŒ–ï¼Œè¯·ä½¿ç”¨æ–°è¯·æ±‚"
+        "message": "È¨ÏŞÒÑ±ä»¯£¬ÇëÊ¹ÓÃĞÂÇëÇó"
       }
     },
     {
@@ -2345,7 +2345,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "ed9c2b45-55d1-4b73-90ca-274f3e9309f6",
+          "id": "c12f9718-eefc-45d4-8939-e240d2f4d352",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -2354,9 +2354,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:43.522578Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:43.522853Z",
+          "effectiveFrom": "2026-12-10T08:08:34.611221Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:34.612683Z",
           "warnings": []
         }
       }
@@ -2365,23 +2365,23 @@
       "check": "the assignee keeps task access but loses the customer projection",
       "pass": true,
       "evidence": {
-        "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "id": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "versionNo": 5,
-        "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-        "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+        "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+        "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
         "acceptanceCriteria": "",
         "priority": "medium",
         "allDay": false,
-        "startAt": "2026-12-07T10:58:40.971637Z",
-        "dueAt": "2026-12-09T11:58:40.971637Z",
+        "startAt": "2026-12-10T07:08:30.345693Z",
+        "dueAt": "2026-12-12T08:08:30.345693Z",
         "startDate": null,
         "dueDate": null,
         "executionState": "todo",
         "progressNote": "",
         "status": "applied",
         "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-        "createdAt": "2026-12-07T11:58:41.111079Z",
+        "createdAt": "2026-12-10T08:08:30.907071Z",
         "allDayCutoffTime": null,
         "assigneeIds": [
           "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -2393,8 +2393,8 @@
         "tag": null,
         "parentTaskId": null,
         "parentUnavailable": false,
-        "versionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
-        "currentVersionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "versionId": "034e6b75-7502-4ab0-a618-c5ef992fba75",
+        "currentVersionId": "034e6b75-7502-4ab0-a618-c5ef992fba75",
         "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
         "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
         "rowVersion": 12,
@@ -2402,7 +2402,7 @@
         "scheduleVersion": 1,
         "dueVersion": 1,
         "published": true,
-        "updatedAt": "2026-12-07T11:58:43.477528Z",
+        "updatedAt": "2026-12-10T08:08:34.424585Z",
         "pending": false,
         "frozen": false,
         "pendingKind": null,
@@ -2432,39 +2432,39 @@
             "0b4e4685-3490-31f4-b6eb-b5100dd61642"
           ],
           "reason": "direct-manager",
-          "reasonText": "æŒ‰æœ¬æ¬¡æ“ä½œè€…çš„ç›´å±ä¸Šçº§å®¡æ ¸",
+          "reasonText": "°´±¾´Î²Ù×÷ÕßµÄÖ±ÊôÉÏ¼¶ÉóºË",
           "authzVersion": 2,
           "reviewerAvailable": true,
           "blocked": false,
           "creation": false,
           "participants": [
             {
-              "displayName": "æŸæ‹‰å›¾",
-              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+              "displayName": "°ØÀ­Í¼"
             },
             {
-              "displayName": "äºšé‡Œå£«å¤šå¾·",
-              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "displayName": "ÑÇÀïÊ¿¶àµÂ"
             }
           ]
         },
         "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
         "participants": [
           {
-            "displayName": "æŸæ‹‰å›¾",
-            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+            "displayName": "°ØÀ­Í¼"
           },
           {
-            "displayName": "è‹æ™¯æ˜•",
-            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+            "displayName": "ËÕ¾°ê¿"
           },
           {
-            "displayName": "äºšé‡Œå£«å¤šå¾·",
-            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "displayName": "ÑÇÀïÊ¿¶àµÂ"
           },
           {
-            "displayName": "æ¬§å‡ é‡Œå¾—",
-            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "Å·¼¸ÀïµÃ"
           }
         ],
         "pinned": false,
@@ -2482,7 +2482,7 @@
       "pass": true,
       "evidence": {
         "code": "FORBIDDEN",
-        "message": "å½“å‰è´¦å·æ— æƒæŸ¥çœ‹è¯¥å®¢æˆ·çš„å…³è”ä»»åŠ¡"
+        "message": "µ±Ç°ÕËºÅÎŞÈ¨²é¿´¸Ã¿Í»§µÄ¹ØÁªÈÎÎñ"
       }
     },
     {
@@ -2491,10 +2491,10 @@
       "evidence": {
         "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
         "rowVersion": 1,
-        "createdAt": "2026-12-07T11:58:36.104104Z",
-        "updatedAt": "2026-12-07T11:58:36.104104Z",
+        "createdAt": "2026-12-10T08:08:23.132021Z",
+        "updatedAt": "2026-12-10T08:08:23.132021Z",
         "profileReadable": true,
-        "name": "é’ç¦¾æ–‡åˆ›",
+        "name": "ÇàºÌÎÄ´´",
         "readableProfileFields": [
           "name"
         ],
@@ -2508,7 +2508,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "7d8369b6-071e-4af2-b7ec-3aadfe7d6875",
+          "id": "a5e5b913-1877-45a2-8786-c3d40c1c3877",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -2517,9 +2517,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:43.547262Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:43.547510Z",
+          "effectiveFrom": "2026-12-10T08:08:34.911706Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:34.912298Z",
           "warnings": []
         }
       }
@@ -2529,30 +2529,30 @@
       "pass": true,
       "evidence": {
         "code": "CUSTOMER_NOT_FOUND",
-        "message": "å®¢æˆ·ä¸å­˜åœ¨æˆ–æ— æƒæŸ¥çœ‹"
+        "message": "¿Í»§²»´æÔÚ»òÎŞÈ¨²é¿´"
       }
     },
     {
       "check": "losing the name also removes the task customer projection",
       "pass": true,
       "evidence": {
-        "id": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "id": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "versionNo": 5,
-        "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-        "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+        "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+        "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
         "acceptanceCriteria": "",
         "priority": "medium",
         "allDay": false,
-        "startAt": "2026-12-07T10:58:40.971637Z",
-        "dueAt": "2026-12-09T11:58:40.971637Z",
+        "startAt": "2026-12-10T07:08:30.345693Z",
+        "dueAt": "2026-12-12T08:08:30.345693Z",
         "startDate": null,
         "dueDate": null,
         "executionState": "todo",
         "progressNote": "",
         "status": "applied",
         "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-        "createdAt": "2026-12-07T11:58:41.111079Z",
+        "createdAt": "2026-12-10T08:08:30.907071Z",
         "allDayCutoffTime": null,
         "assigneeIds": [
           "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -2564,8 +2564,8 @@
         "tag": null,
         "parentTaskId": null,
         "parentUnavailable": false,
-        "versionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
-        "currentVersionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "versionId": "034e6b75-7502-4ab0-a618-c5ef992fba75",
+        "currentVersionId": "034e6b75-7502-4ab0-a618-c5ef992fba75",
         "originalCreatorId": "274137c8-058b-31fb-9eb8-579e51c35faf",
         "businessOwnerId": "274137c8-058b-31fb-9eb8-579e51c35faf",
         "rowVersion": 12,
@@ -2573,7 +2573,7 @@
         "scheduleVersion": 1,
         "dueVersion": 1,
         "published": true,
-        "updatedAt": "2026-12-07T11:58:43.477528Z",
+        "updatedAt": "2026-12-10T08:08:34.424585Z",
         "pending": false,
         "frozen": false,
         "pendingKind": null,
@@ -2603,39 +2603,39 @@
             "0b4e4685-3490-31f4-b6eb-b5100dd61642"
           ],
           "reason": "direct-manager",
-          "reasonText": "æŒ‰æœ¬æ¬¡æ“ä½œè€…çš„ç›´å±ä¸Šçº§å®¡æ ¸",
+          "reasonText": "°´±¾´Î²Ù×÷ÕßµÄÖ±ÊôÉÏ¼¶ÉóºË",
           "authzVersion": 2,
           "reviewerAvailable": true,
           "blocked": false,
           "creation": false,
           "participants": [
             {
-              "displayName": "æŸæ‹‰å›¾",
-              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+              "displayName": "°ØÀ­Í¼"
             },
             {
-              "displayName": "äºšé‡Œå£«å¤šå¾·",
-              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "displayName": "ÑÇÀïÊ¿¶àµÂ"
             }
           ]
         },
         "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
         "participants": [
           {
-            "displayName": "æŸæ‹‰å›¾",
-            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+            "displayName": "°ØÀ­Í¼"
           },
           {
-            "displayName": "è‹æ™¯æ˜•",
-            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+            "displayName": "ËÕ¾°ê¿"
           },
           {
-            "displayName": "äºšé‡Œå£«å¤šå¾·",
-            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "displayName": "ÑÇÀïÊ¿¶àµÂ"
           },
           {
-            "displayName": "æ¬§å‡ é‡Œå¾—",
-            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "Å·¼¸ÀïµÃ"
           }
         ],
         "pinned": false,
@@ -2654,7 +2654,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "d1778bd7-dfc4-4638-9c40-78f4394c68b6",
+          "id": "c7790805-1102-4e5e-9731-fdbb27747fc6",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -2663,9 +2663,9 @@
           "fieldKey": "name",
           "collection": false,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:43.566294Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:43.566527Z",
+          "effectiveFrom": "2026-12-10T08:08:35.069879Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:35.070307Z",
           "warnings": []
         }
       }
@@ -2674,8 +2674,8 @@
       "check": "a reviewer-masking rebind is pending",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "56ea4af3-289c-455d-9135-3f5017f553a1",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "ebccd178-5dea-40c7-b0ef-7209c8843e99",
         "outcome": "pending",
         "rowVersion": 13
       }
@@ -2685,9 +2685,9 @@
       "pass": true,
       "evidence": [
         {
-          "after": "è¿œå±±å­¦æ ¡",
-          "before": "é’ç¦¾æ–‡åˆ›",
-          "field": "customerId"
+          "field": "customerId",
+          "before": "ÇàºÌÎÄ´´",
+          "after": "Ô¶É½Ñ§Ğ£"
         }
       ]
     },
@@ -2705,8 +2705,8 @@
       "check": "the reviewer without CRM read gets no customer snapshot or diff",
       "pass": true,
       "evidence": {
-        "requestId": "56ea4af3-289c-455d-9135-3f5017f553a1",
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "requestId": "ebccd178-5dea-40c7-b0ef-7209c8843e99",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "taskDeleted": false,
         "taskDeletedAt": null,
         "kind": "change",
@@ -2717,11 +2717,11 @@
         "rowVersion": 1,
         "previousState": "todo",
         "exemptionReason": null,
-        "createdAt": "2026-12-07T11:58:43.581418Z",
+        "createdAt": "2026-12-10T08:08:35.141880Z",
         "decidedAt": null,
-        "applicableDeadline": "2026-12-09T11:58:40.971637Z",
+        "applicableDeadline": "2026-12-12T08:08:30.345693Z",
         "expiredAt": null,
-        "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+        "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
         "versionNo": 7,
         "route": {
           "reviewerId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
@@ -2730,40 +2730,40 @@
             "0b4e4685-3490-31f4-b6eb-b5100dd61642"
           ],
           "reason": "direct-manager",
-          "reasonText": "æŒ‰æœ¬æ¬¡æ“ä½œè€…çš„ç›´å±ä¸Šçº§å®¡æ ¸",
+          "reasonText": "°´±¾´Î²Ù×÷ÕßµÄÖ±ÊôÉÏ¼¶ÉóºË",
           "authzVersion": 2,
           "reviewerAvailable": true,
           "blocked": false,
           "creation": false,
           "participants": [
             {
-              "displayName": "æŸæ‹‰å›¾",
-              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+              "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+              "displayName": "°ØÀ­Í¼"
             },
             {
-              "displayName": "äºšé‡Œå£«å¤šå¾·",
-              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+              "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+              "displayName": "ÑÇÀïÊ¿¶àµÂ"
             }
           ]
         },
         "proposedVersion": {
-          "id": "82ad7a99-9053-4ae6-9db0-344134dca3d1",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "78c4b9a9-0d9e-4084-8ce5-1270f5987d22",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 7,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "proposed",
           "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "createdAt": "2026-12-07T11:58:43.582370Z",
+          "createdAt": "2026-12-10T08:08:35.143886Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -2776,25 +2776,25 @@
           "parentTaskId": null,
           "parentUnavailable": false
         },
-        "baseVersionId": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
+        "baseVersionId": "034e6b75-7502-4ab0-a618-c5ef992fba75",
         "baseVersion": {
-          "id": "e8c29448-f4e6-4b67-882b-9e3da2fba250",
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+          "id": "034e6b75-7502-4ab0-a618-c5ef992fba75",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
           "versionNo": 5,
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-          "description": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+          "description": "¿Í»§¹ØÁªÈÎÎñ¼×",
           "acceptanceCriteria": "",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-09T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-12T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "executionState": "todo",
           "progressNote": "",
           "status": "applied",
           "createdBy": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "createdAt": "2026-12-07T11:58:42.641057Z",
+          "createdAt": "2026-12-10T08:08:33.277149Z",
           "allDayCutoffTime": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b",
@@ -2810,30 +2810,30 @@
         "diff": [],
         "participants": [
           {
-            "displayName": "æŸæ‹‰å›¾",
-            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642"
+            "id": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
+            "displayName": "°ØÀ­Í¼"
           },
           {
-            "displayName": "è‹æ™¯æ˜•",
-            "id": "274137c8-058b-31fb-9eb8-579e51c35faf"
+            "id": "274137c8-058b-31fb-9eb8-579e51c35faf",
+            "displayName": "ËÕ¾°ê¿"
           },
           {
-            "displayName": "äºšé‡Œå£«å¤šå¾·",
-            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b"
+            "id": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+            "displayName": "ÑÇÀïÊ¿¶àµÂ"
           },
           {
-            "displayName": "æ¬§å‡ é‡Œå¾—",
-            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
+            "id": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
+            "displayName": "Å·¼¸ÀïµÃ"
           }
         ],
         "records": [
           {
-            "id": "3138492e-f79c-4639-9059-0d5322a57fae",
+            "id": "fe421b5f-c48f-40f1-ba36-6999999fb21b",
             "authorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-            "body": "è¯„å®¡éªŒæ”¶å˜æ›´",
+            "body": "ÆÀÉóÑéÊÕ±ä¸ü",
             "kind": "change",
             "effectiveAt": null,
-            "createdAt": "2026-12-07T11:58:43.582964Z"
+            "createdAt": "2026-12-10T08:08:35.144880Z"
           }
         ]
       }
@@ -2844,7 +2844,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "752c791f-8826-4846-bf9b-217fde6be1c2",
+          "id": "410476aa-9050-489c-9688-b831275802e2",
           "employeeId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -2853,9 +2853,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:43.858569Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:43.858945Z",
+          "effectiveFrom": "2026-12-10T08:08:35.574898Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:35.576467Z",
           "warnings": []
         }
       }
@@ -2866,7 +2866,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "c8f6a1a2-3bfb-4363-9c95-8e298ee94e31",
+          "id": "3f3a0caf-5b16-4234-bb31-3ecba3a24975",
           "employeeId": "0b4e4685-3490-31f4-b6eb-b5100dd61642",
           "customerId": "7e763332-7b89-352e-b767-56e1916b6120",
           "allCustomers": false,
@@ -2875,9 +2875,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:43.862848Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:43.863063Z",
+          "effectiveFrom": "2026-12-10T08:08:35.606178Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:35.607110Z",
           "warnings": []
         }
       }
@@ -2886,8 +2886,8 @@
       "check": "the masking request is rejected to unfreeze the task",
       "pass": true,
       "evidence": {
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-        "requestId": "56ea4af3-289c-455d-9135-3f5017f553a1",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+        "requestId": "ebccd178-5dea-40c7-b0ef-7209c8843e99",
         "outcome": "rejected",
         "rowVersion": 14,
         "requestRowVersion": 2
@@ -2898,19 +2898,19 @@
       "pass": true,
       "evidence": [
         [
-          "888966a3-c064-47d7-912a-7fe754c1aef4",
+          "e52959b4-3a53-40fa-8cdf-80254c7bffda",
           "0b4e4685-3490-31f4-b6eb-b5100dd61642"
         ],
         [
-          "b04f516b-23e5-4934-95c8-91d7050a7336",
+          "778cee0a-0bd8-45f4-b8f3-a1c666a0c327",
           "8753895b-2df0-3b5e-a588-ff82986d4a2b"
         ],
         [
-          "b40c32d7-fca8-4f4d-b17f-95c3a2ad4333",
+          "3565e664-173a-434b-88e3-bf66a2c23155",
           "0b4e4685-3490-31f4-b6eb-b5100dd61642"
         ],
         [
-          "8a2250f9-6e1d-4a96-8c2e-40831a2c0e23",
+          "c96158e2-e3c1-4a6b-a5f9-f98f71845790",
           "8753895b-2df0-3b5e-a588-ff82986d4a2b"
         ]
       ]
@@ -2920,7 +2920,7 @@
       "pass": true,
       "evidence": {
         "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-        "name": "é’ç¦¾æ–‡åˆ›"
+        "name": "ÇàºÌÎÄ´´"
       }
     },
     {
@@ -2932,23 +2932,23 @@
       "check": "an unauthorized recipient sees no customer on the notification",
       "pass": true,
       "evidence": {
-        "id": "0baedfd2-8bf8-45b4-97b0-b59f78cd0926",
-        "eventId": "ff709e71-14ef-454c-a7d8-81f27dd73240",
+        "id": "1f63ac9e-d388-4345-84a2-5cc7188c0204",
+        "eventId": "e35871b6-eba8-4e7d-b3ea-5e80ddd7aee1",
         "eventType": "task.change.rejected",
-        "createdAt": "2026-12-07T11:58:44.188362Z",
-        "deliveredAt": "2026-12-07T11:58:44.140197Z",
+        "createdAt": "2026-12-10T08:08:35.989195Z",
+        "deliveredAt": "2026-12-10T08:08:35.943441Z",
         "readAt": null,
         "readonly": false,
         "relationLost": false,
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "requestId": null,
-        "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
-        "summary": "ä»»åŠ¡ã€Šå®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹ã€‹çš„ä¿®æ”¹ç”³è¯·å·²é€€å›ï¼Œè¯·æŸ¥çœ‹å®¡æ ¸æ„è§ã€‚",
-        "changeSummary": "ä»»åŠ¡ã€Šå®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹ã€‹çš„ä¿®æ”¹ç”³è¯·å·²é€€å›ï¼Œè¯·æŸ¥çœ‹å®¡æ ¸æ„è§ã€‚",
+        "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
+        "summary": "ÈÎÎñ¡¶¿Í»§¹ØÁªÈÎÎñ¼×¸Ä¡·µÄĞŞ¸ÄÉêÇëÒÑÍË»Ø£¬Çë²é¿´ÉóºËÒâ¼û¡£",
+        "changeSummary": "ÈÎÎñ¡¶¿Í»§¹ØÁªÈÎÎñ¼×¸Ä¡·µÄĞŞ¸ÄÉêÇëÒÑÍË»Ø£¬Çë²é¿´ÉóºËÒâ¼û¡£",
         "revoked": false,
         "withdrawn": false,
         "canReadWithdrawnDetails": false,
-        "expiresAt": "2027-03-07T11:58:44.123372Z",
+        "expiresAt": "2027-03-10T08:08:35.898917Z",
         "rowVersion": 1,
         "canWithdraw": false,
         "canOpenTask": true,
@@ -2959,13 +2959,13 @@
         "requestStatus": null,
         "requestKind": null,
         "objectType": "task",
-        "objectId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "objectId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "focus": null,
         "commentId": null,
-        "purpose": "ä¿®æ”¹ç»“æœ",
-        "eventResult": "å·²é€€å›",
+        "purpose": "ĞŞ¸Ä½á¹û",
+        "eventResult": "ÒÑÍË»Ø",
         "changes": [],
-        "objectName": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+        "objectName": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
         "requestUnavailable": true,
         "category": "result"
       }
@@ -2974,9 +2974,9 @@
       "check": "a work log can link to the task",
       "pass": true,
       "evidence": {
-        "logId": "6b9c886e-91a4-41ae-9ef4-5454779aaf48",
-        "businessDate": "2026-12-07",
-        "rowVersion": 3
+        "rowVersion": 3,
+        "businessDate": "2026-12-10",
+        "logId": "504370df-4f53-40d9-a0da-5e215c1bb6d0"
       }
     },
     {
@@ -2984,7 +2984,7 @@
       "pass": true,
       "evidence": {
         "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-        "name": "é’ç¦¾æ–‡åˆ›"
+        "name": "ÇàºÌÎÄ´´"
       }
     },
     {
@@ -2992,50 +2992,50 @@
       "pass": true,
       "evidence": {
         "code": "NOT_FOUND",
-        "message": "å†…å®¹ä¸å­˜åœ¨æˆ–æ— æƒæŸ¥çœ‹"
+        "message": "ÄÚÈİ²»´æÔÚ»òÎŞÈ¨²é¿´"
       }
     },
     {
       "check": "admin task history never exposes customer id or name",
       "pass": true,
-      "evidence": "{\"taskId\": \"2fc87509-d06e-4cc0-9b39-e122e5480563\", \"originalCreatorId\": \"274137c8-058b-31fb-9eb8-579e51c35faf\", \"businessOwnerId\": \"274137c8-058b-31fb-9eb8-579e51c35faf\", \"businessTransfers\": [], \"originalCreatorName\": \"è‹æ™¯æ˜•\", \"executionState\": \"todo\", \"createdAt\": \"2026-12-07T11:58:41.111079Z\", \"del"
+      "evidence": "{\"taskId\": \"f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af\", \"originalCreatorId\": \"274137c8-058b-31fb-9eb8-579e51c35faf\", \"businessOwnerId\": \"274137c8-058b-31fb-9eb8-579e51c35faf\", \"businessTransfers\": [], \"originalCreatorName\": \"ËÕ¾°ê¿\", \"executionState\": \"todo\", \"createdAt\": \"2026-12-10T08:08:30.907071Z\", \"del"
     },
     {
       "check": "admin task list never exposes customer fields",
       "pass": true,
       "evidence": [
         {
-          "taskId": "acbee97d-d5f2-4469-97e4-f51ed978f261",
-          "id": "acbee97d-d5f2-4469-97e4-f51ed978f261",
-          "title": "é‡æ”¾å…³è”ä»»åŠ¡",
+          "taskId": "b472abe9-4d8f-4436-9a94-b08f464ca45a",
+          "id": "b472abe9-4d8f-4436-9a94-b08f464ca45a",
+          "title": "ÖØ·Å¹ØÁªÈÎÎñ",
           "published": false,
           "currentVersionId": null,
           "executionState": "todo",
           "priority": "medium",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-11T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "ownerIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b"
           ],
           "ownerNames": [
-            "äºšé‡Œå£«å¤šå¾·"
+            "ÑÇÀïÊ¿¶àµÂ"
           ],
           "creatorId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
-          "creatorName": "äºšé‡Œå£«å¤šå¾·",
-          "createdAt": "2026-12-07T11:58:43.488991Z",
-          "updatedAt": "2026-12-07T11:58:43.488991Z",
+          "creatorName": "ÑÇÀïÊ¿¶àµÂ",
+          "createdAt": "2026-12-10T08:08:34.493887Z",
+          "updatedAt": "2026-12-10T08:08:34.493887Z",
           "rowVersion": 1,
-          "latestRequestId": "b99bebcb-e3c3-4a45-8a8a-43671a97f8d0",
+          "latestRequestId": "18a5cb8a-29d9-4af1-a128-b12c236ed1c9",
           "latestRequestStatus": "pending",
           "deleted": false,
           "deletedAt": null,
           "deletedBy": null,
           "deletedByName": null,
           "deleteReason": null,
-          "pendingRequestId": "b99bebcb-e3c3-4a45-8a8a-43671a97f8d0",
+          "pendingRequestId": "18a5cb8a-29d9-4af1-a128-b12c236ed1c9",
           "pendingKind": "create"
         }
       ]
@@ -3045,7 +3045,7 @@
       "pass": true,
       "evidence": {
         "code": "FORBIDDEN",
-        "message": "å½“å‰è´¦å·æ— å®¢æˆ·æŠ¥è¡¨æƒé™"
+        "message": "µ±Ç°ÕËºÅÎŞ¿Í»§±¨±íÈ¨ÏŞ"
       }
     },
     {
@@ -3054,7 +3054,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "8ef73849-4885-40a5-99c9-1faed87d8e0f",
+          "id": "455c36b5-c3dd-49bd-b591-1dc12923cbbb",
           "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
           "customerId": null,
           "allCustomers": true,
@@ -3063,9 +3063,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:44.268572Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:44.268798Z",
+          "effectiveFrom": "2026-12-10T08:08:36.202686Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:36.203455Z",
           "warnings": []
         }
       }
@@ -3076,7 +3076,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "b123e973-e056-4458-a661-b21ee491cc9b",
+          "id": "3ae891bb-b5e9-4704-bb00-1df7683d4cea",
           "employeeId": "0823b201-6a24-3234-8e60-b77e82bb30b9",
           "customerId": null,
           "allCustomers": true,
@@ -3085,9 +3085,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:44.271740Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:44.271926Z",
+          "effectiveFrom": "2026-12-10T08:08:36.232898Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:36.234371Z",
           "warnings": []
         }
       }
@@ -3098,7 +3098,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "e70fb577-6f8e-4b1b-843e-aaee0e871a4e",
+          "id": "55295514-69e3-441b-8f24-ff43366ac52e",
           "employeeId": "ef5733da-4985-3284-907d-b7b3d30e4296",
           "customerId": null,
           "allCustomers": true,
@@ -3107,9 +3107,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:44.274749Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:44.274931Z",
+          "effectiveFrom": "2026-12-10T08:08:36.265436Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:36.266246Z",
           "warnings": []
         }
       }
@@ -3120,7 +3120,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "70332dc4-1d58-4ad4-a41b-68d778e51c5d",
+          "id": "44547f92-ecee-4f9a-a796-f4fe16766813",
           "employeeId": "ef5733da-4985-3284-907d-b7b3d30e4296",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -3129,9 +3129,9 @@
           "fieldKey": "name",
           "collection": false,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:44.277702Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:44.277858Z",
+          "effectiveFrom": "2026-12-10T08:08:36.296713Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:36.297546Z",
           "warnings": []
         }
       }
@@ -3142,7 +3142,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "2fec63e4-c3b0-4720-9354-1631f5ba49f6",
+          "id": "b675979c-3a70-462d-bca1-ddffe1123cf4",
           "employeeId": "ef5733da-4985-3284-907d-b7b3d30e4296",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -3151,9 +3151,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:44.280746Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:44.280889Z",
+          "effectiveFrom": "2026-12-10T08:08:36.326169Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:36.327630Z",
           "warnings": []
         }
       }
@@ -3162,8 +3162,8 @@
       "check": "an unlinked task is created for the report",
       "pass": true,
       "evidence": {
-        "taskId": "5a23b656-7317-43d9-aade-58a0abf0f5fd",
-        "requestId": "f8f47afa-972d-4754-aa9d-1ac4c46fcad2",
+        "taskId": "05c623c3-b1e8-4598-9b36-9cd80c3fe970",
+        "requestId": "f61c55c7-29bb-4903-b815-028e329af8e8",
         "outcome": "direct",
         "rowVersion": 2
       }
@@ -3173,8 +3173,8 @@
       "pass": true,
       "evidence": {
         "filters": {
-          "employeeId": "",
-          "overdue": false
+          "overdue": false,
+          "employeeId": ""
         },
         "totals": {
           "customers": 1,
@@ -3184,20 +3184,20 @@
         "customers": [
           {
             "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "customerName": "é’ç¦¾æ–‡åˆ›",
+            "customerName": "ÇàºÌÎÄ´´",
             "taskCount": 2,
             "overdueCount": 1
           }
         ],
         "tasks": [
           {
-            "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-            "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+            "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+            "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
             "priority": "medium",
             "executionState": "todo",
             "allDay": false,
-            "startAt": "2026-12-05T11:58:44.294968Z",
-            "dueAt": "2026-12-06T11:58:44.294968Z",
+            "startAt": "2026-12-08T08:08:36.361365Z",
+            "dueAt": "2026-12-09T08:08:36.361365Z",
             "startDate": null,
             "dueDate": null,
             "assigneeIds": [
@@ -3205,24 +3205,24 @@
               "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
             ],
             "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "customerName": "é’ç¦¾æ–‡åˆ›",
+            "customerName": "ÇàºÌÎÄ´´",
             "overdue": true
           },
           {
-            "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
-            "title": "å¾…å®¡å…³è”ä»»åŠ¡",
+            "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
+            "title": "´ıÉó¹ØÁªÈÎÎñ",
             "priority": "medium",
             "executionState": "todo",
             "allDay": false,
-            "startAt": "2026-12-07T10:58:40.971637Z",
-            "dueAt": "2026-12-08T11:58:40.971637Z",
+            "startAt": "2026-12-10T07:08:30.345693Z",
+            "dueAt": "2026-12-11T08:08:30.345693Z",
             "startDate": null,
             "dueDate": null,
             "assigneeIds": [
               "8753895b-2df0-3b5e-a588-ff82986d4a2b"
             ],
             "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "customerName": "é’ç¦¾æ–‡åˆ›",
+            "customerName": "ÇàºÌÎÄ´´",
             "overdue": false
           }
         ],
@@ -3246,7 +3246,7 @@
       "evidence": [
         {
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "taskCount": 2,
           "overdueCount": 1
         }
@@ -3257,13 +3257,13 @@
       "pass": true,
       "evidence": [
         {
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
           "priority": "medium",
           "executionState": "todo",
           "allDay": false,
-          "startAt": "2026-12-05T11:58:44.294968Z",
-          "dueAt": "2026-12-06T11:58:44.294968Z",
+          "startAt": "2026-12-08T08:08:36.361365Z",
+          "dueAt": "2026-12-09T08:08:36.361365Z",
           "startDate": null,
           "dueDate": null,
           "assigneeIds": [
@@ -3271,24 +3271,24 @@
             "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
           ],
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "overdue": true
         },
         {
-          "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
-          "title": "å¾…å®¡å…³è”ä»»åŠ¡",
+          "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
+          "title": "´ıÉó¹ØÁªÈÎÎñ",
           "priority": "medium",
           "executionState": "todo",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-11T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b"
           ],
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "overdue": false
         }
       ]
@@ -3298,13 +3298,13 @@
       "pass": true,
       "evidence": [
         {
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
           "priority": "medium",
           "executionState": "todo",
           "allDay": false,
-          "startAt": "2026-12-05T11:58:44.294968Z",
-          "dueAt": "2026-12-06T11:58:44.294968Z",
+          "startAt": "2026-12-08T08:08:36.361365Z",
+          "dueAt": "2026-12-09T08:08:36.361365Z",
           "startDate": null,
           "dueDate": null,
           "assigneeIds": [
@@ -3312,24 +3312,24 @@
             "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
           ],
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "overdue": true
         },
         {
-          "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
-          "title": "å¾…å®¡å…³è”ä»»åŠ¡",
+          "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
+          "title": "´ıÉó¹ØÁªÈÎÎñ",
           "priority": "medium",
           "executionState": "todo",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-11T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b"
           ],
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "overdue": false
         }
       ]
@@ -3375,8 +3375,8 @@
       "pass": true,
       "evidence": {
         "filters": {
-          "employeeId": "",
-          "overdue": false
+          "overdue": false,
+          "employeeId": ""
         },
         "totals": {
           "customers": 1,
@@ -3386,20 +3386,20 @@
         "customers": [
           {
             "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "customerName": "é’ç¦¾æ–‡åˆ›",
+            "customerName": "ÇàºÌÎÄ´´",
             "taskCount": 2,
             "overdueCount": 1
           }
         ],
         "tasks": [
           {
-            "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-            "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+            "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+            "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
             "priority": "medium",
             "executionState": "todo",
             "allDay": false,
-            "startAt": "2026-12-05T11:58:44.294968Z",
-            "dueAt": "2026-12-06T11:58:44.294968Z",
+            "startAt": "2026-12-08T08:08:36.361365Z",
+            "dueAt": "2026-12-09T08:08:36.361365Z",
             "startDate": null,
             "dueDate": null,
             "assigneeIds": [
@@ -3407,7 +3407,7 @@
               "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
             ],
             "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-            "customerName": "é’ç¦¾æ–‡åˆ›",
+            "customerName": "ÇàºÌÎÄ´´",
             "overdue": true
           }
         ],
@@ -3421,8 +3421,8 @@
       "pass": true,
       "evidence": {
         "filters": {
-          "employeeId": "",
-          "overdue": false
+          "overdue": false,
+          "employeeId": ""
         },
         "totals": {
           "customers": 0,
@@ -3450,13 +3450,13 @@
       "pass": true,
       "evidence": [
         {
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
           "priority": "medium",
           "executionState": "todo",
           "allDay": false,
-          "startAt": "2026-12-05T11:58:44.294968Z",
-          "dueAt": "2026-12-06T11:58:44.294968Z",
+          "startAt": "2026-12-08T08:08:36.361365Z",
+          "dueAt": "2026-12-09T08:08:36.361365Z",
           "startDate": null,
           "dueDate": null,
           "assigneeIds": [
@@ -3464,24 +3464,24 @@
             "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
           ],
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "overdue": true
         },
         {
-          "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
-          "title": "å¾…å®¡å…³è”ä»»åŠ¡",
+          "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
+          "title": "´ıÉó¹ØÁªÈÎÎñ",
           "priority": "medium",
           "executionState": "todo",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-11T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b"
           ],
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "overdue": false
         }
       ]
@@ -3491,13 +3491,13 @@
       "pass": true,
       "evidence": [
         {
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
           "priority": "medium",
           "executionState": "todo",
           "allDay": false,
-          "startAt": "2026-12-05T11:58:44.294968Z",
-          "dueAt": "2026-12-06T11:58:44.294968Z",
+          "startAt": "2026-12-08T08:08:36.361365Z",
+          "dueAt": "2026-12-09T08:08:36.361365Z",
           "startDate": null,
           "dueDate": null,
           "assigneeIds": [
@@ -3505,41 +3505,41 @@
             "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
           ],
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "overdue": true
         },
         {
-          "taskId": "deed57b3-eaf5-4ada-8281-067f5297be2e",
-          "title": "å·²å®Œæˆå…³è”ä»»åŠ¡",
+          "taskId": "0428b683-fb77-4e75-a04c-071d3a9c9fea",
+          "title": "ÒÑÍê³É¹ØÁªÈÎÎñ",
           "priority": "medium",
           "executionState": "done",
           "allDay": false,
-          "startAt": "2026-12-05T11:58:44.333047Z",
-          "dueAt": "2026-12-06T11:58:44.333047Z",
+          "startAt": "2026-12-08T08:08:36.462306Z",
+          "dueAt": "2026-12-09T08:08:36.462306Z",
           "startDate": null,
           "dueDate": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b"
           ],
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "overdue": false
         },
         {
-          "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
-          "title": "å¾…å®¡å…³è”ä»»åŠ¡",
+          "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
+          "title": "´ıÉó¹ØÁªÈÎÎñ",
           "priority": "medium",
           "executionState": "todo",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-11T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b"
           ],
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "overdue": false
         }
       ]
@@ -3549,13 +3549,13 @@
       "pass": true,
       "evidence": [
         {
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
           "priority": "medium",
           "executionState": "todo",
           "allDay": false,
-          "startAt": "2026-12-05T11:58:44.294968Z",
-          "dueAt": "2026-12-06T11:58:44.294968Z",
+          "startAt": "2026-12-08T08:08:36.361365Z",
+          "dueAt": "2026-12-09T08:08:36.361365Z",
           "startDate": null,
           "dueDate": null,
           "assigneeIds": [
@@ -3563,7 +3563,7 @@
             "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
           ],
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "overdue": true
         }
       ]
@@ -3593,13 +3593,13 @@
       "pass": true,
       "evidence": [
         {
-          "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
-          "title": "å®¢æˆ·å…³è”ä»»åŠ¡ç”²æ”¹",
+          "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
+          "title": "¿Í»§¹ØÁªÈÎÎñ¼×¸Ä",
           "priority": "medium",
           "executionState": "todo",
           "allDay": false,
-          "startAt": "2026-12-05T11:58:44.294968Z",
-          "dueAt": "2026-12-06T11:58:44.294968Z",
+          "startAt": "2026-12-08T08:08:36.361365Z",
+          "dueAt": "2026-12-09T08:08:36.361365Z",
           "startDate": null,
           "dueDate": null,
           "assigneeIds": [
@@ -3607,24 +3607,24 @@
             "b8b4bb93-2f5d-33c9-83cd-2c856728bd37"
           ],
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "overdue": true
         },
         {
-          "taskId": "703662e3-c013-4e6e-940f-2a1c8a989d03",
-          "title": "å¾…å®¡å…³è”ä»»åŠ¡",
+          "taskId": "54ff1b53-b00f-42e6-bc9f-bff9f0f3379c",
+          "title": "´ıÉó¹ØÁªÈÎÎñ",
           "priority": "medium",
           "executionState": "todo",
           "allDay": false,
-          "startAt": "2026-12-07T10:58:40.971637Z",
-          "dueAt": "2026-12-08T11:58:40.971637Z",
+          "startAt": "2026-12-10T07:08:30.345693Z",
+          "dueAt": "2026-12-11T08:08:30.345693Z",
           "startDate": null,
           "dueDate": null,
           "assigneeIds": [
             "8753895b-2df0-3b5e-a588-ff82986d4a2b"
           ],
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-          "customerName": "é’ç¦¾æ–‡åˆ›",
+          "customerName": "ÇàºÌÎÄ´´",
           "overdue": false
         }
       ]
@@ -3633,40 +3633,40 @@
       "check": "the assignee has a work log for the projection check",
       "pass": true,
       "evidence": {
-        "logId": "2ca90e43-6f4a-40f4-883c-31b6b8958469",
-        "businessDate": "2026-12-07",
-        "rowVersion": 1
+        "rowVersion": 1,
+        "businessDate": "2026-12-10",
+        "logId": "17e6654d-c2fe-4d36-941a-406085b5c6ce"
       }
     },
     {
       "check": "the assignee links a private log to the task",
       "pass": true,
       "evidence": {
-        "logId": "2ca90e43-6f4a-40f4-883c-31b6b8958469",
-        "businessDate": "2026-12-07",
-        "rowVersion": 2
+        "rowVersion": 2,
+        "businessDate": "2026-12-10",
+        "logId": "17e6654d-c2fe-4d36-941a-406085b5c6ce"
       }
     },
     {
       "check": "the assignee log omits the customer before CRM authority is granted",
       "pass": true,
       "evidence": {
-        "id": "2ca90e43-6f4a-40f4-883c-31b6b8958469",
+        "id": "17e6654d-c2fe-4d36-941a-406085b5c6ce",
         "authorId": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
-        "businessDate": "2026-12-07",
-        "body": "å®¢æˆ·å…³è”æ—¥å¿—æŠ•å½±éªŒæ”¶",
-        "taskId": "2fc87509-d06e-4cc0-9b39-e122e5480563",
+        "businessDate": "2026-12-10",
+        "body": "¿Í»§¹ØÁªÈÕÖ¾Í¶Ó°ÑéÊÕ",
+        "taskId": "f9ac7c08-5dd4-4cb3-bbe7-cceb28b111af",
         "rowVersion": 2,
-        "createdAt": "2026-12-07T11:58:44.393233Z",
-        "updatedAt": "2026-12-07T11:58:44.399998Z",
+        "createdAt": "2026-12-10T08:08:36.830265Z",
+        "updatedAt": "2026-12-10T08:08:36.853689Z",
         "deletedAt": null,
         "recoveredFrom": "log-row",
-        "authorName": "æ¬§å‡ é‡Œå¾—",
+        "authorName": "Å·¼¸ÀïµÃ",
         "taskDeleted": false,
         "tagIds": [],
         "tags": [],
         "frozen": false,
-        "frozenAt": "2026-12-08T11:58:44.393233Z",
+        "frozenAt": "2026-12-11T08:08:36.830265Z",
         "editable": true,
         "deletable": true
       }
@@ -3677,7 +3677,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "667c767f-64b6-4613-a588-c925b82ac7d1",
+          "id": "679f612f-2264-4039-9896-c661b595c08b",
           "employeeId": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -3686,9 +3686,9 @@
           "fieldKey": "name",
           "collection": false,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:44.405804Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:44.405991Z",
+          "effectiveFrom": "2026-12-10T08:08:36.889787Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:36.890543Z",
           "warnings": []
         }
       }
@@ -3699,7 +3699,7 @@
       "evidence": {
         "status": 200,
         "response": {
-          "id": "c67a552b-4fbb-45be-a2ab-4296da55213b",
+          "id": "05673a79-64c8-4ac3-b88b-bc7fc66216e9",
           "employeeId": "b8b4bb93-2f5d-33c9-83cd-2c856728bd37",
           "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
           "allCustomers": false,
@@ -3708,9 +3708,9 @@
           "fieldKey": "",
           "collection": true,
           "action": "read",
-          "effectiveFrom": "2026-12-07T11:58:44.408727Z",
-          "expiresAt": "2026-12-07T13:58:40.971637Z",
-          "updatedAt": "2026-12-07T11:58:44.408865Z",
+          "effectiveFrom": "2026-12-10T08:08:36.920223Z",
+          "expiresAt": "2026-12-10T10:08:30.345693Z",
+          "updatedAt": "2026-12-10T08:08:36.921175Z",
           "warnings": []
         }
       }
@@ -3720,7 +3720,7 @@
       "pass": true,
       "evidence": {
         "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
-        "name": "é’ç¦¾æ–‡åˆ›"
+        "name": "ÇàºÌÎÄ´´"
       }
     }
   ],

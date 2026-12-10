@@ -2,7 +2,7 @@
 """Prepare only an explicitly selected, marker-guarded demo database. Never clears data.
 
 First run on an empty database:
-  python3 backend/scripts/prepare_demo.py --database pandora_demo --demo-marker local-web-v4 --initialize
+  python3 backend/scripts/prepare_demo.py --database pandora_demo --demo-marker local-web-v5 --initialize
 Repeat without --initialize. The marker and the supported manifest version must match on every run.
 The command owns a short-lived packaged service; it does not touch the normal application process.
 
@@ -27,7 +27,7 @@ from migration_precheck import BASE, Mysql, DEFAULT_OPTION_FILE, cell
 from fixed_model_fixture import quote
 
 # Must match DemoSeed.MANIFEST: older stored demos are intentionally rejected, never upgraded in place.
-SUPPORTED_MANIFEST = 4
+SUPPORTED_MANIFEST = 5
 
 
 def database_env():
@@ -56,7 +56,9 @@ def manifest(db):
                        'approval_requests','work_logs','home_items','task_business_transfers','handover_requests','task_log_comments','notifications',
                        'customers','customer_contacts','customer_memberships','membership_benefits','benefit_fulfillments',
                        'business_records','business_record_customers','business_record_participants','business_contributions',
-                       'customer_business_grants','customer_business_grant_customers','hr_access_grants','hr_employee_profiles',
+                       'customer_business_grants','customer_business_grant_customers',
+                       'customer_source_cards','customer_source_details','crm_field_grants','crm_import_batches',
+                       'hr_access_grants','hr_employee_profiles',
                        'hr_contracts','hr_contract_attachments')}}
 
 

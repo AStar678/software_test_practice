@@ -145,12 +145,12 @@ class Mysql:
 
     def rows(self, sql: str) -> list[list[str | None]]:
         _guard(sql)
-        command = ['mysql', '--defaults-file=' + str(self.option_file), '--batch',
+        command = ['mysql', '--defaults-file=' + str(self.option_file), '--default-character-set=utf8mb4', '--batch',
                    '--raw', '--skip-column-names', '-h', self.host, '-P', str(self.port)]
         if self.database:
             command.append('--database=' + self.database)
         command += ['-e', sql]
-        result = subprocess.run(command, capture_output=True, text=True)
+        result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8')
         if result.returncode != 0:
             raise MysqlError(result.stderr.strip() or 'mysql client failed')
         rows = []
@@ -162,20 +162,20 @@ class Mysql:
 
     def server_side(self, sql: str) -> None:
         """Run a write statement. Only used for scratch-database setup."""
-        command = ['mysql', '--defaults-file=' + str(self.option_file),
+        command = ['mysql', '--defaults-file=' + str(self.option_file), '--default-character-set=utf8mb4',
                    '-h', self.host, '-P', str(self.port)]
         if self.database:
             command.append('--database=' + self.database)
         command += ['-e', sql]
-        result = subprocess.run(command, capture_output=True, text=True)
+        result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8')
         if result.returncode != 0:
             raise MysqlError(result.stderr.strip() or 'mysql client failed')
 
     def import_sql(self, path: Path, database: str) -> None:
-        command = ['mysql', '--defaults-file=' + str(self.option_file),
+        command = ['mysql', '--defaults-file=' + str(self.option_file), '--default-character-set=utf8mb4',
                    '--database=' + database, '-h', self.host, '-P', str(self.port)]
         with path.open('rb') as handle:
-            result = subprocess.run(command, stdin=handle, capture_output=True, text=True)
+            result = subprocess.run(command, stdin=handle, capture_output=True, text=True, encoding='utf-8')
         if result.returncode != 0:
             raise MysqlError(result.stderr.strip() or 'snapshot import failed')
 
