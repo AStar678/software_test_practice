@@ -28,6 +28,8 @@ def main():
                  ('business_records','id'),('business_record_customers','business_id,customer_id'),
                  ('business_contributions','business_id,employee_id'),
                  ('customer_business_grants','employee_id,permission_code'),
+                 ('customer_source_cards','id'),('customer_source_details','id'),
+                 ('crm_field_grants','id'),
                  ('hr_access_grants','employee_id'),('hr_employee_profiles','employee_id'),('hr_contracts','id'))}
     try:
         admin.server_side(f'CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci')
@@ -42,7 +44,7 @@ def main():
         check('two preparations preserve all business and HR rows, placements, stable seed keys and IDs',before==snapshot())
         check('two preparations preserve original business date, seed completion and counts',manifest['businessDate']==repeat['businessDate'] and manifest['counts']==repeat['counts'])
         check('repeat preparation reports the current manifest version from the stored identity',
-              manifest['manifestVersion']==4 and repeat['manifestVersion']==4, manifest.get('manifestVersion'))
+              manifest['manifestVersion']==5 and repeat['manifestVersion']==5, manifest.get('manifestVersion'))
         repeated=subprocess.run([sys.executable,str(BASE/'scripts/prepare_demo.py'),'--database',name,
                                  '--demo-marker','owned-demo-v3','--port','18194',
                                  '--output',str(OUTPUT.with_name('demo-repeat-manifest.json'))],
@@ -239,10 +241,10 @@ def main():
         try:prepare(name,'owned-demo-v3',False,18194)
         except ValueError as error:
             check('an older manifest version is refused with the supported and stored versions',
-                  'supported manifest version 4' in str(error) and 'stored version: 3' in str(error),str(error))
+                  'supported manifest version 5' in str(error) and 'stored version: 3' in str(error),str(error))
             check('refusing an older demo version leaves every business and HR row unchanged',old_version==snapshot())
         else:check('an older manifest version is refused with the supported and stored versions',False)
-        db.server_side('UPDATE demo_database_identity SET manifest_version=4 WHERE singleton=1')
+        db.server_side('UPDATE demo_database_identity SET manifest_version=5 WHERE singleton=1')
         report['businessDate']=manifest['businessDate'];report['counts']=manifest['counts'];report['result']='PASS'
     except Exception as error:
         report['result']='FAIL';report['errorType']=type(error).__name__;raise

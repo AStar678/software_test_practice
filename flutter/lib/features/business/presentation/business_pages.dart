@@ -1756,7 +1756,7 @@ class _StatsViewState extends ConsumerState<_StatsView> {
       builder: (_) => _PersonPickerDialog(
         title: '选择员工',
         candidates: _people,
-        selected: [if (selected != null) selected],
+        selected: [?selected],
         single: true,
         selectedLabel: '已选员工',
       ),

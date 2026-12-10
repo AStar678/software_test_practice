@@ -888,6 +888,9 @@ public class CrmImportService {
             display.put("newCustomer", newCustomer);
             display.put("rows", rowsOf(valid));
             Map<String,Object> summary = new LinkedHashMap<>();
+            summary.put("action", !groupIssues.isEmpty() ? "conflict"
+                    : cardRow == null && (!summaryChanges.isEmpty() || !detailPlans.isEmpty()) ? "new"
+                    : summaryChanges.isEmpty() ? "unchanged" : "updated");
             summary.put("before", displayMap(fields, "summary", summaryBefore));
             summary.put("after", displayMap(fields, "summary", summaryAfter));
             summary.put("changes", summaryDiff);

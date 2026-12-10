@@ -279,6 +279,13 @@ def main() -> int:
         prepare(upgrade, 'crm-chapter1-upgrade', True, 18191, MANIFEST)
         prepared = True
         db = Mysql(upgrade, DEFAULT_OPTION_FILE)
+        # Chapter 1 verifies grants from a neutral baseline. The final explicit demo now
+        # includes CRM grants, so clear only this disposable acceptance database.
+        db.server_side('DELETE FROM crm_field_grants')
+        db.server_side('DELETE FROM customer_source_details')
+        db.server_side('DELETE FROM customer_source_cards')
+        db.server_side("DELETE FROM customer_memberships WHERE membership_type='演出年卡' AND end_date<CURDATE()")
+        db.server_side('UPDATE task_versions SET customer_id=NULL WHERE customer_id IS NOT NULL')
         # The fresh seed writes memberships after the migrations; align the annual-pass demo row with
         # the same source identity the V43 upgrade heuristic assigns.
         db.server_side("UPDATE customer_memberships SET source_key='annual_pass' "

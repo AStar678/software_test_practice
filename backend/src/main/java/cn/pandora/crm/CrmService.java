@@ -666,6 +666,15 @@ public class CrmService {
             item.put("fields", values);
             projectedDetails.add(item);
         }
+        Object latestOrderStatus = null;
+        if ("store".equals(source.key()) && !projectedDetails.isEmpty() && readable(read, "ordered_at")) {
+            ZoneId zone = companyZone(actor);
+            projectedDetails.sort(Comparator.comparing(detail -> orderPlacement(detail, zone),
+                    Comparator.nullsLast(Comparator.reverseOrder())));
+            var latest = projectedDetails.getFirst();
+            if (orderPlacement(latest, zone) != null && latest.get("fields") instanceof Map<?,?> values)
+                latestOrderStatus = values.get("order_status");
+        }
         List<Map<String,Object>> projectedMemberships = new ArrayList<>();
         if (!memberships.isEmpty()) {
             LocalDate today = today(actor);
@@ -674,16 +683,41 @@ public class CrmService {
                 if (node != null) projectedMemberships.add(node);
             }
         }
-        if (summary.isEmpty() && projectedDetails.isEmpty() && projectedMemberships.isEmpty()) return null;
+        List<Map<String,Object>> legacyHistory = new ArrayList<>();
+        if (permissions.founder(actor)) {
+            for (var record : db.list("SELECT b.id,b.title,b.business_date AS business_date,b.status "
+                            + "FROM business_records b JOIN business_record_customers bc "
+                            + "ON bc.organization_id=b.organization_id AND bc.business_id=b.id "
+                            + "WHERE bc.organization_id=? AND bc.customer_id=? AND "
+                            + "CASE b.business_type WHEN 'order' THEN 'store' "
+                            + "WHEN 'annual_pass' THEN 'annual_pass' WHEN 'service' THEN 'membership_service' "
+                            + "WHEN 'visit' THEN 'visit' WHEN 'salon' THEN 'salon' ELSE 'other' END=? "
+                            + "ORDER BY b.business_date DESC,b.id",
+                    actor.organizationId(), customerId, source.key())) {
+                Map<String,Object> historical = new LinkedHashMap<>(record);
+                historical.put("contributions", db.list(
+                        "SELECT bc.contribution_role AS role,u.display_name AS employee_name "
+                        + "FROM business_contributions bc JOIN users u "
+                        + "ON u.organization_id=bc.organization_id AND u.id=bc.employee_id "
+                        + "WHERE bc.organization_id=? AND bc.business_id=? "
+                        + "ORDER BY bc.contribution_role,u.display_name",
+                        actor.organizationId(), s(record, "id")));
+                legacyHistory.add(historical);
+            }
+        }
+        if (summary.isEmpty() && projectedDetails.isEmpty() && projectedMemberships.isEmpty()
+                && legacyHistory.isEmpty()) return null;
         Map<String,Object> view = new LinkedHashMap<>();
         view.put("sourceKey", source.key());
         view.put("name", source.name());
         view.put("summary", summary);
+        if (latestOrderStatus != null) view.put("latestOrderStatus", latestOrderStatus);
         boolean cardReadable = card != null && (read == null || summaryReadable(read, fields));
         view.put("cardId", card == null ? null : s(card, "id"));
         view.put("rowVersion", !cardReadable || card == null ? null : n(card, "rowVersion"));
         view.put("details", projectedDetails);
         view.put("memberships", projectedMemberships);
+        if (!legacyHistory.isEmpty()) view.put("legacyHistory", legacyHistory);
         return view;
     }
 
@@ -905,8 +939,26 @@ public class CrmService {
     }
 
     private LocalDate today(Actor actor) {
+        return clock.instant().atZone(companyZone(actor)).toLocalDate();
+    }
+
+    private ZoneId companyZone(Actor actor) {
         String zone = s(db.one("SELECT time_zone FROM organizations WHERE id=?", actor.organizationId()), "timeZone");
-        return clock.instant().atZone(ZoneId.of(zone)).toLocalDate();
+        return ZoneId.of(zone);
+    }
+
+    private static Instant orderPlacement(Map<String,Object> detail, ZoneId zone) {
+        if (!(detail.get("fields") instanceof Map<?,?> fields)
+                || !(fields.get("ordered_at") instanceof String value)) return null;
+        try {
+            return OffsetDateTime.parse(value).toInstant();
+        } catch (DateTimeParseException ignored) {
+            try {
+                return LocalDateTime.parse(value).atZone(zone).toInstant();
+            } catch (DateTimeParseException invalid) {
+                return null;
+            }
+        }
     }
 
     private Map<String,List<Map<String,Object>>> contactsFor(String organizationId, List<String> customerIds) {

@@ -26,6 +26,9 @@ class TaskRecord {
     this.tags = const [],
     this.tagIds = const [],
     this.parentTaskId,
+    this.customerId,
+    this.customerName,
+    this.canClearCustomerLink = false,
     this.parentUnavailable = false,
     this.rowVersion = 0,
     this.executionRound = 1,
@@ -71,6 +74,9 @@ class TaskRecord {
   final List<TaskTag> tags;
   final List<String> tagIds;
   final String? parentTaskId;
+  final String? customerId;
+  final String? customerName;
+  final bool canClearCustomerLink;
   final bool parentUnavailable;
   final int rowVersion;
   final int executionRound;
@@ -190,6 +196,8 @@ class TaskRecord {
       }
     }
     final rawRoute = json['route'];
+    final customer = json['customer'] is Map
+        ? Map<String, Object?>.from(json['customer'] as Map) : const <String, Object?>{};
     final rawPendingSchedule = json['pendingSchedule'];
     return TaskRecord(
       id: _string(json['id']) ?? _string(json['taskId']) ?? '',
@@ -214,6 +222,9 @@ class TaskRecord {
       tags: tags,
       tagIds: _stringList(json['tagIds']),
       parentTaskId: _string(json['parentTaskId']),
+      customerId: _string(customer['id']),
+      customerName: _string(customer['name']),
+      canClearCustomerLink: json['canClearCustomerLink'] == true,
       parentUnavailable: json['parentUnavailable'] == true,
       rowVersion: _int(json['rowVersion']) ?? 0,
       executionRound: _int(json['executionRound']) ?? 1,

@@ -81,7 +81,7 @@ void main() {
         final backend = FakeBackend();
         backend.on(
           'GET',
-          '/business/permissions',
+          '/crm/summary',
           (_) => FakeResponse(_permissions(entryVisible: visible)),
         );
         backend.on(
@@ -107,7 +107,7 @@ void main() {
       }
 
       await pumpWith(true);
-      expect(find.text('客户与业务'), findsOneWidget);
+      expect(find.text('客户管理'), findsOneWidget);
       expect(find.text('公司标签'), findsNothing);
       expect(find.text('通知中心'), findsOneWidget);
     },
@@ -119,7 +119,7 @@ void main() {
     final backend = FakeBackend();
     backend.on(
       'GET',
-      '/business/permissions',
+      '/crm/summary',
       (_) => FakeResponse(_permissions(entryVisible: false)),
     );
     backend.on(
@@ -139,7 +139,7 @@ void main() {
     addTearDown(container.dispose);
     await tester.pumpWidget(wrapWithScope(container, const MePage()));
     await tester.pumpAndSettle();
-    expect(find.text('客户与业务'), findsNothing);
+    expect(find.text('客户管理'), findsNothing);
   });
 
   testWidgets(

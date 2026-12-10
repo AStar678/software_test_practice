@@ -152,6 +152,10 @@ def main() -> int:
         OUTPUT.parent.mkdir(parents=True, exist_ok=True)
         prepare(scratch, 'crm-chapter3-acceptance', True, 18221, MANIFEST)
         db = Mysql(scratch, DEFAULT_OPTION_FILE)
+        # Import acceptance starts without source cards; the final demo seeds those
+        # separately for product walkthroughs. Reset only this disposable DB.
+        db.server_side('DELETE FROM customer_source_details')
+        db.server_side('DELETE FROM customer_source_cards')
 
         # ---- Schema and template catalogue.
         check('V45 adds the template import flags',
@@ -410,6 +414,28 @@ def main() -> int:
             check('the aggregated order keeps every distinct goods value',
                   second_data['goods_info'] == '商品B\n商品C' and second_data['order_amount'] == '88.00',
                   second_data)
+            # Fix the creation ordering independently of the workbook's placement dates.
+            db.server_side("UPDATE customer_source_details SET created_at=CASE detail_key "
+                           "WHEN 'ORD-A' THEN '2026-11-03 00:00:00' ELSE '2026-11-04 00:00:00' END "
+                           "WHERE detail_key IN ('ORD-A','ORD-B')")
+            status, full = call(base, 'GET', f'/api/v1/crm/customers/{studio}', ft)
+            store = next(source for source in full['sources'] if source['sourceKey'] == 'store')
+            check('the full reader sees orders by placement and the latest status',
+                  status == 200 and [row['detailKey'] for row in store['details']] == ['ORD-B', 'ORD-A']
+                  and store['latestOrderStatus'] == '待发货', store)
+            limited_id = db.rows("SELECT id FROM users WHERE login_phone='13800000005'")[0][0]
+            for category, source, field in [('profile', '', 'name'), ('source', 'store', 'order_status')]:
+                status, _ = call(base, 'PUT', '/api/v1/crm/grants', ft,
+                                 body={'employeeId': limited_id, 'customerId': studio, 'category': category,
+                                       'sourceKey': source, 'fieldKey': field, 'action': 'read'},
+                                 key='order-reader-' + uuid.uuid4().hex)
+                check('the limited order reader grant is saved', status == 200)
+            status, limited = call(base, 'GET', f'/api/v1/crm/customers/{studio}', et)
+            store = next(source for source in limited['sources'] if source['sourceKey'] == 'store')
+            check('restricted placement neither reorders nor contributes a latest status',
+                  status == 200 and 'latestOrderStatus' not in store and
+                  [row['fields'] for row in store['details']] ==
+                  [{'order_status': '已发货'}, {'order_status': '待发货'}], store)
             pure = card(customer_id('新客户甲'))
             pure_summary = json.loads(pure[1]) if pure else {}
             check('a pure membership row writes only the store summary',

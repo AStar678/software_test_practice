@@ -154,7 +154,8 @@ public class TaskController {
     @PostMapping("/tasks")
     public ResponseEntity<Map<String, Object>> create(@RequestAttribute("actor") Actor actor,
             @RequestHeader(value = "Idempotency-Key", required = false) String key, @RequestBody Map<String, Object> input) {
-        Map<String, Object> result = writes.run(actor, key, "POST:/tasks", input, null, () -> tasks.create(actor, input));
+        Map<String, Object> result = writes.run(actor, key, "POST:/tasks", input, null,
+                cached -> tasks.checkCustomerLinkReplay(actor, cached), () -> tasks.create(actor, input));
         return ResponseEntity.created(URI.create("/api/v1/tasks/" + result.get("taskId"))).eTag("\"" + result.get("rowVersion") + "\"").body(result);
     }
 
@@ -164,7 +165,8 @@ public class TaskController {
             @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestBody Map<String, Object> input) {
         // Commit the deadline terminal state before the command so a stale-page 4xx cannot roll it back.
         tasks.expireBeforeSubmit(actor, id);
-        Map<String, Object> result = writes.run(actor, key, "PATCH:/tasks/" + id, input, ifMatch, () -> tasks.change(actor, id, ifMatch, input));
+        Map<String, Object> result = writes.run(actor, key, "PATCH:/tasks/" + id, input, ifMatch,
+                cached -> tasks.checkCustomerLinkReplay(actor, cached), () -> tasks.change(actor, id, ifMatch, input));
         return ResponseEntity.ok().eTag("\"" + result.get("rowVersion") + "\"").body(result);
     }
 
@@ -194,7 +196,8 @@ public class TaskController {
     public ResponseEntity<Map<String, Object>> decide(@RequestAttribute("actor") Actor actor, @PathVariable String id,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestBody Map<String, Object> input) {
-        Map<String, Object> result = writes.run(actor, key, "PATCH:/approval-requests/" + id, input, ifMatch, () -> tasks.decide(actor, id, ifMatch, input));
+        Map<String, Object> result = writes.run(actor, key, "PATCH:/approval-requests/" + id, input, ifMatch,
+                cached -> tasks.checkCustomerLinkReplay(actor, cached), () -> tasks.decide(actor, id, ifMatch, input));
         // The expired terminal state (and its unfreeze/overdue events) is committed by writes.run before
         // this business error is returned; rolling it back would let the old page approve afterwards.
         if (Boolean.TRUE.equals(result.get("deadlineExpired"))) {

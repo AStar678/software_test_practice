@@ -11,6 +11,7 @@ import '../../../core/theme/pandora_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../comments/presentation/comments_section.dart';
+import '../../crm/crm_providers.dart';
 import '../../tags/presentation/tag_badge.dart';
 import '../../home/presentation/home_providers.dart';
 import '../domain/task_record.dart';
@@ -18,7 +19,7 @@ import 'task_providers.dart';
 import 'task_review.dart';
 
 /// 任务详情：有效版/来源/字段资格；上下文在进入时固定，不能靠嵌套跳转升级。
-class TaskDetailPage extends ConsumerWidget {
+class TaskDetailPage extends ConsumerStatefulWidget {
   const TaskDetailPage({
     super.key,
     required this.taskId,
@@ -29,7 +30,32 @@ class TaskDetailPage extends ConsumerWidget {
   final ReadContext readContext;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TaskDetailPage> createState() => _TaskDetailPageState();
+}
+
+class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) ref.invalidate(crmSummaryProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final taskId = widget.taskId;
+    final readContext = widget.readContext;
     final detail = ref.watch(taskDetailProvider(taskId));
     return Scaffold(
       appBar: AppBar(
@@ -42,7 +68,10 @@ class TaskDetailPage extends ConsumerWidget {
           IconButton(
             tooltip: '刷新任务',
             icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(taskDetailProvider(taskId)),
+            onPressed: () {
+              ref.invalidate(taskCustomerProjectionProvider(taskId));
+              ref.invalidate(taskDetailProvider(taskId));
+            },
           ),
         ],
       ),
@@ -69,6 +98,9 @@ class _TaskDetailBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final zone = ref.watch(companyTimeZoneProvider);
+    final projection = task.customerId == null ? null
+        : ref.watch(taskCustomerProjectionProvider(task.id));
+    final customer = projection?.isLoading == false ? projection?.asData?.value : null;
     final me = ref.watch(currentUserProvider);
     final isAssignee = me != null && task.assigneeIds.contains(me.id);
     final overdue =
@@ -96,6 +128,14 @@ class _TaskDetailBody extends ConsumerWidget {
           style: Theme.of(context).textTheme.titleLarge
               ?.copyWith(fontWeight: FontWeight.w600),
         ),
+        if (customer?.customerId != null && customer?.customerName != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.storefront_outlined),
+            title: Text(customer!.customerName!),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/business/customers/${customer.customerId}'),
+          ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 6,
