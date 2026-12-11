@@ -138,16 +138,7 @@ public class EventsWorker {
                 // replayed event a no-op, so a retry never re-rings a phone; the hub defers the SSE
                 // write to after-commit of this organization scan.
                 if (inserted==1 && push!=null) {
-                    Map<String,Object> copy=new LinkedHashMap<>();
-                    copy.put("id",copyId);
-                    copy.put("title",copyTitle);
-                    copy.put("summary",copySummary);
-                    copy.put("event_type",s(event,"eventType"));
-                    copy.put("task_id",keepTask&&!revoked?taskId:null);
-                    copy.put("content_masked",contentMasked);
-                    copy.put("delivered_at",Timestamp.from(now));
-                    copy.put("event_revoked_at",event.get("revokedAt"));
-                    push.delivered(org,recipient,PushHub.payload(copy,false));
+                    push.delivered(org,recipient,copyId);
                 }
             }
             db.update("UPDATE domain_events SET status='delivered',delivered_at=? WHERE organization_id=? AND id=? AND status='pending'",

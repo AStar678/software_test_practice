@@ -14,8 +14,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -45,11 +44,12 @@ public class PushHub {
     private final Db db;
     private final AuthService auth;
     private final ObjectMapper mapper;
+    private final WorkspaceService workspace;
     /** organization -> employeeId -> live device connections; empty levels are removed on disconnect. */
     private final Map<String, Map<String, Set<Box>>> subscribers = new ConcurrentHashMap<>();
 
-    public PushHub(Db db, AuthService auth, ObjectMapper mapper) {
-        this.db=db;this.auth=auth;this.mapper=mapper;
+    public PushHub(Db db, AuthService auth, ObjectMapper mapper, WorkspaceService workspace) {
+        this.db=db;this.auth=auth;this.mapper=mapper;this.workspace=workspace;
     }
 
     /**
@@ -70,17 +70,10 @@ public class PushHub {
         emitter.onError(error -> drop.run());
         try {
             emitter.send(SseEmitter.event().comment("connected"));
-            List<Map<String, Object>> backlog = new ArrayList<>();
-            for (var row : db.list("""
-                    SELECT n.*, e.revoked_at AS event_revoked_at FROM notifications n
-                    LEFT JOIN domain_events e ON e.organization_id=n.organization_id AND e.id=n.event_id
-                    WHERE n.organization_id=? AND n.recipient_id=? AND n.hidden_at IS NULL
-                    AND n.read_at IS NULL AND n.expires_at>UTC_TIMESTAMP(6)
-                    ORDER BY n.delivered_at DESC LIMIT %d""".formatted(SYNC_LIMIT),
-                    a.organizationId(), a.id()))
-                backlog.add(payload(row, true));
-            for (Map<String, Object> payload : backlog) send(a.organizationId(), a.id(), "notification", payload);
-        } catch (IOException | IllegalStateException broken) {
+            for (var notice : workspace.notificationPushBacklog(a, SYNC_LIMIT)) {
+                sendFrame(emitter, "notification", mapper.writeValueAsString(payload(notice, true)));
+            }
+        } catch (IOException | RuntimeException broken) {
             drop.run();
             try { emitter.completeWithError(broken); } catch (Exception ignored) {}
         }
@@ -109,8 +102,20 @@ public class PushHub {
      * Announces a freshly delivered notification. Called from the worker inside the organization
      * transaction, so the actual SSE write is deferred until that transaction commits.
      */
-    public void delivered(String org, String employeeId, Map<String, Object> payload) {
-        afterCommit(() -> send(org, employeeId, "notification", payload));
+    public void delivered(String org, String employeeId, String notificationId) {
+        afterCommit(() -> {
+            if (!hasSubscribers(org, employeeId)) return;
+            try {
+                var notice = workspace.notificationForPush(org, employeeId, notificationId);
+                if (notice != null) send(org, employeeId, "notification", payload(notice, false));
+            } catch (RuntimeException failure) {
+                log.warn("Could not prepare notification {} for push", notificationId, failure);
+            }
+        });
+    }
+
+    private synchronized boolean hasSubscribers(String org, String employeeId) {
+        return subscribers.getOrDefault(org, Map.of()).containsKey(employeeId);
     }
 
     /** Announces an event-level withdrawal to every affected recipient, after the write commits. */
@@ -119,9 +124,9 @@ public class PushHub {
             Map<String, List<String>> copies = new LinkedHashMap<>();
             for (var row : db.list("SELECT recipient_id,id FROM notifications WHERE organization_id=? AND event_id=?",
                     a.organizationId(), eventId)) {
-                Object recipient = val(row, "recipient_id");
+                String recipient = s(row, "recipientId");
                 if (recipient == null) { log.warn("Push withdraw {}: notification row without recipient", eventId); continue; }
-                copies.computeIfAbsent(recipient.toString(), k -> new ArrayList<>()).add(s(row, "id"));
+                copies.computeIfAbsent(recipient, k -> new ArrayList<>()).add(s(row, "id"));
             }
             log.info("Push withdraw {}: {} recipient(s) in org {}", eventId, copies.size(), a.organizationId());
             for (var entry : copies.entrySet()) {
@@ -155,16 +160,18 @@ public class PushHub {
         String json;
         try { json = mapper.writeValueAsString(payload); }
         catch (Exception invalid) { log.warn("Push payload not serializable: {}", invalid.getClass().getSimpleName()); return; }
-        byte[] utf8 = json.getBytes(StandardCharsets.UTF_8);
         for (Box box : List.copyOf(boxes)) {
             try {
-                box.emitter().send(SseEmitter.event().name(eventName)
-                        .data(new String(utf8, StandardCharsets.UTF_8), MediaType.APPLICATION_JSON));
+                sendFrame(box.emitter(), eventName, json);
             } catch (Exception dead) {
                 remove(org, employeeId, box);
                 try { box.emitter().complete(); } catch (Exception ignored) {}
             }
         }
+    }
+
+    private static void sendFrame(SseEmitter emitter, String eventName, String json) throws IOException {
+        emitter.send(SseEmitter.event().name(eventName).data(json, MediaType.APPLICATION_JSON));
     }
 
     private synchronized void remove(String org, String employeeId, Box box) {
@@ -178,50 +185,23 @@ public class PushHub {
         if (users.isEmpty()) subscribers.remove(org);
     }
 
-    /** Wire payload of one stored notification row, shared by live delivery and reconnect catch-up. */
-    public static Map<String, Object> payload(Map<String, Object> row, boolean sync) {
-        String eventType = str(row, "event_type");
+    /** Wire fields taken from the recipient's current notification view. */
+    static Map<String, Object> payload(Map<String, Object> notice, boolean sync) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("type", "notification");
-        payload.put("id", str(row, "id"));
-        String title = str(row, "title");
-        payload.put("title", title.isEmpty() ? null : title);
-        payload.put("summary", str(row, "summary"));
-        payload.put("purpose", WorkspaceService.notificationPurpose(eventType));
-        // A pending review request is the one category worth flagging even before the client can
-        // recompute canReview against current authority: every *.submitted copy targets a reviewer.
-        // A masked copy is a generic notice and must never take the urgent path.
-        Object masked = val(row, "content_masked");
-        boolean generic = masked instanceof Boolean b && b || masked instanceof Number n && n.intValue() == 1;
-        payload.put("category", generic ? "other"
-                : eventType.endsWith(".submitted") ? "review"
-                : WorkspaceService.notificationCategory(Map.of("eventType", eventType)));
-        String taskId = str(row, "task_id");
-        payload.put("taskId", taskId.isEmpty() ? null : taskId);
-        payload.put("revoked", val(row, "event_revoked_at") != null);
-        Object delivered = val(row, "delivered_at");
-        payload.put("at", delivered instanceof Timestamp time ? time.getTime() : System.currentTimeMillis());
+        boolean revoked = Boolean.TRUE.equals(notice.get("revoked"));
+        for (String field : List.of("id","title","summary","purpose","category","taskId")) {
+            payload.put(field, notice.get(field));
+        }
+        if (revoked) {
+            payload.put("title", null);
+            payload.put("summary", "该通知已被撤回。");
+            payload.put("taskId", null);
+        }
+        payload.put("revoked", revoked);
+        String deliveredAt = s(notice, "deliveredAt");
+        payload.put("at", deliveredAt == null ? System.currentTimeMillis() : Instant.parse(deliveredAt).toEpochMilli());
         payload.put("sync", sync);
         return payload;
-    }
-
-    /**
-     * Db's row mapper camelizes column labels (recipient_id -> recipientId) while the event worker
-     * hand-builds snake_case copy maps; read either spelling so live and replayed frames stay identical.
-     */
-    private static Object val(Map<String, Object> row, String snake) {
-        Object direct = row.get(snake);
-        if (direct != null) return direct;
-        StringBuilder camel = new StringBuilder(); boolean upper = false;
-        for (char c : snake.toCharArray()) {
-            if (c == '_') upper = true;
-            else { camel.append(upper ? Character.toUpperCase(c) : c); upper = false; }
-        }
-        return row.get(camel.toString());
-    }
-
-    private static String str(Map<String, Object> row, String key) {
-        Object value = val(row, key);
-        return value == null ? "" : value.toString();
     }
 }
