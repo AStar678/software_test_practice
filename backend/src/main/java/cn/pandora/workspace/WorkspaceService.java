@@ -10,6 +10,7 @@ import cn.pandora.task.TaskService;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
@@ -498,6 +499,45 @@ public class WorkspaceService {
         return safeNotification(a,row,now);
     }
 
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public List<Map<String,Object>> notificationPushBacklog(Actor a, int limit) {
+        return access.readScope(a.organizationId(), () -> {
+            Instant now = clock.instant();
+            var rows = db.list("""
+                    SELECT n.*, e.revoked_at AS event_revoked_at, e.expires_at AS event_expires_at
+                    FROM notifications n
+                    LEFT JOIN domain_events e ON e.organization_id=n.organization_id AND e.id=n.event_id
+                    WHERE n.organization_id=? AND n.recipient_id=? AND n.hidden_at IS NULL
+                    AND n.read_at IS NULL AND n.expires_at>?
+                    ORDER BY n.delivered_at DESC,n.id LIMIT ?""",
+                    a.organizationId(),a.id(),Timestamp.from(now),limit);
+            if (rows.isEmpty()) return List.of();
+            var batch = notificationBatch(a,rows);
+            return rows.stream().filter(row -> notificationVisible(row,now,batch.readableWithApprovals))
+                    .map(row -> notificationPushView(a,row,now,batch)).toList();
+        });
+    }
+
+    // The event worker calls this after commit, while its original transaction resources are still bound.
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ,propagation=Propagation.REQUIRES_NEW)
+    public Map<String,Object> notificationForPush(String org, String employeeId, String notificationId) {
+        return access.readScope(org, () -> {
+            var user = db.find("SELECT * FROM users WHERE organization_id=? AND id=? AND active=1",org,employeeId);
+            if (user==null) return null;
+            Actor a = access.actor(user);
+            var row = db.find("SELECT * FROM notifications WHERE organization_id=? AND recipient_id=? AND id=? AND hidden_at IS NULL",
+                    org,employeeId,notificationId);
+            Instant now = clock.instant();
+            return row!=null && notificationVisible(a,row,now) ? notificationPushView(a,row,now,null) : null;
+        });
+    }
+
+    private Map<String,Object> notificationPushView(Actor a, Map<String,Object> row, Instant now, NotificationBatch batch) {
+        var view = safeNotification(a,row,now,batch);
+        if (notificationContentMasked(row)) view.put("category","other");
+        return view;
+    }
+
     /**
      * Open-as-read command (DEV-031). The ordinary list GET never changes state; this command marks the
      * message read and returns only command metadata, so the unread badge can refresh without
@@ -682,8 +722,7 @@ public class WorkspaceService {
         boolean commentMasked = commentEvent && !objectReadable;
         boolean revoked = event != null && event.get("revokedAt")!=null;
         // Copies masked at delivery must never regain the restricted title/summary from the event row.
-        boolean contentMasked = Boolean.TRUE.equals(row.get("contentMasked"))
-                || row.get("contentMasked") instanceof Number masked && masked.intValue() == 1;
+        boolean contentMasked = notificationContentMasked(row);
         boolean objectOpen = !revoked && !contentMasked && !commentGone && !commentMasked;
         boolean canReadWithdrawnDetails = revoked && !contentMasked && !commentGone && !commentMasked
                 && access.isManagerOf(a, s(event,"initiatorId"));
@@ -783,6 +822,11 @@ public class WorkspaceService {
         }
         view.put("category",notificationCategory(view));
         return view;
+    }
+
+    private static boolean notificationContentMasked(Map<String,Object> row) {
+        return Boolean.TRUE.equals(row.get("contentMasked"))
+                || row.get("contentMasked") instanceof Number masked && masked.intValue() == 1;
     }
 
     /** Inbox counts and page boundaries need lifecycle metadata, never message bodies. */
