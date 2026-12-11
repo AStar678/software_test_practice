@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pandora_employee/features/crm/crm_providers.dart';
@@ -349,6 +351,95 @@ void mainEditTests() {
     await tester.tap(find.text('授权后续客户'));
     await tester.pumpAndSettle();
     expect(find.text('授权后续客户'), findsOneWidget);
+  });
+
+  testWidgets('background permission refresh keeps the customer link section editable', (tester) async {
+    tester.view.physicalSize = const Size(420, 1500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final backend = FakeBackend();
+    _fakesForEditForm(backend);
+    backend.on('GET', '/tasks/t1', (_) => FakeResponse({
+      ..._editTaskJson(),
+      'customer': {'id': 'old', 'name': '原客户'},
+      'editableFields': ['title', 'customerId'],
+    }));
+    var hold = false;
+    final gate = Completer<FakeResponse>();
+    FakeResponse summary() => FakeResponse({
+      'entryVisible': true, 'customerScope': {'all': true},
+      'grants': [
+        {'category': 'task_link', 'action': 'read', 'customerId': 'old'},
+        {'category': 'task_link', 'action': 'delete', 'customerId': 'old'},
+        {'category': 'task_link', 'action': 'create', 'customerId': 'later'},
+      ],
+    });
+    backend.on('GET', '/crm/summary', (_) {
+      if (hold) {
+        hold = false;
+        return gate.future;
+      }
+      return summary();
+    });
+    backend.on('GET', '/crm/customers', (_) => FakeResponse({'items': []}));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const TaskEditPage(taskId: 't1')));
+    await tester.pumpAndSettle();
+    expect(find.text('原客户'), findsOneWidget);
+    expect(find.text('清除'), findsOneWidget);
+    // 5 秒权限轮询会把摘要置为 loading；关联客户区不能整块消失再出现。
+    hold = true;
+    container.invalidate(crmSummaryProvider);
+    await tester.pump();
+    expect(find.text('原客户'), findsOneWidget);
+    expect(find.text('清除'), findsOneWidget);
+    gate.complete(summary());
+    await tester.pumpAndSettle();
+    expect(find.text('原客户'), findsOneWidget);
+  });
+
+  testWidgets('background permission refresh keeps the unlinked customer picker visible', (tester) async {
+    tester.view.physicalSize = const Size(420, 1500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final backend = FakeBackend();
+    _fakesForEditForm(backend);
+    FakeResponse task() => FakeResponse({
+      ..._editTaskJson(),
+      'editableFields': ['title', 'customerId'],
+    });
+    var hold = false;
+    final gate = Completer<FakeResponse>();
+    backend.on('GET', '/tasks/t1', (_) {
+      if (hold) {
+        hold = false;
+        return gate.future;
+      }
+      return task();
+    });
+    backend.on('GET', '/crm/summary', (_) => FakeResponse({
+      'entryVisible': true, 'customerScope': {'all': true},
+      'grants': [
+        {'category': 'task_link', 'action': 'create', 'allCustomers': true},
+        {'category': 'task_link', 'action': 'delete', 'allCustomers': true},
+      ],
+    }));
+    backend.on('GET', '/crm/customers', (_) => FakeResponse({'items': []}));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const TaskEditPage(taskId: 't1')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('选择/更换'), findsOneWidget);
+    hold = true;
+    container.invalidate(crmSummaryProvider);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('选择/更换'), findsOneWidget);
+    gate.complete(task());
+    await tester.pumpAndSettle();
+    expect(find.text('选择/更换'), findsOneWidget);
   });
 
   testWidgets('编辑不显示也不提交完成标准，移除最后标签发送空数组', (tester) async {

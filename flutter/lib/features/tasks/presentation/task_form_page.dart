@@ -109,6 +109,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
   String? _customerId;
   String? _customerName;
   bool _customerChanged = false;
+  TaskRecord? _lastUnprojectedTask;
   bool _parentUnavailable = false;
   bool _parentChanged = false;
 
@@ -523,8 +524,16 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
 
   TaskRecord? _currentUnprojectedTask() {
     final existing = _existing!;
+    // 权限明确收回时立即放弃缓存，避免残留过期的关联入口。
+    final authority = ref.read(crmSummaryProvider).value;
+    if (authority != null && authority['entryVisible'] != true) {
+      _lastUnprojectedTask = null;
+      return null;
+    }
     final projection = ref.read(taskCustomerProjectionProvider(existing.id));
-    final task = projection.isLoading ? null : projection.asData?.value;
+    // 5 秒轮询重投影期间保留上一次结果，关联客户入口不会闪没。
+    final task = projection.value ?? _lastUnprojectedTask;
+    if (task != null) _lastUnprojectedTask = task;
     return task?.rowVersion == existing.rowVersion ? task : null;
   }
 
@@ -544,7 +553,8 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
       context: context,
       builder: (_) => Consumer(builder: (context, ref, child) {
         final authority = ref.watch(crmSummaryProvider);
-        final summary = authority.isLoading ? null : authority.asData?.value;
+        // 轮询刷新期间保留上一份摘要，候选列表不会瞬间清空。
+        final summary = authority.value;
         final visible = summary == null || !_current || !_canSetLink(summary)
             ? const <Map<String, Object?>>[]
             : rows.where((row) => _linkGrant(summary, 'create', row['id']) &&
@@ -1059,7 +1069,8 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
     final existing = _existing;
     final authority = _metadataReady && (_can('customerId') || _customerId != null)
         ? ref.watch(crmSummaryProvider) : null;
-    final summary = authority?.isLoading == false ? authority?.asData?.value : null;
+    // 5 秒权限轮询会把摘要置为 loading；保留上一份，避免关联客户区闪没。
+    final summary = authority?.value;
     final needsUnprojectedTask = summary != null && existing != null &&
         existing.customerId == null && _can('customerId') &&
         (_linkGrant(summary, 'create', null) || _linkGrant(summary, 'delete', null));

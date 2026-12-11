@@ -88,6 +88,40 @@ void main() {
     expect(find.text('编辑任务'), findsOneWidget);
   });
 
+  testWidgets('background permission refresh keeps the linked customer on the task detail', (tester) async {
+    final backend = FakeBackend();
+    var hold = false;
+    final gate = Completer<FakeResponse>();
+    FakeResponse task() => FakeResponse({
+      'id': 't1', 'title': '普通任务', 'published': true, 'executionState': 'doing',
+      'editableFields': ['title'], 'assigneeIds': ['u1'],
+      'customer': {'id': 'c1', 'name': '关联客户甲'},
+    });
+    backend.on('GET', '/crm/summary', (_) => FakeResponse({'entryVisible': true}));
+    backend.on('GET', '/tasks/t1', (_) {
+      if (hold) {
+        hold = false;
+        return gate.future;
+      }
+      return task();
+    });
+    backend.on('GET', '/tasks/t1/comments', (_) => FakeResponse({'items': []}));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const TaskDetailPage(taskId: 't1')));
+    await tester.pumpAndSettle();
+    expect(find.text('关联客户甲'), findsOneWidget);
+    // 5 秒权限轮询会重取一次客户关联；网络未返回前不能把关联客户整块撤掉。
+    hold = true;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(find.text('普通任务'), findsOneWidget);
+    expect(find.text('关联客户甲'), findsOneWidget);
+    gate.complete(task());
+    await tester.pumpAndSettle();
+    expect(find.text('关联客户甲'), findsOneWidget);
+  });
+
   testWidgets('follow-up filter reaches later customer and task pages', (tester) async {
     final backend = FakeBackend();
     final user = employeeUser();
