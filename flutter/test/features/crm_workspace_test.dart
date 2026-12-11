@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pandora_employee/core/widgets/state_views.dart';
 import 'package:pandora_employee/features/crm/crm_customer_page.dart';
 import 'package:pandora_employee/features/crm/crm_import_page.dart';
 import 'package:pandora_employee/features/crm/crm_providers.dart';
@@ -449,5 +450,115 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('当前账号无权访问此页面'), findsOneWidget);
+  });
+
+  testWidgets('expanded contact survives a customer projection refresh', (tester) async {
+    final backend = FakeBackend();
+    backend.on('GET', '/crm/summary', (_) => FakeResponse({
+      'entryVisible': true, 'founder': false, 'report': false,
+      'customerScope': {'all': false, 'customerIds': ['c1']}, 'grants': [],
+    }));
+    var hold = false;
+    final gate = Completer<FakeResponse>();
+    FakeResponse detail() => FakeResponse({
+      'id': 'c1', 'name': '青禾文创', 'kind': 'company', 'rowVersion': 1,
+      'contacts': [{'id': 'co1', 'name': '王老师', 'title': '采购', 'phone': '13800000000'}],
+      'sources': [],
+    });
+    backend.on('GET', '/crm/customers/c1', (_) {
+      if (hold) {
+        hold = false;
+        return gate.future;
+      }
+      return detail();
+    });
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container,
+        const CrmCustomerPage(customerId: 'c1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('王老师'));
+    await tester.pumpAndSettle();
+    expect(find.text('采购'), findsOneWidget);
+    // 手动刷新会重建列表；展开状态写在 PageStorage 里，不能把联系人瓦片的
+    // 展开布尔值当成列表的滚动偏移量再转成 double?。
+    hold = true;
+    container.invalidate(crmCustomerProvider('c1'));
+    await tester.pump();
+    expect(find.text('采购'), findsNothing);
+    gate.complete(detail());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('采购'), findsOneWidget);
+    expect(find.text('王老师'), findsOneWidget);
+  });
+
+  testWidgets('background permission refresh keeps the customer detail on screen', (tester) async {
+    final backend = FakeBackend();
+    var hold = false;
+    final gate = Completer<FakeResponse>();
+    FakeResponse summary() => FakeResponse({
+      'entryVisible': true, 'founder': false, 'report': false,
+      'customerScope': {'all': false, 'customerIds': ['c1']}, 'grants': [],
+    });
+    backend.on('GET', '/crm/summary', (_) {
+      if (hold) {
+        hold = false;
+        return gate.future;
+      }
+      return summary();
+    });
+    backend.on('GET', '/crm/customers/c1', (_) => FakeResponse({
+      'id': 'c1', 'name': '青禾文创', 'rowVersion': 1,
+      'contacts': [{'id': 'co1', 'name': '王老师', 'phone': '13800000000'}],
+      'sources': [],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container,
+        const CrmCustomerPage(customerId: 'c1')));
+    await tester.pumpAndSettle();
+    expect(find.text('王老师'), findsOneWidget);
+    hold = true;
+    container.invalidate(crmSummaryProvider);
+    await tester.pump();
+    expect(find.byType(LoadingView), findsNothing);
+    expect(find.text('王老师'), findsOneWidget);
+    gate.complete(summary());
+    await tester.pumpAndSettle();
+    expect(find.text('王老师'), findsOneWidget);
+  });
+
+  testWidgets('background permission refresh keeps the customer list on screen', (tester) async {
+    final backend = FakeBackend();
+    var hold = false;
+    final gate = Completer<FakeResponse>();
+    FakeResponse summary() => FakeResponse({
+      'entryVisible': true, 'founder': false, 'report': false,
+      'customerScope': {'all': true}, 'grants': [],
+    });
+    backend.on('GET', '/crm/summary', (_) {
+      if (hold) {
+        hold = false;
+        return gate.future;
+      }
+      return summary();
+    });
+    backend.on('GET', '/crm/customers', (_) => FakeResponse({
+      'items': [{'id': 'c1', 'name': '客户甲'}],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmWorkspacePage()));
+    await tester.pumpAndSettle();
+    expect(find.text('客户甲'), findsOneWidget);
+    hold = true;
+    container.invalidate(crmSummaryProvider);
+    await tester.pump();
+    expect(find.byType(LoadingView), findsNothing);
+    expect(find.text('客户甲'), findsOneWidget);
+    gate.complete(summary());
+    await tester.pumpAndSettle();
+    expect(find.text('客户甲'), findsOneWidget);
   });
 }
