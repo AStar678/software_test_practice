@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -144,6 +145,14 @@ class _MePageState extends ConsumerState<MePage> with WidgetsBindingObserver {
                     onTap: () =>
                         GoRouterHelper.of(context).push('/notifications'),
                   ),
+                  if (defaultTargetPlatform == TargetPlatform.android) ...[
+                    ListTile(
+                      leading: const Icon(Icons.notifications_active_outlined),
+                      title: const Text('手机推送'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => GoRouterHelper.of(context).push('/push'),
+                    ),
+                  ],
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.lock_outline),

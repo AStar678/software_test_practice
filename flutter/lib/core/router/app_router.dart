@@ -21,6 +21,7 @@ import '../../features/notifications/presentation/notifications_page.dart';
 import '../../features/notifications/presentation/notification_detail_page.dart';
 import '../../features/people/presentation/people_page.dart';
 import '../../features/profile/presentation/profile_pages.dart';
+import '../../features/push/presentation/push_settings_page.dart';
 import '../../features/schedule/presentation/task_calendar_page.dart';
 import '../company/company_date.dart';
 import '../../features/shell/destination_pages.dart';
@@ -72,6 +73,7 @@ class AppRoutes {
   static const requestIdPrefix = '';
 
   static const notifications = '/notifications';
+  static const pushSettings = '/push';
   static const notificationPattern = '/notifications/:id';
   static const notificationTaskPattern = '/notifications/:id/task';
   static String notification(String id) => '/notifications/$id';
@@ -338,6 +340,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.notifications,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const NotificationsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.pushSettings,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const PushSettingsPage(),
       ),
       GoRoute(
         path: AppRoutes.notificationPattern,

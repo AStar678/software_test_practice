@@ -122,6 +122,9 @@ class SessionManager extends ChangeNotifier implements SessionGateway {
 
   bool get hasCredentials => _credentials != null;
 
+  /// 仅供本机推送前台服务复用同一会话；不得写入日志、偏好或业务请求体。
+  String? get sessionToken => _credentials?.token;
+
   DateTime get _nowUtc => _now().toUtc();
 
   /// 会话核验必须有上限；底层网络异常/插件挂起时 UI 不能无限停在 checking。

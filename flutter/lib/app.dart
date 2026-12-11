@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/providers.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/pandora_theme.dart';
+import 'features/push/presentation/push_providers.dart';
 
 class PandoraApp extends ConsumerStatefulWidget {
   const PandoraApp({super.key});
@@ -14,15 +17,24 @@ class PandoraApp extends ConsumerStatefulWidget {
 }
 
 class _PandoraAppState extends ConsumerState<PandoraApp> with WidgetsBindingObserver {
+  StreamSubscription<void>? _pushOpenSubscription;
+  bool _pendingPushOpen = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final push = ref.read(pushControllerProvider);
+    _pushOpenSubscription = push.openRequests.listen((_) => _openNotifications());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(push.consumeStartupOpen());
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _pushOpenSubscription?.cancel();
     super.dispose();
   }
 
@@ -34,9 +46,37 @@ class _PandoraAppState extends ConsumerState<PandoraApp> with WidgetsBindingObse
     }
   }
 
+  /// 点击系统推送通知：已登录直接进通知中心，未登录则等登录完成后再进。
+  void _openNotifications() {
+    if (!ref.read(sessionManagerProvider).state.isAuthenticated) {
+      _pendingPushOpen = true;
+      return;
+    }
+    final router = ref.read(appRouterProvider);
+    // 通知回调可能发生在首帧/构建期间，导航推迟到帧末，避免路由尚未挂载。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) router.go(AppRoutes.notifications);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
+    ref.listen(sessionStateProvider, (previous, next) {
+      final state = next.asData?.value;
+      if (state == null || !state.isAuthenticated) return;
+      if (_pendingPushOpen) {
+        _pendingPushOpen = false;
+        _openNotifications();
+      }
+      final wasAuthenticated = previous?.asData?.value.isAuthenticated ?? false;
+      if (!wasAuthenticated) {
+        // 登录后自动申请一次系统通知权限；拒绝后由设置页提供手动入口。
+        unawaited(
+          ref.read(pushControllerProvider).ensureNotificationPermission(),
+        );
+      }
+    });
     return MaterialApp.router(
       title: '潘多拉',
       debugShowCheckedModeBanner: false,
