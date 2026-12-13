@@ -112,6 +112,9 @@ public class CrmTemplateService {
             db.update("UPDATE customer_sources SET name=?,default_customer_kind=?,active=?,row_version=row_version+1,"
                             + "updated_at=UTC_TIMESTAMP(6) WHERE source_key=?",
                     name, kind, active ? 1 : 0, sourceKey);
+        db.update("INSERT INTO organization_customer_sources(organization_id,source_key,display_name) "
+                        + "VALUES(?,?,?) ON DUPLICATE KEY UPDATE display_name=VALUES(display_name)",
+                actor.organizationId(), sourceKey, name);
 
         List<String> keep = new ArrayList<>();
         for (FieldInput field : fields) {
@@ -146,15 +149,16 @@ public class CrmTemplateService {
     }
 
     private void upsert(String sourceKey, FieldInput field) {
-        db.update("INSERT INTO customer_source_fields(source_key,field_key,header_name,value_type,section,"
+        db.update("INSERT INTO customer_source_fields(source_key,field_key,header_name,display_label,value_type,section,"
                         + "display_order,read_only,matching_key,detail_key,required,import_column,active) "
-                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,1) ON DUPLICATE KEY UPDATE "
-                        + "header_name=VALUES(header_name),value_type=VALUES(value_type),section=VALUES(section),"
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1) ON DUPLICATE KEY UPDATE "
+                        + "header_name=VALUES(header_name),display_label=VALUES(display_label),"
+                        + "value_type=VALUES(value_type),section=VALUES(section),"
                         + "display_order=VALUES(display_order),read_only=VALUES(read_only),"
                         + "matching_key=VALUES(matching_key),detail_key=VALUES(detail_key),"
                         + "required=VALUES(required),import_column=VALUES(import_column),active=1,"
                         + "row_version=row_version+1,updated_at=UTC_TIMESTAMP(6)",
-                sourceKey, field.key(), field.header(), field.type(), field.section(), field.order(),
+                sourceKey, field.key(), field.header(), field.header(), field.type(), field.section(), field.order(),
                 field.readOnly() ? 1 : 0, field.matchingKey() ? 1 : 0, field.detailKey() ? 1 : 0,
                 field.required() ? 1 : 0, field.importColumn() ? 1 : 0);
     }

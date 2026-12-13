@@ -13,13 +13,16 @@ public class CrmController {
     private final CrmService crm;
     private final CrmPermissions permissions;
     private final CrmTaskQueryService taskQuery;
+    private final CrmFollowUpService followUps;
     private final ModuleWrites writes;
 
     public CrmController(CrmService crm, CrmPermissions permissions, CrmTaskQueryService taskQuery,
+                         CrmFollowUpService followUps,
                          ModuleWrites writes) {
         this.crm = crm;
         this.permissions = permissions;
         this.taskQuery = taskQuery;
+        this.followUps = followUps;
         this.writes = writes;
     }
 
@@ -75,15 +78,21 @@ public class CrmController {
         return taskQuery.customerTasks(actor, id, filters);
     }
 
-    @GetMapping("/reports/follow-ups")
-    public Map<String,Object> followUpReport(@RequestAttribute("actor") Actor actor,
-                                             @RequestParam Map<String,String> filters) {
-        return taskQuery.followUpReport(actor, filters);
+    @GetMapping("/customers/{id}/follow-ups")
+    public Map<String,Object> followUps(@RequestAttribute("actor") Actor actor, @PathVariable String id,
+                                         @RequestParam(required=false) String limit,
+                                         @RequestParam(required=false) String offset) {
+        return followUps.list(actor, id, limit, offset);
     }
 
-    @GetMapping("/reports/assignees")
-    public Map<String,Object> reportAssignees(@RequestAttribute("actor") Actor actor) {
-        return taskQuery.reportAssignees(actor);
+    @PostMapping("/customers/{id}/follow-ups")
+    public Map<String,Object> addFollowUp(@RequestAttribute("actor") Actor actor, @PathVariable String id,
+                                           @RequestHeader(value="Idempotency-Key", required=false) String key,
+                                           @RequestBody Map<String,Object> input) {
+        return writes.run(actor, key, "POST /crm/customers/" + id + "/follow-ups", input, null,
+                ModuleWrites.Module.CUSTOMER_BUSINESS,
+                () -> followUps.requireCreate(actor, id),
+                () -> followUps.create(actor, id, input));
     }
 
     @PostMapping("/customers")
