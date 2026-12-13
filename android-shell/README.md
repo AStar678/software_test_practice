@@ -12,23 +12,24 @@
 - 页面加载完成后注入 `assets/app/android-runtime.js` 与 `assets/app/website-shell.css`（仍由 `/__android__/` 请求拦截器从 APK 提供）；
 - APK 内不再打包整套前端，assets 仅保留上述两个适配文件。
 
-```sh
-python3 android-shell/build_online.py
-```
+先按下文准备 SDK、Apktool 和原签名文件，再用同一组参数运行 `python3 android-shell/build_online.py`。
 
 输出为 `output/android-shell-online/pandora-shell-0.2.3-online.apk`，与 0.2.2 相同签名和包名，可直接覆盖安装。断网时应用会显示“暂时无法连接网站”的重试页，恢复网络后重试即可。
 
 ## 构建主题版（0.2.2）
 
-旧 0.2.1 的 Java 源码已不在当前 Git 历史中。`baseline/pandora-shell-0.2.1.apk` 是从用户手机备份的原始包，作为可校验的重建输入；脚本在独立的 `.build/` 内解码并仅替换展示层，不改当前 `android/` 原生新版工程。
+`baseline/pandora-shell-0.2.1.apk` 是从用户手机备份的原始包。脚本在独立的 `.build/` 内解码该 APK 并替换展示层。
 
 需要 Python 3、JDK 17/21、Android SDK Build Tools 35.0.0，以及 [官方 Apktool 2.12.1](https://github.com/iBotPeaches/Apktool/releases/tag/v2.12.1)。脚本按该发行版的 SHA-256 校验工具，并校验原 APK。
 
 ```sh
-python3 android-shell/build_theme.py
+python3 android-shell/build_theme.py \
+  --sdk /path/to/android-sdk \
+  --apktool /path/to/apktool-2.12.1.jar \
+  --keystore /path/to/original/debug.keystore
 ```
 
-可用 `--sdk`、`--apktool`、`--keystore` 指定工具和原调试签名路径。密钥不放在本目录。输出为 `output/android-shell-theme/pandora-shell-0.2.2-website-theme.apk`。
+将示例路径替换为本机的工具和原调试签名文件，签名文件存放在仓库外。输出为 `output/android-shell-theme/pandora-shell-0.2.2-website-theme.apk`。
 
 使用与原版相同的签名和包名覆盖安装，保留应用数据：
 

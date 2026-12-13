@@ -90,4 +90,4 @@ python3 backend/scripts/check_web_resources.py --repo . --jar backend/target/pan
 
 ## Android 接入影响
 
-共用后端的登录载荷、四层身份、只读姓名/手机号、审核路由与接管来源均已改变。旧 username 登录不兼容，Android 原生及旧套壳须后续分别更新请求/模型/入口并重新验收。本轮未修改 `android/`、`android-shell/`，未构建或交付 APK。
+共用后端的登录载荷、四层身份、只读姓名/手机号、审核路由与接管来源均已改变，旧 username 登录不兼容。现行员工 App 的接口接入、构建与验收见 [Flutter 员工端说明](../flutter/README.md)。

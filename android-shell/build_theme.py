@@ -126,14 +126,16 @@ def patch_native(decoded, palette):
     tree.write(styles, encoding="utf-8", xml_declaration=True)
 
 
+def parse_build_args(description):
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--sdk", type=Path, required=True, help="Android SDK directory")
+    parser.add_argument("--apktool", type=Path, required=True, help="Official Apktool 2.12.1 JAR")
+    parser.add_argument("--keystore", type=Path, required=True, help="Original shell signing keystore")
+    return parser.parse_args()
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sdk", type=Path, default=ROOT / "android/.toolchain/sdk")
-    parser.add_argument("--apktool", type=Path,
-                        default=ROOT / "android/.toolchain/downloads/apktool-2.12.1.jar")
-    parser.add_argument("--keystore", type=Path,
-                        default=ROOT / "android/.toolchain/android-user/debug.keystore")
-    args = parser.parse_args()
+    args = parse_build_args(__doc__)
     java = Path(os.environ.get("JAVA_HOME", "/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home")) / "bin/java"
     base = HERE / "baseline/pandora-shell-0.2.1.apk"
     checked(digest(base) == BASE_SHA, "The baseline APK does not match the preserved 0.2.1 build")

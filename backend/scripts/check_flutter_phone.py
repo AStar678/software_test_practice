@@ -12,11 +12,12 @@ import time
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
-ADB = ROOT / 'android/.toolchain/sdk/platform-tools/adb'
+SDK = os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT')
+ADB = os.environ.get('ADB') or (str(Path(SDK) / 'platform-tools/adb') if SDK else 'adb')
 PACKAGE = 'cn.pandora.employee.flutter.qa'
 PRODUCTION = 'cn.pandora.employee.flutter.debug'
 SERIAL = 'ANMY022317002757'
-BASE = [str(ADB), '-s', SERIAL]
+BASE = [ADB, '-s', SERIAL]
 OUTPUT = Path(os.environ['PANDORA_TEST_OUTPUT'])
 CHECKS = []
 
@@ -149,10 +150,10 @@ def installed_hash(package):
 
 def main():
     global SERIAL, BASE
-    connected = [line.split()[0] for line in subprocess.check_output([str(ADB), 'devices'], text=True).splitlines()
+    connected = [line.split()[0] for line in subprocess.check_output([ADB, 'devices'], text=True).splitlines()
                  if len(line.split()) >= 2 and line.split()[1] == 'device']
     if SERIAL not in connected and len(connected) == 1:
-        SERIAL = connected[0]; BASE = [str(ADB), '-s', SERIAL]
+        SERIAL = connected[0]; BASE = [ADB, '-s', SERIAL]
     if SERIAL not in connected:
         (OUTPUT / 'phone-status.json').write_text(json.dumps({'status': 'BLOCKED', 'reason': 'No authorized connected Android device'}))
         print('BLOCKED phone not connected or not authorized', flush=True)
@@ -173,7 +174,6 @@ def main():
         gradle.write_text(body.replace('applicationIdSuffix = ".debug"', 'applicationIdSuffix = ".qa"'))
         manifest = root / 'android/app/src/debug/AndroidManifest.xml'
         manifest.write_text(manifest.read_text().replace('潘多拉开发版', '潘多拉测试版'))
-        (root / 'android/local.properties').write_text('flutter.sdk=/tmp/pandora-flutter-install/toolchain/flutter\nsdk.dir=/tmp/pandora-flutter-install/android-sdk\n')
         if env.get('PANDORA_TEST_PHONE_APK'):
             apk = Path(env['PANDORA_TEST_PHONE_APK'])
             assert hashlib.sha256(apk.read_bytes()).hexdigest() == env['PANDORA_TEST_PHONE_APK_SHA256']

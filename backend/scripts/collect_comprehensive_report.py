@@ -38,12 +38,6 @@ def main():
                     'evidence': str((target / p.name).relative_to(out))})
         summary[category] = dict(total)
     xml_cases('backend/target/surefire-reports/TEST-*.xml', 'JUnit', 'junit')
-    xml_cases('android/app/build/test-results/testDebugUnitTest/TEST-*.xml', 'Android JVM', 'android')
-    for p in sorted((ROOT / 'android/app/build/reports').glob('lint-results-debug.*')):
-        shutil.copy2(p, evidence / p.name)
-    lint_file = evidence / 'lint-results-debug.xml'
-    if lint_file.exists():
-        summary['Android lint'] = dict(Counter(n.get('severity') for n in ET.parse(lint_file).getroot().findall('issue')))
     for filename, category in [('flutter-expanded.jsonl', 'Flutter unit/widget'),
                                 ('flutter-managed.jsonl','Flutter managed real API'),
                                 ('flutter-real-backend.jsonl','Flutter demo real API')]:
@@ -141,7 +135,7 @@ def main():
     (out/'test-cases.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\n')
     write_csv(out/'test-cases.csv',rows)
     manifest={'gitHead':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'files':{}}
-    for top in ['backend/src','backend/tests','backend/scripts','flutter/lib','flutter/test','flutter/tool','android/app/src']:
+    for top in ['backend/src','backend/tests','backend/scripts','flutter/lib','flutter/test','flutter/tool','flutter/android/app/src']:
         for p in sorted((ROOT/top).rglob('*')):
             if not p.is_file() or '__pycache__' in p.parts: continue
             manifest['files'][str(p.relative_to(ROOT))]=hashlib.sha256(p.read_bytes()).hexdigest()

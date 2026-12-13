@@ -46,7 +46,7 @@
 | E16 | [DemoSeed](../../backend/src/main/java/cn/pandora/seed/DemoSeed.java)、[数据库说明](../../backend/database/README.md)，演示种子、迁移与运行方式。 |
 | E17 | [下属工作区说明](../../backend/docs/subordinate-workspace.md)、[小时拖动说明](../../backend/docs/hourly-schedule-drag.md)、[日历标签说明](../../backend/docs/calendar-tags.md)，用于定位，不替代新指导。 |
 | E18 | [当前检查映射](../../backend/docs/current-checks.md)、[API 示例](../../backend/docs/api-examples.http)、[最近一轮独立验证](../../openspec/changes/archive/2026-11-06-refine-notifications-task-editing-and-staff-browsing/verification.md)，历史检查线索，不是本次实测。 |
-| E19 | [项目 README](../../README.md)、[后端 README](../../backend/README.md)、[旧套壳 README](../../android-shell/README.md)、[早期原生 README](../../android/README.md)，环境与交付背景。 |
+| E19 | [项目 README](../../README.md)、[后端 README](../../backend/README.md)、[旧套壳 README](../../android-shell/README.md)、[早期原生 README（Git 历史）](https://github.com/AStar678/software_test_practice/blob/0d76adc657ba905e6158e47ae7e516d054388c5a/android/README.md)，环境与交付背景。 |
 
 HTML 当前依次加载基础原型、API、任务接入、工作区接入、日程视图、任务表单、个人资料、标签评论、每日事项脚本。后面的脚本会覆盖前面的函数。因此不能把基础脚本中的每个按钮、旧 mock 数据和遗留分支都当成当前正式需求。Flutter 迁移对象是最终有效行为、授权与数据，不是逐文件翻译 JavaScript。
 
