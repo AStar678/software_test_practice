@@ -61,10 +61,13 @@ const fixture = JSON.parse(process.env.PANDORA_CUSTOMER_HR_BROWSER || "{}");
     check("HR saves supplementary duties from the browser",
       await waitFor(browser, "state.hrEmployee && state.hrEmployee.duties==='浏览器验收职责'"));
 
+    await evaluate(`window.__setPdfFile=(id,name)=>{const raw=atob(${JSON.stringify(fixture.pdfBase64)});const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const file=new File([bytes],name,{type:'application/pdf'});const dt=new DataTransfer();dt.items.add(file);const input=document.getElementById(id);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true}`);
     await evaluate(`document.getElementById('hrContractCode').value='浏览器合同';
       document.getElementById('hrContractStart').value=${JSON.stringify(fixture.start)};
       document.getElementById('hrContractEnd').value=${JSON.stringify(fixture.end)};
-      document.getElementById('hrContractCreate').click();`);
+      document.getElementById('hrContractSigned').checked=true;
+      window.__setPdfFile('hrContractFile','browser-contract.pdf');true`);
+    await evaluate(`document.getElementById('hrContractCreate').click();`);
     check("HR registers a contract from the browser and reads it back",
       await waitFor(browser, "state.hrContracts.some(c=>c.contractCode==='浏览器合同')"));
     check("HR contract records expose no file content in the page state",
@@ -73,8 +76,12 @@ const fixture = JSON.parse(process.env.PANDORA_CUSTOMER_HR_BROWSER || "{}");
     // ---- Concurrent employee files: delayed first response, bound writes, and leaving the file.
     const employeeA = fixture.hrId, employeeB = fixture.otherId;
     await evaluate(`(async()=>{
-      await api('POST','/api/v1/hr/employees/'+${JSON.stringify(employeeB)}+'/contracts',
-        {contractCode:'乙员工合同',startDate:${JSON.stringify(fixture.start)},endDate:${JSON.stringify(fixture.end)}},{key:newKey()});
+      const raw=atob(${JSON.stringify(fixture.pdfBase64)}),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+      const form=new FormData();
+      form.append('payload',new Blob([JSON.stringify({contractCode:'乙员工合同',startDate:${JSON.stringify(fixture.start)},endDate:${JSON.stringify(fixture.end)},signedConfirmed:true})],{type:'application/json'}));
+      form.append('file',new File([bytes],'second.pdf',{type:'application/pdf'}));
+      const response=await fetch('/api/v1/hr/employees/'+${JSON.stringify(employeeB)}+'/contracts',{method:'POST',headers:{Authorization:'Bearer '+state.token,'Idempotency-Key':newKey()},body:form});
+      if(!response.ok)throw new Error(await response.text());
       window.__rawFetch=window.__rawFetch||window.fetch.bind(window);
       window.__hrGate={match:'/api/v1/hr/employees/'+${JSON.stringify(employeeA)},open:false,pending:0,held:[],seen:[]};
       window.fetch=(input,init)=>{
@@ -125,7 +132,9 @@ const fixture = JSON.parse(process.env.PANDORA_CUSTOMER_HR_BROWSER || "{}");
     await evaluate(`document.getElementById('hrContractCode').value='乙员工追加合同';
       document.getElementById('hrContractStart').value=${JSON.stringify(fixture.start)};
       document.getElementById('hrContractEnd').value=${JSON.stringify(fixture.end)};
-      document.getElementById('hrContractCreate').click();`);
+      document.getElementById('hrContractSigned').checked=true;
+      window.__setPdfFile('hrContractFile','second-extra.pdf');true`);
+    await evaluate(`document.getElementById('hrContractCreate').click();`);
     check("the contract save only targets the displayed second employee",
       await waitFor(browser, "state.hrContracts.some(c=>c.contractCode==='乙员工追加合同')"));
     check("the first employee does not receive the second employee contract",
@@ -193,6 +202,29 @@ const fixture = JSON.parse(process.env.PANDORA_CUSTOMER_HR_BROWSER || "{}");
     check("the held save completed on the server without replacing the reopened view",
       await evaluate(`(async()=>{const r=await api('GET','/api/v1/hr/employees/'+${JSON.stringify(employeeA)});
         return r.body.duties==='迟到完成的旧职责' && document.getElementById('hrDuties').value==='重新打开后的新草稿'})()`));
+
+    // ---- Register correction and amendment materials through the archive UI.
+    await evaluate(`openHrEmployee(${JSON.stringify(employeeA)});true`);
+    await waitFor(browser, `state.hrEmployeeId===${JSON.stringify(employeeA)} && state.hrContracts.some(c=>c.contractCode==='浏览器合同')`);
+    await evaluate(`(()=>{const c=state.hrContracts.find(c=>c.contractCode==='浏览器合同');
+      document.querySelector('[data-hr-correction="'+c.id+'"]').click();return true})()`);
+    await waitFor(browser, "document.getElementById('contractCorrectionDialog').open");
+    await evaluate(`document.getElementById('contractCorrectionReason').value='浏览器登记更正';
+      document.getElementById('contractCorrectionCode').value='浏览器合同A';
+      document.getElementById('contractCorrectionSave').click();`);
+    check("HR registration correction is saved and visible in the archive",
+      await waitFor(browser, "!document.getElementById('contractCorrectionDialog').open && state.hrContracts.some(c=>c.contractCode==='浏览器合同A')"));
+    await evaluate(`(()=>{const c=state.hrContracts.find(c=>c.contractCode==='浏览器合同A');
+      document.querySelector('[data-hr-material="'+c.id+'"]').click();return true})()`);
+    await waitFor(browser, "document.getElementById('contractMaterialDialog').open");
+    await evaluate(`document.getElementById('contractMaterialType').value='amendment';
+      document.getElementById('contractMaterialEffective').value=${JSON.stringify(fixture.start)};
+      document.getElementById('contractMaterialReason').value='浏览器期限变更';
+      document.getElementById('contractMaterialEnd').value=${JSON.stringify(fixture.end)};
+      window.__setPdfFile('contractMaterialFile','browser-amendment.pdf');true`);
+    await evaluate("document.getElementById('contractMaterialSave').click()");
+    check("HR amendment material is archived with an effective term",
+      await waitFor(browser, "!document.getElementById('contractMaterialDialog').open && (state.hrContracts.find(c=>c.contractCode==='浏览器合同A')?.attachments||[]).length>=2 && (state.hrContracts.find(c=>c.contractCode==='浏览器合同A')?.terms||[]).length>=1"));
 
     await evaluate("document.querySelector('[data-tab=hr-expiry]').click()");
     check("HR expiry page renders the company-date contract reminders",

@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import uuid
+import base64
 from pathlib import Path
 
 from fixed_model_fixture import Fixture, PASSWORD
@@ -14,6 +15,7 @@ AUDIT = BASE.parent / 'audit/add-customer-business-and-hr-workspaces'
 OUTPUT = AUDIT / 'hr-browser.json'
 NODE_LOG = AUDIT / 'hr-browser-node.log'
 SERVICE_LOG = AUDIT / 'hr-browser-service.log'
+PDF = b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'
 
 
 def main() -> int:
@@ -46,6 +48,7 @@ def main() -> int:
                 'secondPositionId': second_position,
                 'start': (today - dt.timedelta(days=100)).isoformat(),
                 'end': (today + dt.timedelta(days=20)).isoformat(),
+                'pdfBase64': base64.b64encode(PDF).decode(),
             }
             env = {**os.environ, 'PANDORA_CUSTOMER_HR_BROWSER': json.dumps(payload)}
             env.setdefault('CHROME_BIN', '/usr/bin/google-chrome')
