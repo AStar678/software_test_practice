@@ -70,10 +70,10 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
   Widget build(BuildContext context) {
     final epoch = ref.watch(accountEpochProvider);
     final authority = ref.watch(crmSummaryProvider);
-    final retainBrowse = widget.section == null ||
-        widget.section == 'customers' || widget.section == 'report';
     return authority.when(
-      skipLoadingOnRefresh: retainBrowse || widget.section == 'import',
+      // 5 秒轮询只重读权限；保留当前视图，只有首次进入才显示加载态，
+      // 否则列表/报表会每隔几秒整块闪成加载中并丢掉滚动位置。
+      skipLoadingOnRefresh: true,
       loading: () => const PandoraPage(title: '客户管理', showBack: true,
           child: LoadingView(label: '正在检查客户权限')),
       error: (error, _) => PandoraPage(title: '客户管理', showBack: true,
@@ -111,23 +111,14 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
             onPressed: () => ref.invalidate(crmSummaryProvider),
           )],
           child: switch (section) {
-            'report' => Visibility(
-              visible: !authority.isLoading,
-              maintainState: true,
-              replacement: const LoadingView(label: '正在检查客户权限'),
-              child: CrmReportView(
-                key: ValueKey(browseKey),
-                foregroundRevision: foregroundRevision,
-              ),
+            'report' => CrmReportView(
+              key: ValueKey(browseKey),
+              foregroundRevision: foregroundRevision,
             ),
             'import' => CrmImportView(key: ValueKey(epoch)),
             'templates' => const CrmTemplateView(),
             'grants' => const CrmGrantsView(),
-            _ => Visibility(
-              visible: !authority.isLoading,
-              maintainState: true,
-              replacement: const LoadingView(label: '正在检查客户权限'),
-              child: PageStorage(bucket: customerStorage, child: CrmCustomerList(
+            _ => PageStorage(bucket: customerStorage, child: CrmCustomerList(
               key: ValueKey(browseKey),
               summary: summary,
               initialQuery: customerQuery,
@@ -136,7 +127,7 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
                 customerQuery = query;
                 customerFilter = filter;
               },
-            ))),
+            )),
           },
         );
       },

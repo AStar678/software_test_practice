@@ -23,6 +23,7 @@ class CrmCustomerPage extends ConsumerStatefulWidget {
 class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
     with WidgetsBindingObserver {
   final storage = PageStorageBucket();
+  Map<String, Object?>? _lastProjection;
   @override
   void initState() {
     super.initState();
@@ -33,9 +34,23 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
     if (state == AppLifecycleState.resumed) ref.invalidate(crmSummaryProvider);
   }
   @override
+  void didUpdateWidget(covariant CrmCustomerPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.customerId != widget.customerId) _lastProjection = null;
+  }
+  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+  /// 手动刷新（按钮/下拉）先撤下旧投影，避免展示过期授权资料；
+  /// 后台轮询只在拿到新投影后替换，页面不会整块闪回加载态。
+  Map<String, Object?>? _visibleProjection(
+      AsyncValue<Map<String, Object?>?> projection) {
+    if (projection.isRefreshing) return null;
+    final value = projection.value ?? _lastProjection;
+    if (value != null) _lastProjection = value;
+    return value;
   }
   Future<void> load() async {
     try {
@@ -118,11 +133,18 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
   Widget build(BuildContext context) {
     final summary = ref.watch(crmSummaryProvider);
     final projection = ref.watch(crmCustomerProvider(widget.customerId));
-    if (summary.isLoading) {
+    // 刷新期间保留上一份权限摘要；只有首次进入才整页加载。
+    final authority = summary.value;
+    if (authority == null) {
+      if (summary.hasError && !summary.isLoading) {
+        return PandoraPage(title: '客户详情', showBack: true,
+            child: ErrorView(error: summary.error!, onRetry: () =>
+                ref.invalidate(crmSummaryProvider)));
+      }
       return const PandoraPage(title: '客户详情', showBack: true,
           child: LoadingView());
     }
-    if (summary.asData?.value['entryVisible'] != true) {
+    if (authority['entryVisible'] != true) {
       return const PandoraPage(title: '客户详情', showBack: true,
           child: EmptyView(message: '当前账号无权访问客户管理'));
     }
@@ -130,21 +152,21 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
       return PandoraPage(title: '客户详情', showBack: true,
           child: ErrorView(error: projection.error!, onRetry: load));
     }
-    final data = projection.isLoading ? null : projection.asData?.value;
+    final data = _visibleProjection(projection);
     if (data == null) {
       return const PandoraPage(title: '客户详情', showBack: true,
           child: LoadingView());
     }
-    final grants = crmRows(summary.asData?.value['grants']);
-    final canLink = summary.asData?.value['founder'] == true || grants.any((grant) =>
+    final grants = crmRows(authority['grants']);
+    final canLink = authority['founder'] == true || grants.any((grant) =>
         grant['category'] == 'task_link' && grant['action'] == 'create' &&
         (grant['allCustomers'] == true || grant['customerId'] == widget.customerId));
     final tasks = crmRows(data['tasks']);
-    final canEdit = editableProfileFields(data, summary.asData!.value).isNotEmpty;
+    final canEdit = editableProfileFields(data, authority).isNotEmpty;
     return PandoraPage(title: crmText(data['name']), showBack: true,
       actions: [
         if (canEdit) IconButton(icon: const Icon(Icons.edit_outlined),
-            onPressed: () => edit(data, summary.asData!.value)),
+            onPressed: () => edit(data, authority)),
         IconButton(icon: const Icon(Icons.refresh), onPressed: load),
       ],
       child: PageStorage(bucket: storage, child: RefreshIndicator(onRefresh: load, child: ListView(
@@ -154,8 +176,12 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
           for (final key in const ['kind', 'phone', 'email', 'serviceNeed'])
             if (data.containsKey(key) && crmText(data[key]).isNotEmpty)
               ListTile(dense: true, title: Text(key), subtitle: Text(crmText(data[key]))),
-          for (final contact in crmRows(data['contacts']))
-            Card(child: ExpansionTile(title: Text(crmText(contact['name']).isEmpty
+          for (final (index, contact) in crmRows(data['contacts']).indexed)
+            Card(child: ExpansionTile(
+              // 联系人瓦片必须有独立 PageStorageKey，否则展开状态会写进
+              // ListView 的滚动偏移槽位，下一次恢复滚动位置时按 double? 转换失败。
+              key: PageStorageKey('contact-${contact['id'] ?? index}'),
+              title: Text(crmText(contact['name']).isEmpty
                 ? '联系人' : crmText(contact['name'])), children: [
               for (final entry in contact.entries)
                 if (!const {'id', 'rowVersion', 'name'}.contains(entry.key) && entry.value != null)

@@ -89,18 +89,53 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
   }
 }
 
-class _TaskDetailBody extends ConsumerWidget {
+class _TaskDetailBody extends ConsumerStatefulWidget {
   const _TaskDetailBody({required this.task, required this.readContext});
 
   final TaskRecord task;
   final ReadContext readContext;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_TaskDetailBody> createState() => _TaskDetailBodyState();
+}
+
+class _TaskDetailBodyState extends ConsumerState<_TaskDetailBody> {
+  TaskRecord? _lastCustomerProjection;
+
+  @override
+  void didUpdateWidget(covariant _TaskDetailBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.task.id != widget.task.id) _lastCustomerProjection = null;
+  }
+
+  /// 5 秒权限轮询会重取客户关联；后台重投影期间保留上一次结果，
+  /// 只有权限明确收回、或任务本身解绑客户时才撤下关联客户。
+  TaskRecord? _visibleCustomer(
+      AsyncValue<TaskRecord?>? projection, Map<String, Object?>? authority) {
+    if (projection == null) {
+      _lastCustomerProjection = null;
+      return null;
+    }
+    if (authority != null && authority['entryVisible'] != true) {
+      _lastCustomerProjection = null;
+      return null;
+    }
+    final value = projection.value;
+    if (value != null) _lastCustomerProjection = value;
+    return _lastCustomerProjection;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final task = widget.task;
+    final readContext = widget.readContext;
     final zone = ref.watch(companyTimeZoneProvider);
     final projection = task.customerId == null ? null
         : ref.watch(taskCustomerProjectionProvider(task.id));
-    final customer = projection?.isLoading == false ? projection?.asData?.value : null;
+    final authority = task.customerId == null
+        ? null
+        : ref.watch(crmSummaryProvider).value;
+    final customer = _visibleCustomer(projection, authority);
     final me = ref.watch(currentUserProvider);
     final isAssignee = me != null && task.assigneeIds.contains(me.id);
     final overdue =
@@ -441,6 +476,7 @@ class _TaskDetailBody extends ConsumerWidget {
     WidgetRef ref,
     String command,
   ) async {
+    final task = widget.task;
     final epoch = ref.read(accountEpochProvider);
     final message = await showDialog<String>(
       context: context,
