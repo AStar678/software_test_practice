@@ -9,8 +9,6 @@ import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/state_views.dart';
 import 'crm_providers.dart';
-import 'crm_import_page.dart';
-import 'crm_template_page.dart';
 import 'crm_grants_page.dart';
 import 'crm_profile_dialog.dart';
 
@@ -84,12 +82,10 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
         final scope = crmMap(summary['customerScope']);
         final canBrowse = founder || scope['all'] == true ||
             (scope['customerIds'] is List && (scope['customerIds'] as List).isNotEmpty);
-        final canReport = summary['report'] == true;
-        final section = widget.section ?? (canBrowse ? 'customers' : 'report');
+        final section = widget.section ?? 'customers';
         final allowed = summary['entryVisible'] == true && switch (section) {
           'customers' => canBrowse,
-          'report' => canReport,
-          'import' || 'templates' || 'grants' => founder,
+          'grants' => founder,
           _ => false,
         };
         if (!allowed) {
@@ -99,9 +95,6 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
         final browseKey = (epoch, _browseAuthority(summary));
         return PandoraPage(
           title: switch (section) {
-            'report' => '客户报表',
-            'import' => 'Excel 导入',
-            'templates' => '来源模板',
             'grants' => '客户授权',
             _ => '客户管理',
           },
@@ -111,12 +104,6 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
             onPressed: () => ref.invalidate(crmSummaryProvider),
           )],
           child: switch (section) {
-            'report' => CrmReportView(
-              key: ValueKey(browseKey),
-              foregroundRevision: foregroundRevision,
-            ),
-            'import' => CrmImportView(key: ValueKey(epoch)),
-            'templates' => const CrmTemplateView(),
             'grants' => const CrmGrantsView(),
             _ => PageStorage(bucket: customerStorage, child: CrmCustomerList(
               key: ValueKey(browseKey),
@@ -256,11 +243,7 @@ class _CrmCustomerListState extends ConsumerState<CrmCustomerList> {
               onSelected: (_) { setState(() => filter = item.$1); unawaited(load()); }),
       ]),
       Wrap(spacing: 8, children: [
-        if (widget.summary['report'] == true)
-          TextButton(onPressed: () => context.push('/business/report'), child: const Text('报表')),
         if (widget.summary['founder'] == true) ...[
-          TextButton(onPressed: () => context.push('/business/import'), child: const Text('导入')),
-          TextButton(onPressed: () => context.push('/business/templates'), child: const Text('模板')),
           TextButton(onPressed: () => context.push('/business/grants'), child: const Text('授权')),
         ],
       ]),
@@ -283,86 +266,5 @@ class _CrmCustomerListState extends ConsumerState<CrmCustomerList> {
             },
           ))),
   ]);
-  }
-}
-
-class CrmReportView extends ConsumerStatefulWidget {
-  const CrmReportView({super.key, this.foregroundRevision = 0});
-  final int foregroundRevision;
-
-  @override
-  ConsumerState<CrmReportView> createState() => _CrmReportViewState();
-}
-
-class _CrmReportViewState extends ConsumerState<CrmReportView> {
-  Map<String, Object?>? report;
-  List<Map<String, Object?>> assignees = const [];
-  String? employeeId;
-  Object? error;
-  int request = 0;
-  bool overdue = false;
-  @override
-  void initState() { super.initState(); unawaited(load()); unawaited(loadAssignees()); }
-  @override
-  void didUpdateWidget(covariant CrmReportView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.foregroundRevision != oldWidget.foregroundRevision) {
-      unawaited(load());
-    }
-  }
-  @override
-  void dispose() { request++; super.dispose(); }
-  Future<void> loadAssignees() async {
-    try {
-      final data = await ref.read(crmApiProvider).get('/reports/assignees');
-      if (mounted) setState(() => assignees = crmRows(data['items']));
-    } catch (_) {
-      if (mounted) setState(() => assignees = const []);
-    }
-  }
-  Future<void> load() async {
-    final ticket = ++request;
-    final epoch = ref.read(accountEpochProvider);
-    bool current() => mounted && ticket == request &&
-        epoch == ref.read(accountEpochProvider);
-    setState(() { report = null; error = null; });
-    try {
-      final tasks = <Map<String, Object?>>[];
-      Map<String, Object?>? firstPage;
-      await for (final page in ref.read(crmApiProvider).pages('/reports/follow-ups',
-          {'overdue': overdue, 'employeeId': employeeId})) {
-        if (!current()) return;
-        firstPage ??= page;
-        tasks.addAll(crmRows(page['tasks']));
-      }
-      if (!current()) return;
-      setState(() => report = {...?firstPage, 'tasks': tasks});
-    } catch (caught) {
-      if (!mounted || ticket != request || epoch != ref.read(accountEpochProvider)) return;
-      setState(() => error = caught);
-    }
-  }
-  @override
-  Widget build(BuildContext context) {
-    if (error != null) return ErrorView(error: error!, onRetry: load);
-    if (report == null) return const LoadingView();
-    final totals = crmMap(report!['totals']);
-    return RefreshIndicator(onRefresh: load, child: ListView(children: [
-      DropdownButtonFormField<String>(initialValue: employeeId ?? '',
-        decoration: const InputDecoration(labelText: '任务负责人'),
-        items: [const DropdownMenuItem(value: '', child: Text('全部负责人')),
-          for (final row in assignees) DropdownMenuItem(
-            value: crmText(row['id']), child: Text(crmText(row['name'])))],
-        onChanged: (value) { setState(() => employeeId = value?.isEmpty == true ? null : value);
-          unawaited(load()); }),
-      SwitchListTile(title: const Text('只看逾期'), value: overdue,
-          onChanged: (value) { setState(() => overdue = value); unawaited(load()); }),
-      ListTile(title: Text('待跟进客户 ${totals['customers'] ?? 0} · 任务 ${totals['tasks'] ?? 0}'),
-          subtitle: Text('逾期任务 ${totals['overdueTasks'] ?? 0}')),
-      for (final row in crmRows(report!['tasks']))
-        ListTile(title: Text(crmText(row['title'])),
-          subtitle: Text(crmText(row['customerName'])),
-          onTap: () => context.push('/tasks/${row['taskId']}')),
-    ]));
   }
 }

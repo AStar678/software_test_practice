@@ -17,9 +17,16 @@ public class CrmCatalog {
     public record Source(String key, String name, String defaultCustomerKind, boolean active, long rowVersion,
                          int displayOrder) {}
 
-    public record Field(String key, String header, String type, String section, boolean readOnly,
+    public record Field(String key, String header, String label, String type, String section, boolean readOnly,
                         boolean matchingKey, boolean detailKey, boolean required, boolean importColumn,
-                        boolean active, int displayOrder) {}
+                        boolean active, int displayOrder) {
+        public Field(String key, String header, String type, String section, boolean readOnly,
+                     boolean matchingKey, boolean detailKey, boolean required, boolean importColumn,
+                     boolean active, int displayOrder) {
+            this(key, header, header, type, section, readOnly, matchingKey, detailKey, required,
+                    importColumn, active, displayOrder);
+        }
+    }
 
     private static final String SOURCE_COLUMNS =
             "source_key,name,default_customer_kind,display_order,active,row_version";
@@ -67,7 +74,7 @@ public class CrmCatalog {
 
     private List<Field> fieldRows(String sourceKey, boolean activeOnly) {
         return db.list("SELECT field_key,header_name,value_type,section,read_only,matching_key,detail_key,"
-                                + "required,import_column,active,display_order FROM customer_source_fields "
+                                + "display_label,required,import_column,active,display_order FROM customer_source_fields "
                                 + "WHERE source_key=?" + (activeOnly ? " AND active=1" : "")
                                 + " ORDER BY section DESC,display_order,field_key", sourceKey)
                 .stream().map(CrmCatalog::fieldRow).toList();
@@ -76,7 +83,7 @@ public class CrmCatalog {
     public Field field(String sourceKey, String fieldKey) {
         if (fieldKey == null || fieldKey.isBlank()) return null;
         var row = db.find("SELECT field_key,header_name,value_type,section,read_only,matching_key,detail_key,"
-                        + "required,import_column,active,display_order FROM customer_source_fields "
+                        + "display_label,required,import_column,active,display_order FROM customer_source_fields "
                         + "WHERE source_key=? AND field_key=? AND active=1",
                 sourceKey, fieldKey);
         return row == null ? null : fieldRow(row);
@@ -92,7 +99,7 @@ public class CrmCatalog {
         item.put("fields", fields.stream().map(field -> {
             java.util.Map<String,Object> node = new java.util.LinkedHashMap<>();
             node.put("key", field.key());
-            node.put("label", field.header());
+            node.put("label", field.label());
             node.put("header", field.header());
             node.put("type", field.type());
             node.put("section", field.section());
@@ -114,7 +121,7 @@ public class CrmCatalog {
     }
 
     private static Field fieldRow(Map<String,Object> row) {
-        return new Field(s(row, "fieldKey"), s(row, "headerName"), s(row, "valueType"),
+        return new Field(s(row, "fieldKey"), s(row, "headerName"), s(row, "displayLabel"), s(row, "valueType"),
                 s(row, "section"), flag(row.get("readOnly")), flag(row.get("matchingKey")),
                 flag(row.get("detailKey")), flag(row.get("required")), flag(row.get("importColumn")),
                 flag(row.get("active")), (int) Db.n(row, "displayOrder"));

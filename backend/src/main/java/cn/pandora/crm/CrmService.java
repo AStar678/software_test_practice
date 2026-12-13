@@ -122,9 +122,10 @@ public class CrmService {
         if (!Set.of("personal", "company").contains(kind)) throw invalid("客户类型无效");
         String name = required(input.get("name"), "客户名称", 200);
         String id = Db.id();
-        db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,service_need,created_by) "
-                        + "VALUES(?,?,?,?,?,?,?,?)", id, actor.organizationId(), kind, name,
+        db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,profile_source,remarks,service_need,created_by) "
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?)", id, actor.organizationId(), kind, name,
                 optional(input.get("phone"), 40, "联系电话"), optional(input.get("email"), 200, "联系邮箱"),
+                optional(input.get("profileSource"), 200, "来源"), optional(input.get("remarks"), 4000, "备注"),
                 optional(input.get("serviceNeed"), 4000, "服务需求"), actor.id());
         return writeResult(actor, id);
     }
@@ -139,8 +140,8 @@ public class CrmService {
         List<String> sets = new ArrayList<>(); List<Object> args = new ArrayList<>();
         for (String key : CrmPermissions.PROFILE_FIELDS) {
             if (!input.containsKey(key)) continue;
-            String column = key.equals("serviceNeed") ? "service_need" : key;
-            String value = optional(input.get(key), key.equals("serviceNeed") ? 4000 : (key.equals("name") ? 200 : (key.equals("phone") ? 40 : 200)), "客户字段");
+            String column = profileColumn(key);
+            String value = optional(input.get(key), Set.of("serviceNeed", "remarks").contains(key) ? 4000 : (key.equals("name") ? 200 : (key.equals("phone") ? 40 : 200)), "客户字段");
             if (key.equals("name") && (value == null || value.isEmpty())) throw invalid("请填写客户名称");
             if (key.equals("kind")
                     && (value == null || !Set.of("personal", "company").contains(value)))
@@ -545,9 +546,9 @@ public class CrmService {
     }
 
     public void requireAnyCustomerAuthority(Actor actor, String customerId) {
-        permissions.requireEmployee(actor);
-        if (!permissions.hasAnyGrant(actor, customerId))
+        if (!permissions.founder(actor))
             throw new ApiException(403, "FORBIDDEN", "当前账号无权维护该客户资料");
+        permissions.requireCustomerExists(actor, customerId);
     }
 
     public void requireContactAuthority(Actor actor, String contactId) {
@@ -593,7 +594,7 @@ public class CrmService {
         result.put("profileReadable", profileReadable);
         for (String key : CrmPermissions.PROFILE_FIELDS) {
             if (readable(profile, key)) {
-                String column = key.equals("serviceNeed") ? "service_need" : key;
+                String column = profileColumn(key);
                 result.put(key, row.get(column));
             }
         }
@@ -803,13 +804,21 @@ public class CrmService {
         return read == null || read.contains(key);
     }
 
+    private static String profileColumn(String key) {
+        return switch (key) {
+            case "serviceNeed" -> "service_need";
+            case "profileSource" -> "profile_source";
+            default -> key;
+        };
+    }
+
     private Map<String,Object> listRow(Map<String,Object> row, Set<String> profile) {
         Map<String,Object> item = new LinkedHashMap<>();
         item.put("id", s(row, "id"));
         item.put("rowVersion", n(row, "rowVersion"));
         for (String key : CrmPermissions.PROFILE_FIELDS) {
             if (!readable(profile, key)) continue;
-            String column = key.equals("serviceNeed") ? "service_need" : key;
+            String column = profileColumn(key);
             item.put(key, row.get(column));
         }
         item.put("profileReadable", profile == null || !profile.isEmpty());

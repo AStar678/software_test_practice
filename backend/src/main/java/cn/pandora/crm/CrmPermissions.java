@@ -28,17 +28,19 @@ public class CrmPermissions {
     public static final String REPORT = "report";
     /** Independent customer-link category: read a task link, add a link, or remove one. */
     public static final String TASK_LINK = "task_link";
+    public static final String CUSTOMER_TASK = "customer_task";
+    public static final String FOLLOW_UP = "follow_up";
 
     public static final String READ = "read";
     public static final String CREATE = "create";
     public static final String UPDATE = "update";
     public static final String DELETE = "delete";
 
-    public static final List<String> PROFILE_FIELDS = List.of("kind", "name", "phone", "email", "serviceNeed");
+    public static final List<String> PROFILE_FIELDS = List.of("kind", "name", "phone", "email", "profileSource", "remarks", "serviceNeed");
     public static final List<String> CONTACT_FIELDS = List.of("name", "title", "phone", "email");
     private static final Set<String> PROFILE_FIELD_SET = Set.copyOf(PROFILE_FIELDS);
     private static final Set<String> CONTACT_FIELD_SET = Set.copyOf(CONTACT_FIELDS);
-    private static final Set<String> CATEGORIES = Set.of(PROFILE, CONTACT, SOURCE, REPORT, TASK_LINK);
+    private static final Set<String> CATEGORIES = Set.of(PROFILE, CONTACT, SOURCE, CUSTOMER_TASK, FOLLOW_UP);
     private static final Set<String> ACTIONS = Set.of(READ, CREATE, UPDATE, DELETE);
 
     public record Scope(boolean all, Set<String> customerIds) {
@@ -71,6 +73,12 @@ public class CrmPermissions {
         if (!founder(actor)) throw new ApiException(403, "FOUNDER_REQUIRED", "只有本公司固定创始人可以维护客户授权");
     }
 
+    /** PC import is the administrator's only CRM authority. */
+    public void requireImportOperator(Actor actor) {
+        if (actor == null || !(actor.administrator() && actor.sessionPurpose().equals("app") || founder(actor)))
+            throw new ApiException(403, "FORBIDDEN", "当前账号无权导入客户数据");
+    }
+
     public void requireEmployee(Actor actor) {
         if (actor == null || !actor.business())
             throw new ApiException(403, "BUSINESS_ROLE_REQUIRED", "当前账号不能访问客户管理");
@@ -80,6 +88,8 @@ public class CrmPermissions {
         if (founder(actor)) return true;
         if (actor == null || !actor.business()) return false;
         return db.find("SELECT 1 FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
+                        + "AND category<>'report' AND category<>'task_link' "
+                        + "AND (action='read' OR category='follow_up' AND action='create') "
                         + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1",
                 actor.organizationId(), actor.id(), Timestamp.from(now()), Timestamp.from(now())) != null;
     }
@@ -87,7 +97,7 @@ public class CrmPermissions {
     public boolean reportAllowed(Actor actor) {
         if (founder(actor)) return true;
         if (actor == null || !actor.business()) return false;
-        return activeGrant(actor, null, REPORT, "", "", READ, false) != null;
+        return false;
     }
 
     public Scope customerReadScope(Actor actor) {
@@ -113,7 +123,8 @@ public class CrmPermissions {
         if (actor == null || !actor.business()) return false;
         Timestamp at = Timestamp.from(now());
         return db.find("SELECT 1 FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
-                        + "AND category IN ('profile','contact','source') AND (customer_id IS NULL OR customer_id=?) "
+                        + "AND (category IN ('profile','contact','source') AND action='read' OR category='follow_up' AND action='create') "
+                        + "AND (customer_id IS NULL OR customer_id=?) "
                         + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1",
                 actor.organizationId(), actor.id(), customerId, at, at) != null;
     }
@@ -157,7 +168,8 @@ public class CrmPermissions {
 
     public boolean canCollection(Actor actor, String customerId, String category, String sourceKey, String action) {
         if (founder(actor)) return true;
-        if (REPORT.equals(category) && !READ.equals(action)) return false;
+        if (!READ.equals(action) && !(FOLLOW_UP.equals(category) && CREATE.equals(action))) return false;
+        if (REPORT.equals(category) || TASK_LINK.equals(category)) return false;
         return activeGrant(actor, customerId, category, sourceKey, "", action, false) != null;
     }
 
@@ -171,18 +183,13 @@ public class CrmPermissions {
                                   boolean firstAssignment) {
         requireEmployee(actor);
         if (founder(actor)) return;
-        String wanted = firstAssignment ? CREATE : UPDATE;
-        if (!activeGrantExact(actor, customerId, category, sourceKey, fieldKey, wanted))
-            throw new ApiException(403, "FORBIDDEN", "当前账号无权" + (firstAssignment ? "填写" : "修改") + "该字段");
-        if (!firstAssignment && !canReadField(actor, customerId, category, sourceKey, fieldKey))
-            throw new ApiException(403, "FORBIDDEN", "修改字段需要同时具有该字段的查看权限");
+        throw new ApiException(403, "FORBIDDEN", "只有本公司固定创始人可以修改客户资料");
     }
 
     public void requireCompanyFieldCreate(Actor actor, String category, String fieldKey) {
         requireEmployee(actor);
         if (founder(actor)) return;
-        if (!activeGrantExact(actor, null, category, "", fieldKey, CREATE))
-            throw new ApiException(403, "FORBIDDEN", "新建客户需要该字段的全公司新增权限");
+        throw new ApiException(403, "FORBIDDEN", "只有本公司固定创始人可以新建客户");
     }
 
     public void requireReport(Actor actor) {
@@ -213,8 +220,7 @@ public class CrmPermissions {
         if (founder(actor)) return;
         if (!nameReadable(actor, customerId))
             throw new ApiException(403, "FORBIDDEN", "添加客户关联需要该客户的名称查看权");
-        if (!activeGrantExact(actor, customerId, TASK_LINK, "", "", CREATE))
-            throw new ApiException(403, "FORBIDDEN", "当前账号无权添加该客户关联");
+        throw new ApiException(403, "FORBIDDEN", "只有本公司固定创始人可以关联客户任务");
     }
 
     public void requireTaskLinkRemove(Actor actor, String customerId) {
@@ -222,13 +228,11 @@ public class CrmPermissions {
         if (founder(actor)) return;
         if (!nameReadable(actor, customerId))
             throw new ApiException(403, "FORBIDDEN", "解除客户关联需要该客户的名称查看权");
-        if (!activeGrantExact(actor, customerId, TASK_LINK, "", "", DELETE))
-            throw new ApiException(403, "FORBIDDEN", "当前账号无权解除该客户关联");
+        throw new ApiException(403, "FORBIDDEN", "只有本公司固定创始人可以解除客户任务关联");
     }
 
     boolean canRemoveTaskLink(Actor actor, String customerId) {
-        return founder(actor) || (nameReadable(actor, customerId)
-                && activeGrantExact(actor, customerId, TASK_LINK, "", "", DELETE));
+        return founder(actor);
     }
 
     /** Replace requires removing the old customer and adding the new one in the same command. */
@@ -245,12 +249,7 @@ public class CrmPermissions {
     public void requireApplicantTaskLinkChange(Actor applicant, String oldCustomerId, String newCustomerId) {
         if (applicant == null || Objects.equals(oldCustomerId, newCustomerId)) return;
         if (founder(applicant)) return;
-        if (oldCustomerId != null && (!nameReadable(applicant.organizationId(), applicant.id(), oldCustomerId)
-                || !grantFor(applicant.organizationId(), applicant.id(), oldCustomerId, TASK_LINK, "", "", DELETE)))
-            throw new ApiException(409, "CUSTOMER_LINK_PERMISSION_LOST", "申请人的客户关联权限已失效，申请未生效");
-        if (newCustomerId != null && (!nameReadable(applicant.organizationId(), applicant.id(), newCustomerId)
-                || !grantFor(applicant.organizationId(), applicant.id(), newCustomerId, TASK_LINK, "", "", CREATE)))
-            throw new ApiException(409, "CUSTOMER_LINK_PERMISSION_LOST", "申请人的客户关联权限已失效，申请未生效");
+        throw new ApiException(409, "CUSTOMER_LINK_PERMISSION_LOST", "申请人的客户关联权限已失效，申请未生效");
     }
 
     private boolean grantFor(String organizationId, String employeeId, String customerId, String category,
@@ -295,8 +294,8 @@ public class CrmPermissions {
         categories.put(PROFILE, profileFields());
         categories.put(CONTACT, contactFields());
         categories.put(SOURCE, sources(actor));
-        categories.put(REPORT, List.of(field("report", "客户报表")));
-        categories.put(TASK_LINK, List.of(field("link", "客户关联")));
+        categories.put(CUSTOMER_TASK, List.of(field("task", "查看客户任务")));
+        categories.put(FOLLOW_UP, List.of(field("log", "客户跟进日志")));
         result.put("categories", categories);
         return result;
     }
@@ -360,20 +359,17 @@ public class CrmPermissions {
         if (!CATEGORIES.contains(category)) throw invalid("资料类别无效");
         String action = required(input.get("action"), "操作", 12);
         if (!ACTIONS.contains(action)) throw invalid("操作类型无效");
+        if (!(READ.equals(action) || FOLLOW_UP.equals(category) && CREATE.equals(action)))
+            throw invalid("当前仅可授予查看或新增跟进日志权限");
         String sourceKey = optional(input.get("sourceKey"), 48);
         String fieldKey = optional(input.get("fieldKey"), 64);
         String customerId = optional(input.get("customerId"), 36);
         if (customerId != null && db.find("SELECT id FROM customers WHERE organization_id=? AND id=?",
                 actor.organizationId(), customerId) == null)
             throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在");
-        if (TASK_LINK.equals(category)) {
-            if (!Set.of(READ, CREATE, DELETE).contains(action))
-                throw invalid("客户关联权限只支持查看、添加或解除");
-            if (sourceKey != null || fieldKey != null) throw invalid("客户关联权限不绑定信息卡或字段");
-        } else if (REPORT.equals(category)) {
-            if (!READ.equals(action)) throw invalid("报表权限只支持查看");
-            if (customerId != null) throw invalid("报表权限不绑定客户范围");
-            if (sourceKey != null || fieldKey != null) throw invalid("报表权限不绑定信息卡或字段");
+        if (CUSTOMER_TASK.equals(category) || FOLLOW_UP.equals(category)) {
+            if (CUSTOMER_TASK.equals(category) && !READ.equals(action)) throw invalid("客户任务仅可查看");
+            if (sourceKey != null || fieldKey != null) throw invalid("该权限不绑定信息卡或字段");
         } else if (SOURCE.equals(category)) {
             if (sourceKey == null) throw invalid("请选择信息卡");
             var source = catalog.source(sourceKey);
@@ -521,7 +517,8 @@ public class CrmPermissions {
 
     private List<Map<String,Object>> profileFields() {
         return List.of(field("kind", "客户类型"), field("name", "客户名称"), field("phone", "联系电话"),
-                field("email", "联系邮箱"), field("serviceNeed", "服务需求"));
+                field("email", "联系邮箱"), field("profileSource", "来源"), field("remarks", "备注"),
+                field("serviceNeed", "服务需求"));
     }
 
     private List<Map<String,Object>> contactFields() {

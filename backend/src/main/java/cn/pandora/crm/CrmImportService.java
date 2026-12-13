@@ -11,6 +11,7 @@ import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -32,7 +33,7 @@ import static cn.pandora.common.Db.s;
 
 /**
  * Excel import for one information source. A preview is a durable batch that never writes customer
- * data. Confirmation re-validates the founder's authority, the template version, the resolved
+ * data. Confirmation re-validates the operator's authority, the source version, the resolved
  * customer matches and every affected card/detail row version inside one transaction before any
  * write. Blank cells preserve existing values; an import never touches another source or the
  * customer profile.
@@ -60,7 +61,7 @@ public class CrmImportService {
     // ---- Workbook inspection and preview.
 
     public Map<String,Object> inspect(Actor actor, String fileName, byte[] content) {
-        permissions.requireFounder(actor);
+        permissions.requireImportOperator(actor);
         List<CrmExcelReader.SheetInfo> sheets;
         try {
             sheets = reader.sheets(content);
@@ -75,25 +76,136 @@ public class CrmImportService {
             Map<String,Object> item = new LinkedHashMap<>();
             item.put("name", sheet.name());
             item.put("index", sheet.index());
+            item.put("headers", reader.read(content, sheet.name()).headers());
             return item;
         }).toList());
         return result;
     }
 
-    public Map<String,Object> preview(Actor actor, String sourceKey, String sheetName, String fileName, byte[] content) {
-        permissions.requireFounder(actor);
-        CrmCatalog.Source source = requireSource(sourceKey);
-        List<CrmCatalog.Field> fields = catalog.fields(sourceKey);
-        if (fields.isEmpty()) throw new ApiException(400, "SOURCE_TEMPLATE_EMPTY", "该来源还没有配置导入模板");
+    public Map<String,Object> sources(Actor actor) {
+        permissions.requireImportOperator(actor);
+        return Map.of("items", db.list("SELECT os.source_key,os.display_name AS name FROM organization_customer_sources os "
+                + "JOIN customer_sources s ON s.source_key=os.source_key WHERE os.organization_id=? AND s.active=1 "
+                + "ORDER BY os.display_name,os.source_key", actor.organizationId()));
+    }
+
+    private CrmCatalog.Source selectSource(Actor actor, String sourceKey, String sourceName) {
+        if (sourceKey != null && !sourceKey.isBlank()) {
+            var owned = db.find("SELECT source_key FROM organization_customer_sources WHERE organization_id=? AND source_key=?",
+                    actor.organizationId(), sourceKey);
+            if (owned == null) throw new ApiException(404, "SOURCE_NOT_FOUND", "来源不存在或无权使用");
+            return requireSource(sourceKey);
+        }
+        String name = sourceName == null ? "" : sourceName.strip();
+        if (name.isEmpty() || name.length() > 80)
+            throw new ApiException(400, "INVALID_INPUT", "请选择来源或填写不超过 80 字的来源名称");
+        var matches = db.list("SELECT source_key FROM organization_customer_sources "
+                + "WHERE organization_id=? AND display_name=? ORDER BY source_key LIMIT 2",
+                actor.organizationId(), name);
+        if (matches.size() > 1)
+            throw new ApiException(409, "SOURCE_NAME_AMBIGUOUS", "同名来源不止一项，请从已有来源中选择");
+        if (!matches.isEmpty()) return requireSource(s(matches.getFirst(), "sourceKey"));
+        String key = "pc_" + Db.id().replace("-", "");
+        db.update("INSERT INTO customer_sources(source_key,name,display_order) VALUES(?,?,90)", key, name);
+        db.update("INSERT INTO organization_customer_sources(organization_id,source_key,display_name) VALUES(?,?,?)",
+                actor.organizationId(), key, name);
+        return requireSource(key);
+    }
+
+    private record Mapping(List<CrmCatalog.Field> fields, HeaderCheck headers, Map<String,Object> stored) {}
+
+    private Mapping prepareMapping(CrmCatalog.Source source, List<String> headers, String nameColumn,
+                                   String recordColumn, Map<String,String> labels, String hash) {
+        if (headers == null || headers.isEmpty() || nameColumn == null || !headers.contains(nameColumn))
+            throw new ApiException(400, "INVALID_INPUT", "请选择表头中的客户名称列");
+        if (recordColumn != null && !recordColumn.isBlank()
+                && (!headers.contains(recordColumn) || recordColumn.equals(nameColumn)))
+            throw new ApiException(400, "INVALID_INPUT", "记录标识列无效");
+        if (headers.stream().anyMatch(h -> h == null || h.isBlank()) || new LinkedHashSet<>(headers).size() != headers.size())
+            throw new ApiException(400, "INVALID_INPUT", "工作表表头不能留空或重复");
+        List<CrmCatalog.Field> known = catalog.fieldsAny(source.key());
+        List<CrmCatalog.Field> selected = new ArrayList<>();
+        Map<String,Integer> positions = new LinkedHashMap<>();
+        for (int index = 0; index < headers.size(); index++) {
+            String header = headers.get(index);
+            if (header.length() > 120) throw new ApiException(400, "INVALID_INPUT", "表头最多 120 字");
+            boolean name = header.equals(nameColumn);
+            boolean detail = header.equals(recordColumn);
+            CrmCatalog.Field old = name
+                    ? known.stream().filter(CrmCatalog.Field::matchingKey).findFirst().orElse(null)
+                    : known.stream().filter(f -> !f.matchingKey() && f.header().equals(header)).findFirst().orElse(null);
+            String key = name ? "user_name" : old != null ? old.key()
+                    : "col_" + sha256(header.getBytes(StandardCharsets.UTF_8)).substring(0, 20);
+            String label = name ? "客户名称" : labels == null ? null : labels.get(header);
+            if (label == null || label.isBlank()) label = old != null ? old.label() : header;
+            label = label.strip();
+            if (label.length() > 120 || !label.matches(".*\\p{IsHan}.*"))
+                throw new ApiException(400, "INVALID_INPUT", "请为「" + header + "」填写中文展示标签");
+            if (old == null) {
+                db.update("INSERT INTO customer_source_fields(source_key,field_key,header_name,display_label,value_type,section,"
+                                + "display_order,read_only,matching_key,detail_key,required,import_column,active) "
+                                + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)", source.key(), key, header, label,
+                        "text", name ? "summary" : "detail", index, name ? 1 : 0, name ? 1 : 0,
+                        detail ? 1 : 0, name ? 1 : 0, 1);
+            } else if (!label.equals(old.label()) || !old.active()) {
+                db.update("UPDATE customer_source_fields SET display_label=?,active=1 WHERE source_key=? AND field_key=?",
+                        label, source.key(), key);
+            }
+            CrmCatalog.Field field = new CrmCatalog.Field(key, header, label,
+                    old == null ? "text" : old.type(), name ? "summary" : old == null ? "detail" : old.section(),
+                    name, name, detail,
+                    name || detail, true, true, index);
+            selected.add(field);
+            positions.put(key, index);
+        }
+        if (recordColumn == null || recordColumn.isBlank()) {
+            selected.add(new CrmCatalog.Field("batch_row_identity", "", "记录标识", "text", "detail",
+                    false, false, true, true, true, true, headers.size()));
+        }
+        CrmCatalog.Field matching = selected.stream().filter(CrmCatalog.Field::matchingKey).findFirst().orElseThrow();
+        HeaderCheck checked = new HeaderCheck(positions, Map.of(), matching, List.of(), List.of());
+        Map<String,Object> stored = new LinkedHashMap<>();
+        stored.put("fields", selected);
+        stored.put("indexByField", positions);
+        stored.put("nameColumn", nameColumn);
+        stored.put("recordColumn", recordColumn == null ? "" : recordColumn);
+        stored.put("fileHash", hash);
+        return new Mapping(selected, checked, stored);
+    }
+
+    private Mapping loadMapping(Map<String,Object> batch) {
+        if (batch.get("mappingJson") == null)
+            throw new ApiException(409, "IMPORT_LEGACY_PREVIEW", "旧版预览请重新上传文件");
+        Map<String,Object> stored = db.parse(s(batch, "mappingJson"));
+        List<CrmCatalog.Field> fields = new ArrayList<>();
+        for (var row : maps(stored.get("fields"))) {
+            fields.add(new CrmCatalog.Field(str(row.get("key")), str(row.get("header")), str(row.get("label")),
+                    str(row.get("type")), str(row.get("section")), boolOf(row.get("readOnly")),
+                    boolOf(row.get("matchingKey")), boolOf(row.get("detailKey")), boolOf(row.get("required")),
+                    boolOf(row.get("importColumn")), boolOf(row.get("active")), intOf(row.get("displayOrder"))));
+        }
+        Map<String,Integer> positions = new LinkedHashMap<>();
+        for (var entry : map(stored.get("indexByField")).entrySet()) positions.put(entry.getKey(), intOf(entry.getValue()));
+        CrmCatalog.Field matching = fields.stream().filter(CrmCatalog.Field::matchingKey).findFirst().orElseThrow();
+        return new Mapping(fields, new HeaderCheck(positions, Map.of(), matching, List.of(), List.of()), stored);
+    }
+
+    public Map<String,Object> preview(Actor actor, String sourceKey, String sourceName, String sheetName,
+                                      String nameColumn, String recordColumn, Map<String,String> labels,
+                                      String fileName, byte[] content) {
+        permissions.requireImportOperator(actor);
         CrmExcelReader.SheetValue sheet;
         try {
             sheet = reader.read(content, sheetName);
         } catch (CrmExcelReader.ExcelException error) {
             throw new ApiException(400, error.code, error.getMessage());
         }
+        CrmCatalog.Source source = selectSource(actor, sourceKey, sourceName);
+        Mapping mapping = prepareMapping(source, sheet.headers(), nameColumn, recordColumn, labels, sha256(content));
+        List<CrmCatalog.Field> fields = mapping.fields();
         String fileNameClean = cleanFileName(fileName);
         String hash = sha256(content);
-        HeaderCheck headers = checkHeaders(fields, sheet.headers());
+        HeaderCheck headers = mapping.headers();
         String batchId = Db.id();
         Map<String,Object> batch = new LinkedHashMap<>();
         batch.put("id", batchId);
@@ -102,6 +214,7 @@ public class CrmImportService {
         batch.put("fileName", fileNameClean);
         batch.put("hash", hash);
         batch.put("sheet", sheet.name());
+        batch.put("mapping", mapping.stored());
         batch.put("status", headers.fatal().isEmpty() && !sheet.rows().isEmpty() ? "preview" : "failed");
         batch.put("error", headers.fatal().isEmpty() && !sheet.rows().isEmpty() ? null
                 : fatalError(headers.fatal(), sheet.rows().isEmpty() ? emptyWorkbookIssue(sheet.name()) : null));
@@ -114,7 +227,7 @@ public class CrmImportService {
 
         List<Map<String,Object>> drafts = new ArrayList<>();
         for (var row : sheet.rows()) {
-            Map<String,Object> draft = draft(fields, headers, row);
+            Map<String,Object> draft = draft(fields, headers, row, hash);
             drafts.add(draft);
             insertRow(actor, batchId, draft);
         }
@@ -126,7 +239,7 @@ public class CrmImportService {
 
     @SuppressWarnings("unchecked")
     public Map<String,Object> resolve(Actor actor, String batchId, String match, Map<String,Object> input) {
-        permissions.requireFounder(actor);
+        permissions.requireImportOperator(actor);
         Map<String,Object> batch = loadBatch(actor, batchId);
         requirePreviewStatus(batch);
         Writes.checkVersion(match, n(batch, "rowVersion"));
@@ -136,8 +249,9 @@ public class CrmImportService {
             throw new ApiException(400, "INVALID_INPUT", "请提供需要处理的预览行");
         if (rawResolutions.size() > MAX_RESOLUTIONS) throw new ApiException(400, "INVALID_INPUT", "处理行数量过多");
         CrmCatalog.Source source = requireSource(s(batch, "sourceKey"));
-        List<CrmCatalog.Field> fields = catalog.fields(source.key());
-        Map<String,Integer> cellIndex = templatePositions(fields);
+        Mapping mapping = loadMapping(batch);
+        List<CrmCatalog.Field> fields = mapping.fields();
+        Map<String,Integer> cellIndex = mapping.headers().indexByField();
         Map<Integer,Map<String,Object>> rowOverrides = new LinkedHashMap<>();
         for (Object raw : rawResolutions) {
             if (!(raw instanceof Map<?,?>)) throw new ApiException(400, "INVALID_INPUT", "处理行格式不正确");
@@ -217,17 +331,25 @@ public class CrmImportService {
     // ---- Batch reads.
 
     public Map<String,Object> batches(Actor actor, Map<String,String> filters) {
-        permissions.requireFounder(actor);
+        permissions.requireImportOperator(actor);
         int limit = limit(filters.get("limit")), offset = offset(filters.get("offset"));
-        long total = db.list("SELECT id FROM crm_import_batches WHERE organization_id=?", actor.organizationId()).size();
+        String ownerFilter = actor.administrator() ? " AND created_by=?" : "";
+        Object[] totalArgs = actor.administrator() ? new Object[]{actor.organizationId(), actor.id()}
+                : new Object[]{actor.organizationId()};
+        long total = n(db.one("SELECT COUNT(*) AS total FROM crm_import_batches WHERE organization_id=?" + ownerFilter,
+                totalArgs), "total");
         List<Map<String,Object>> items = new ArrayList<>();
-        for (var row : db.list("SELECT b.*,s.name AS source_name,u.display_name AS creator_name,"
-                        + "cu.display_name AS confirmer_name FROM crm_import_batches b "
+        for (var row : db.list("SELECT b.*,s.name AS source_name,COALESCE(u.display_name,au.display_name) AS creator_name,"
+                        + "COALESCE(cu.display_name,acu.display_name) AS confirmer_name FROM crm_import_batches b "
                         + "JOIN customer_sources s ON s.source_key=b.source_key "
                         + "LEFT JOIN users u ON u.organization_id=b.organization_id AND u.id=b.created_by "
+                        + "LEFT JOIN admin_accounts au ON au.organization_id=b.organization_id AND au.id=b.created_by "
                         + "LEFT JOIN users cu ON cu.organization_id=b.organization_id AND cu.id=b.confirmed_by "
-                        + "WHERE b.organization_id=? ORDER BY b.created_at DESC,b.id DESC LIMIT ? OFFSET ?",
-                actor.organizationId(), limit, offset)) {
+                        + "LEFT JOIN admin_accounts acu ON acu.organization_id=b.organization_id AND acu.id=b.confirmed_by "
+                        + "WHERE b.organization_id=?" + (actor.administrator() ? " AND b.created_by=?" : "")
+                        + " ORDER BY b.created_at DESC,b.id DESC LIMIT ? OFFSET ?",
+                actor.administrator() ? new Object[]{actor.organizationId(), actor.id(), limit, offset}
+                        : new Object[]{actor.organizationId(), limit, offset})) {
             Map<String,Object> item = new LinkedHashMap<>();
             item.put("id", s(row, "id"));
             item.put("sourceKey", s(row, "sourceKey"));
@@ -260,16 +382,17 @@ public class CrmImportService {
     }
 
     public Map<String,Object> batch(Actor actor, String batchId) {
-        permissions.requireFounder(actor);
+        permissions.requireImportOperator(actor);
         return batchView(actor, batchId);
     }
 
     // ---- Confirmation.
 
     public Map<String,Object> confirm(Actor actor, String batchId, String match) {
-        permissions.requireFounder(actor);
+        permissions.requireImportOperator(actor);
         Map<String,Object> batch = loadBatch(actor, batchId);
         requirePreviewStatus(batch);
+        loadMapping(batch);
         Writes.checkVersion(match, n(batch, "rowVersion"));
         requireFresh(batch);
         Map<String,Object> error = batch.get("errorJson") == null ? null : db.parse(s(batch, "errorJson"));
@@ -510,7 +633,7 @@ public class CrmImportService {
     // ---- Preview planning.
 
     private Map<String,Object> draft(List<CrmCatalog.Field> fields, HeaderCheck headers,
-                                     CrmExcelReader.RowValue row) {
+                                     CrmExcelReader.RowValue row, String fileHash) {
         Map<String,Object> raw = new LinkedHashMap<>();
         Map<String,Object> kinds = new LinkedHashMap<>();
         Map<String,Integer> cells = new LinkedHashMap<>();
@@ -522,6 +645,10 @@ public class CrmImportService {
             if (cell.empty()) continue;
             raw.put(field.key(), rawValue(field, cell));
             kinds.put(field.key(), kindHint(cell));
+        }
+        if (fields.stream().anyMatch(field -> "batch_row_identity".equals(field.key()))) {
+            raw.put("batch_row_identity", "file_" + fileHash + "_" + row.rowNo());
+            kinds.put("batch_row_identity", "text");
         }
         Map<String,Object> resolved = new LinkedHashMap<>();
         return buildDraft(fields, headers.matching(), row.rowNo(), raw, kinds, cells, resolved);
@@ -693,7 +820,7 @@ public class CrmImportService {
                 if (alias != null && !alias.equals(currentId)) {
                     List<Map<String,Object>> candidates = new ArrayList<>();
                     candidates.add(candidate(current.getFirst()));
-                    var aliasRow = db.find("SELECT id,kind,name FROM customers WHERE organization_id=? AND id=?",
+                    var aliasRow = db.find("SELECT id,kind,name,phone,email FROM customers WHERE organization_id=? AND id=?",
                             organizationId, alias);
                     if (aliasRow != null) candidates.add(candidate(aliasRow));
                     groupIssues.add(issue(firstRow(valid), "ALIAS_CONFLICT",
@@ -795,7 +922,7 @@ public class CrmImportService {
                             organizationId, source.key(), detailKey,
                             cardRow == null ? "" : s(cardRow, "id"));
                     if (owner != null && !Objects.equals(s(owner, "customerId"), targetCustomerId)) {
-                        var ownerRow = db.find("SELECT id,kind,name FROM customers WHERE organization_id=? AND id=?",
+                        var ownerRow = db.find("SELECT id,kind,name,phone,email FROM customers WHERE organization_id=? AND id=?",
                                 organizationId, s(owner, "customerId"));
                         groupIssues.add(issue(firstRow(detailRows), "SOURCE_OWNERSHIP_CONFLICT",
                                 "明细「" + detailKey + "」已属于其他客户，不能重复导入",
@@ -809,7 +936,7 @@ public class CrmImportService {
                                     + "WHERE d.organization_id=? AND c.source_key=? AND d.detail_key=? "
                                     + "AND d.deleted_at IS NULL LIMIT 1", organizationId, source.key(), detailKey);
                     if (owner != null) {
-                        var ownerRow = db.find("SELECT id,kind,name FROM customers WHERE organization_id=? AND id=?",
+                        var ownerRow = db.find("SELECT id,kind,name,phone,email FROM customers WHERE organization_id=? AND id=?",
                                 organizationId, s(owner, "customerId"));
                         groupIssues.add(issue(firstRow(detailRows), "SOURCE_OWNERSHIP_CONFLICT",
                                 "明细「" + detailKey + "」已属于现有客户，不能作为新客户导入",
@@ -1017,9 +1144,9 @@ public class CrmImportService {
     private void insertBatch(Actor actor, Map<String,Object> batch) {
         CrmCatalog.Source source = (CrmCatalog.Source) batch.get("source");
         db.update("INSERT INTO crm_import_batches(id,organization_id,source_key,template_version,status,file_name,"
-                        + "file_hash,sheet_name,created_by) VALUES(?,?,?,?,?,?,?,?,?)",
+                        + "file_hash,sheet_name,mapping_json,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)",
                 s(batch, "id"), actor.organizationId(), source.key(), source.rowVersion(), s(batch, "status"),
-                s(batch, "fileName"), s(batch, "hash"), s(batch, "sheet"), actor.id());
+                s(batch, "fileName"), s(batch, "hash"), s(batch, "sheet"), db.json(batch.get("mapping")), actor.id());
     }
 
     private void updateBatchFailure(String organizationId, String batchId, Map<String,Object> error) {
@@ -1042,13 +1169,17 @@ public class CrmImportService {
     }
 
     private Map<String,Object> batchView(Actor actor, String batchId) {
-        var row = db.find("SELECT b.*,s.name AS source_name,u.display_name AS creator_name,"
-                        + "cu.display_name AS confirmer_name FROM crm_import_batches b "
+        var row = db.find("SELECT b.*,s.name AS source_name,COALESCE(u.display_name,au.display_name) AS creator_name,"
+                        + "COALESCE(cu.display_name,acu.display_name) AS confirmer_name FROM crm_import_batches b "
                         + "JOIN customer_sources s ON s.source_key=b.source_key "
                         + "LEFT JOIN users u ON u.organization_id=b.organization_id AND u.id=b.created_by "
+                        + "LEFT JOIN admin_accounts au ON au.organization_id=b.organization_id AND au.id=b.created_by "
                         + "LEFT JOIN users cu ON cu.organization_id=b.organization_id AND cu.id=b.confirmed_by "
+                        + "LEFT JOIN admin_accounts acu ON acu.organization_id=b.organization_id AND acu.id=b.confirmed_by "
                         + "WHERE b.organization_id=? AND b.id=?", actor.organizationId(), batchId);
         if (row == null) throw new ApiException(404, "IMPORT_BATCH_NOT_FOUND", "导入批次不存在");
+        if (actor.administrator() && !actor.id().equals(s(row, "createdBy")))
+            throw new ApiException(404, "IMPORT_BATCH_NOT_FOUND", "导入批次不存在");
         Map<String,Object> preview = row.get("previewJson") == null ? null : db.parse(s(row, "previewJson"));
         Map<String,Object> result = row.get("resultJson") == null ? null : db.parse(s(row, "resultJson"));
         Map<String,Object> error = row.get("errorJson") == null ? null : db.parse(s(row, "errorJson"));
@@ -1061,6 +1192,7 @@ public class CrmImportService {
         view.put("fileName", s(row, "fileName"));
         view.put("fileHash", s(row, "fileHash"));
         view.put("sheet", s(row, "sheetName"));
+        view.put("mapping", row.get("mappingJson") == null ? null : db.parse(s(row, "mappingJson")));
         view.put("createdBy", s(row, "createdBy"));
         view.put("creatorName", s(row, "creatorName"));
         view.put("createdAt", s(row, "createdAt"));
@@ -1097,6 +1229,8 @@ public class CrmImportService {
         var row = db.find("SELECT * FROM crm_import_batches WHERE organization_id=? AND id=?",
                 actor.organizationId(), batchId);
         if (row == null) throw new ApiException(404, "IMPORT_BATCH_NOT_FOUND", "导入批次不存在");
+        if (actor.administrator() && !actor.id().equals(s(row, "createdBy")))
+            throw new ApiException(404, "IMPORT_BATCH_NOT_FOUND", "导入批次不存在");
         return row;
     }
 
@@ -1351,7 +1485,7 @@ public class CrmImportService {
     // ---- Customer/alias lookup and value comparisons.
 
     private List<Map<String,Object>> customersByName(String organizationId, String name) {
-        return db.list("SELECT id,kind,name FROM customers WHERE organization_id=? AND BINARY name=? ORDER BY id",
+        return db.list("SELECT id,kind,name,phone,email FROM customers WHERE organization_id=? AND BINARY name=? ORDER BY id",
                 organizationId, name);
     }
 
@@ -1366,6 +1500,8 @@ public class CrmImportService {
         item.put("id", s(customer, "id"));
         item.put("name", s(customer, "name"));
         item.put("kind", s(customer, "kind"));
+        item.put("phone", s(customer, "phone"));
+        item.put("email", s(customer, "email"));
         return item;
     }
 

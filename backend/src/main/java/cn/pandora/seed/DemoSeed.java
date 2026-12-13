@@ -69,6 +69,8 @@ public class DemoSeed implements ApplicationRunner {
                 today=LocalDate.parse(s(identity,"businessDate"));
             }
             db.update("INSERT INTO organizations(id,name,time_zone) VALUES(?,?,'Asia/Shanghai')",ORG,"光屿动画");
+            db.update("INSERT INTO organization_customer_sources(organization_id,source_key,display_name) "
+                    + "SELECT ?,source_key,name FROM customer_sources", ORG);
             db.one("SELECT id FROM organizations WHERE id=? FOR UPDATE",ORG);
             prepareOrganization();
             prepareBusiness();
