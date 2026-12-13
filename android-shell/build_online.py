@@ -6,7 +6,6 @@ ship without rebuilding the app. Only the Android presentation adapter
 (assets/app/android-runtime.js and assets/app/website-shell.css) stays inside the
 APK and is injected into the online page after it loads.
 """
-import argparse
 import json
 import os
 from pathlib import Path
@@ -14,7 +13,7 @@ import shutil
 from urllib.parse import quote
 import zipfile
 
-from build_theme import (BASE_SHA, HERE, ROOT, checked, digest, patch_native, run,
+from build_theme import (BASE_SHA, HERE, ROOT, checked, digest, parse_build_args, patch_native, run,
                          signing_certificate, website_palette)
 
 VERSION = "0.2.3"
@@ -94,13 +93,7 @@ def reset_assets(decoded):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sdk", type=Path, default=ROOT / "android/.toolchain/sdk")
-    parser.add_argument("--apktool", type=Path,
-                        default=ROOT / "android/.toolchain/downloads/apktool-2.12.1.jar")
-    parser.add_argument("--keystore", type=Path,
-                        default=ROOT / "android/.toolchain/android-user/debug.keystore")
-    args = parser.parse_args()
+    args = parse_build_args(__doc__)
     java = Path(os.environ.get("JAVA_HOME", "/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home")) / "bin/java"
     base = HERE / "baseline/pandora-shell-0.2.1.apk"
     checked(digest(base) == BASE_SHA, "The baseline APK does not match the preserved 0.2.1 build")
