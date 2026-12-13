@@ -591,3 +591,539 @@ Database pandora_e13_admin_b2a9f62e672f; target None
 10:50:30.766 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_b2a9f62e672f` to version "40 - task version author principal"
 10:50:30.783 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 40 migrations to schema `pandora_e13_admin_b2a9f62e672f`, now at version v40 (execution time 00:00.826s)
 MIGRATED 40 -> 40
+
+Database pandora_e13_admin_d76f744a6d2c; target None
+13:50:00.188 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:13306/pandora_e13_admin_d76f744a6d2c?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&sslMode=DISABLED (MySQL 8.4)
+13:50:00.270 [main] WARN org.flywaydb.core.internal.database.base.Database -- Flyway upgrade recommended: MySQL 8.4 is newer than this version of Flyway and support has not been tested. The latest supported version of MySQL is 8.1.
+13:50:00.319 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `pandora_e13_admin_d76f744a6d2c`.`flyway_schema_history` does not exist yet
+13:50:00.323 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 50 migrations (execution time 00:00.040s)
+13:50:00.336 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `pandora_e13_admin_d76f744a6d2c`.`flyway_schema_history` ...
+13:50:00.387 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `pandora_e13_admin_d76f744a6d2c`: << Empty Schema >>
+13:50:00.411 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "1 - initial schema"
+13:50:00.713 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "2 - case sensitive idempotency"
+13:50:00.748 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "3 - home item versions"
+13:50:00.779 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "4 - personal profile"
+13:50:00.855 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "5 - organization roles and account gate"
+13:50:01.098 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "6 - ordered routing expiration and handover"
+13:50:01.483 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "7 - event provenance dispatch and pins"
+13:50:01.699 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "8 - lossless work log merge and unique day"
+13:50:01.742 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "9 - organization row versions"
+13:50:01.949 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "10 - retire superseded check constraints"
+13:50:02.074 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "11 - schedule snapshots reminder nodes and notification lifecycle"
+13:50:02.277 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "12 - backfill task assignments"
+13:50:02.304 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "13 - mask undelivered notification content"
+13:50:02.350 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "14 - handover presets"
+13:50:02.388 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "15 - personal avatar"
+13:50:02.511 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "16 - work log day slot"
+13:50:02.588 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "17 - tags and task tag snapshot"
+13:50:02.766 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "18 - flat comments"
+13:50:02.819 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "19 - employee phone login"
+13:50:03.047 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "20 - notification object refs"
+13:50:03.156 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "21 - fixed employee placements"
+13:50:03.351 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "22 - independent account principals"
+13:50:04.092 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "23 - task business ownership"
+13:50:04.177 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "24 - explicit blocked review routes"
+13:50:04.312 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "25 - retire legacy employee authority"
+13:50:04.910 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "26 - explicit demo manifest"
+13:50:04.956 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "27 - private calendar tags"
+13:50:05.064 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "28 - task version multiple tags"
+13:50:05.108 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "29 - work log multiple tags"
+13:50:05.233 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "30 - remove private tags"
+13:50:05.323 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "31 - daily items"
+13:50:05.360 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "32 - daily item date range"
+13:50:05.481 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "33 - user task table pins"
+13:50:05.522 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "34 - hire date and holiday cache"
+13:50:05.695 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "35 - holiday cache failure state"
+13:50:05.728 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "36 - retire company item title"
+13:50:05.763 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "37 - task soft delete"
+13:50:05.864 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "38 - daily item all day and times"
+13:50:05.900 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "39 - employee identity documents"
+13:50:05.937 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "40 - task version author principal"
+13:50:06.057 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "41 - customer business workspace"
+13:50:06.352 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "42 - hr workspace"
+13:50:06.603 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "43 - customer crm sources and field permissions"
+13:50:06.619 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:50:06.635 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:50:06.636 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:50:06.636 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:50:07.009 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "44 - task customer links"
+13:50:07.269 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "45 - crm excel import"
+13:50:07.276 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:50:07.276 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:50:07.276 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:50:07.415 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "46 - sms outbox and hr contract alerts"
+13:50:07.454 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "47 - contract sms delivery tracking"
+13:50:07.489 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "48 - feishu contract notifications"
+13:50:07.546 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "49 - hr contract onboarding and materials"
+13:50:07.665 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_d76f744a6d2c` to version "50 - hr contract actor principal foreign keys"
+13:50:07.915 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 50 migrations to schema `pandora_e13_admin_d76f744a6d2c`, now at version v50 (execution time 00:06.708s)
+MIGRATED 50 -> 50
+
+Database pandora_e13_admin_56ba74b0a1af; target None
+13:51:14.024 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:13306/pandora_e13_admin_56ba74b0a1af?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&sslMode=DISABLED (MySQL 8.4)
+13:51:14.245 [main] WARN org.flywaydb.core.internal.database.base.Database -- Flyway upgrade recommended: MySQL 8.4 is newer than this version of Flyway and support has not been tested. The latest supported version of MySQL is 8.1.
+13:51:14.333 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `pandora_e13_admin_56ba74b0a1af`.`flyway_schema_history` does not exist yet
+13:51:14.341 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 50 migrations (execution time 00:00.070s)
+13:51:14.369 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `pandora_e13_admin_56ba74b0a1af`.`flyway_schema_history` ...
+13:51:14.462 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `pandora_e13_admin_56ba74b0a1af`: << Empty Schema >>
+13:51:14.502 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "1 - initial schema"
+13:51:14.920 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "2 - case sensitive idempotency"
+13:51:14.972 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "3 - home item versions"
+13:51:15.015 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "4 - personal profile"
+13:51:15.125 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "5 - organization roles and account gate"
+13:51:15.489 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "6 - ordered routing expiration and handover"
+13:51:16.057 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "7 - event provenance dispatch and pins"
+13:51:16.363 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "8 - lossless work log merge and unique day"
+13:51:16.428 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "9 - organization row versions"
+13:51:16.694 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "10 - retire superseded check constraints"
+13:51:16.842 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "11 - schedule snapshots reminder nodes and notification lifecycle"
+13:51:17.044 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "12 - backfill task assignments"
+13:51:17.065 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "13 - mask undelivered notification content"
+13:51:17.114 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "14 - handover presets"
+13:51:17.153 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "15 - personal avatar"
+13:51:17.292 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "16 - work log day slot"
+13:51:17.372 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "17 - tags and task tag snapshot"
+13:51:17.547 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "18 - flat comments"
+13:51:17.608 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "19 - employee phone login"
+13:51:17.870 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "20 - notification object refs"
+13:51:17.984 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "21 - fixed employee placements"
+13:51:18.197 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "22 - independent account principals"
+13:51:18.954 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "23 - task business ownership"
+13:51:19.043 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "24 - explicit blocked review routes"
+13:51:19.177 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "25 - retire legacy employee authority"
+13:51:19.749 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "26 - explicit demo manifest"
+13:51:19.790 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "27 - private calendar tags"
+13:51:19.882 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "28 - task version multiple tags"
+13:51:19.922 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "29 - work log multiple tags"
+13:51:20.040 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "30 - remove private tags"
+13:51:20.124 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "31 - daily items"
+13:51:20.156 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "32 - daily item date range"
+13:51:20.280 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "33 - user task table pins"
+13:51:20.309 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "34 - hire date and holiday cache"
+13:51:20.448 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "35 - holiday cache failure state"
+13:51:20.486 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "36 - retire company item title"
+13:51:20.527 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "37 - task soft delete"
+13:51:20.651 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "38 - daily item all day and times"
+13:51:20.686 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "39 - employee identity documents"
+13:51:20.719 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "40 - task version author principal"
+13:51:20.854 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "41 - customer business workspace"
+13:51:21.178 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "42 - hr workspace"
+13:51:21.422 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "43 - customer crm sources and field permissions"
+13:51:21.438 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:51:21.453 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:51:21.453 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:51:21.453 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:51:21.817 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "44 - task customer links"
+13:51:22.079 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "45 - crm excel import"
+13:51:22.088 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:51:22.088 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:51:22.088 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:51:22.246 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "46 - sms outbox and hr contract alerts"
+13:51:22.295 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "47 - contract sms delivery tracking"
+13:51:22.335 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "48 - feishu contract notifications"
+13:51:22.391 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "49 - hr contract onboarding and materials"
+13:51:22.523 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_56ba74b0a1af` to version "50 - hr contract actor principal foreign keys"
+13:51:22.790 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 50 migrations to schema `pandora_e13_admin_56ba74b0a1af`, now at version v50 (execution time 00:07.356s)
+MIGRATED 50 -> 50
+
+Database pandora_e13_admin_a1a4c7c159dc; target None
+13:54:58.022 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:13306/pandora_e13_admin_a1a4c7c159dc?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&sslMode=DISABLED (MySQL 8.4)
+13:54:58.230 [main] WARN org.flywaydb.core.internal.database.base.Database -- Flyway upgrade recommended: MySQL 8.4 is newer than this version of Flyway and support has not been tested. The latest supported version of MySQL is 8.1.
+13:54:58.338 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `pandora_e13_admin_a1a4c7c159dc`.`flyway_schema_history` does not exist yet
+13:54:58.347 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 50 migrations (execution time 00:00.084s)
+13:54:58.373 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `pandora_e13_admin_a1a4c7c159dc`.`flyway_schema_history` ...
+13:54:58.459 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `pandora_e13_admin_a1a4c7c159dc`: << Empty Schema >>
+13:54:58.499 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "1 - initial schema"
+13:54:58.936 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "2 - case sensitive idempotency"
+13:54:58.998 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "3 - home item versions"
+13:54:59.036 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "4 - personal profile"
+13:54:59.162 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "5 - organization roles and account gate"
+13:54:59.542 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "6 - ordered routing expiration and handover"
+13:55:00.371 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "7 - event provenance dispatch and pins"
+13:55:00.748 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "8 - lossless work log merge and unique day"
+13:55:00.820 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "9 - organization row versions"
+13:55:01.107 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "10 - retire superseded check constraints"
+13:55:01.290 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "11 - schedule snapshots reminder nodes and notification lifecycle"
+13:55:01.509 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "12 - backfill task assignments"
+13:55:01.532 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "13 - mask undelivered notification content"
+13:55:01.595 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "14 - handover presets"
+13:55:01.640 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "15 - personal avatar"
+13:55:01.795 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "16 - work log day slot"
+13:55:01.884 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "17 - tags and task tag snapshot"
+13:55:02.077 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "18 - flat comments"
+13:55:02.140 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "19 - employee phone login"
+13:55:02.419 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "20 - notification object refs"
+13:55:02.540 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "21 - fixed employee placements"
+13:55:02.795 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "22 - independent account principals"
+13:55:03.561 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "23 - task business ownership"
+13:55:03.648 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "24 - explicit blocked review routes"
+13:55:03.807 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "25 - retire legacy employee authority"
+13:55:04.430 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "26 - explicit demo manifest"
+13:55:04.474 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "27 - private calendar tags"
+13:55:04.584 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "28 - task version multiple tags"
+13:55:04.636 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "29 - work log multiple tags"
+13:55:04.757 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "30 - remove private tags"
+13:55:04.838 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "31 - daily items"
+13:55:04.874 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "32 - daily item date range"
+13:55:04.993 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "33 - user task table pins"
+13:55:05.023 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "34 - hire date and holiday cache"
+13:55:05.170 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "35 - holiday cache failure state"
+13:55:05.213 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "36 - retire company item title"
+13:55:05.250 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "37 - task soft delete"
+13:55:05.357 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "38 - daily item all day and times"
+13:55:05.396 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "39 - employee identity documents"
+13:55:05.431 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "40 - task version author principal"
+13:55:05.539 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "41 - customer business workspace"
+13:55:05.871 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "42 - hr workspace"
+13:55:06.122 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "43 - customer crm sources and field permissions"
+13:55:06.139 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:55:06.151 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:55:06.152 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:55:06.152 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:55:06.523 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "44 - task customer links"
+13:55:06.795 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "45 - crm excel import"
+13:55:06.805 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:55:06.806 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:55:06.806 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:55:06.942 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "46 - sms outbox and hr contract alerts"
+13:55:06.978 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "47 - contract sms delivery tracking"
+13:55:07.010 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "48 - feishu contract notifications"
+13:55:07.056 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "49 - hr contract onboarding and materials"
+13:55:07.181 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_a1a4c7c159dc` to version "50 - hr contract actor principal foreign keys"
+13:55:07.450 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 50 migrations to schema `pandora_e13_admin_a1a4c7c159dc`, now at version v50 (execution time 00:07.954s)
+MIGRATED 50 -> 50
+
+Database pandora_e13_admin_c094b917e321; target None
+13:56:16.551 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:13306/pandora_e13_admin_c094b917e321?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&sslMode=DISABLED (MySQL 8.4)
+13:56:16.770 [main] WARN org.flywaydb.core.internal.database.base.Database -- Flyway upgrade recommended: MySQL 8.4 is newer than this version of Flyway and support has not been tested. The latest supported version of MySQL is 8.1.
+13:56:16.864 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `pandora_e13_admin_c094b917e321`.`flyway_schema_history` does not exist yet
+13:56:16.873 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 50 migrations (execution time 00:00.085s)
+13:56:16.898 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `pandora_e13_admin_c094b917e321`.`flyway_schema_history` ...
+13:56:16.979 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `pandora_e13_admin_c094b917e321`: << Empty Schema >>
+13:56:17.018 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "1 - initial schema"
+13:56:17.425 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "2 - case sensitive idempotency"
+13:56:17.479 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "3 - home item versions"
+13:56:17.516 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "4 - personal profile"
+13:56:17.639 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "5 - organization roles and account gate"
+13:56:18.016 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "6 - ordered routing expiration and handover"
+13:56:18.573 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "7 - event provenance dispatch and pins"
+13:56:18.874 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "8 - lossless work log merge and unique day"
+13:56:18.934 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "9 - organization row versions"
+13:56:19.219 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "10 - retire superseded check constraints"
+13:56:19.387 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "11 - schedule snapshots reminder nodes and notification lifecycle"
+13:56:19.613 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "12 - backfill task assignments"
+13:56:19.635 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "13 - mask undelivered notification content"
+13:56:19.691 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "14 - handover presets"
+13:56:19.732 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "15 - personal avatar"
+13:56:19.879 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "16 - work log day slot"
+13:56:19.962 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "17 - tags and task tag snapshot"
+13:56:20.140 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "18 - flat comments"
+13:56:20.202 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "19 - employee phone login"
+13:56:20.481 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "20 - notification object refs"
+13:56:20.592 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "21 - fixed employee placements"
+13:56:20.823 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "22 - independent account principals"
+13:56:21.568 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "23 - task business ownership"
+13:56:21.660 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "24 - explicit blocked review routes"
+13:56:21.819 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "25 - retire legacy employee authority"
+13:56:22.426 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "26 - explicit demo manifest"
+13:56:22.460 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "27 - private calendar tags"
+13:56:22.558 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "28 - task version multiple tags"
+13:56:22.596 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "29 - work log multiple tags"
+13:56:22.729 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "30 - remove private tags"
+13:56:22.815 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "31 - daily items"
+13:56:22.850 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "32 - daily item date range"
+13:56:22.964 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "33 - user task table pins"
+13:56:23.003 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "34 - hire date and holiday cache"
+13:56:23.148 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "35 - holiday cache failure state"
+13:56:23.180 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "36 - retire company item title"
+13:56:23.214 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "37 - task soft delete"
+13:56:23.338 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "38 - daily item all day and times"
+13:56:23.378 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "39 - employee identity documents"
+13:56:23.410 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "40 - task version author principal"
+13:56:23.522 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "41 - customer business workspace"
+13:56:23.819 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "42 - hr workspace"
+13:56:24.057 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "43 - customer crm sources and field permissions"
+13:56:24.074 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:56:24.089 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:56:24.089 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:56:24.089 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:56:24.445 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "44 - task customer links"
+13:56:24.689 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "45 - crm excel import"
+13:56:24.698 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:56:24.698 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:56:24.698 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:56:24.836 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "46 - sms outbox and hr contract alerts"
+13:56:24.875 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "47 - contract sms delivery tracking"
+13:56:24.909 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "48 - feishu contract notifications"
+13:56:24.953 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "49 - hr contract onboarding and materials"
+13:56:25.067 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_c094b917e321` to version "50 - hr contract actor principal foreign keys"
+13:56:25.316 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 50 migrations to schema `pandora_e13_admin_c094b917e321`, now at version v50 (execution time 00:07.400s)
+MIGRATED 50 -> 50
+
+Database pandora_e13_admin_1b98950d9a2e; target None
+13:57:55.708 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:13306/pandora_e13_admin_1b98950d9a2e?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&sslMode=DISABLED (MySQL 8.4)
+13:57:55.936 [main] WARN org.flywaydb.core.internal.database.base.Database -- Flyway upgrade recommended: MySQL 8.4 is newer than this version of Flyway and support has not been tested. The latest supported version of MySQL is 8.1.
+13:57:56.035 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `pandora_e13_admin_1b98950d9a2e`.`flyway_schema_history` does not exist yet
+13:57:56.043 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 50 migrations (execution time 00:00.081s)
+13:57:56.072 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `pandora_e13_admin_1b98950d9a2e`.`flyway_schema_history` ...
+13:57:56.159 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `pandora_e13_admin_1b98950d9a2e`: << Empty Schema >>
+13:57:56.209 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "1 - initial schema"
+13:57:56.693 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "2 - case sensitive idempotency"
+13:57:56.762 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "3 - home item versions"
+13:57:56.809 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "4 - personal profile"
+13:57:56.958 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "5 - organization roles and account gate"
+13:57:57.308 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "6 - ordered routing expiration and handover"
+13:57:57.883 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "7 - event provenance dispatch and pins"
+13:57:58.172 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "8 - lossless work log merge and unique day"
+13:57:58.229 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "9 - organization row versions"
+13:57:58.515 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "10 - retire superseded check constraints"
+13:57:58.670 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "11 - schedule snapshots reminder nodes and notification lifecycle"
+13:57:58.882 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "12 - backfill task assignments"
+13:57:58.904 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "13 - mask undelivered notification content"
+13:57:58.953 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "14 - handover presets"
+13:57:58.988 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "15 - personal avatar"
+13:57:59.122 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "16 - work log day slot"
+13:57:59.210 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "17 - tags and task tag snapshot"
+13:57:59.387 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "18 - flat comments"
+13:57:59.445 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "19 - employee phone login"
+13:57:59.705 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "20 - notification object refs"
+13:57:59.826 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "21 - fixed employee placements"
+13:58:00.033 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "22 - independent account principals"
+13:58:00.804 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "23 - task business ownership"
+13:58:00.884 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "24 - explicit blocked review routes"
+13:58:01.029 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "25 - retire legacy employee authority"
+13:58:01.579 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "26 - explicit demo manifest"
+13:58:01.618 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "27 - private calendar tags"
+13:58:01.715 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "28 - task version multiple tags"
+13:58:01.752 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "29 - work log multiple tags"
+13:58:01.870 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "30 - remove private tags"
+13:58:01.956 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "31 - daily items"
+13:58:01.991 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "32 - daily item date range"
+13:58:02.115 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "33 - user task table pins"
+13:58:02.149 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "34 - hire date and holiday cache"
+13:58:02.298 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "35 - holiday cache failure state"
+13:58:02.334 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "36 - retire company item title"
+13:58:02.376 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "37 - task soft delete"
+13:58:02.483 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "38 - daily item all day and times"
+13:58:02.524 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "39 - employee identity documents"
+13:58:02.551 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "40 - task version author principal"
+13:58:02.689 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "41 - customer business workspace"
+13:58:03.005 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "42 - hr workspace"
+13:58:03.256 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "43 - customer crm sources and field permissions"
+13:58:03.273 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:58:03.286 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:58:03.286 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:58:03.286 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:58:03.637 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "44 - task customer links"
+13:58:03.895 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "45 - crm excel import"
+13:58:03.905 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:58:03.906 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:58:03.906 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+13:58:04.039 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "46 - sms outbox and hr contract alerts"
+13:58:04.085 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "47 - contract sms delivery tracking"
+13:58:04.121 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "48 - feishu contract notifications"
+13:58:04.179 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "49 - hr contract onboarding and materials"
+13:58:04.291 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_1b98950d9a2e` to version "50 - hr contract actor principal foreign keys"
+13:58:04.543 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 50 migrations to schema `pandora_e13_admin_1b98950d9a2e`, now at version v50 (execution time 00:07.423s)
+MIGRATED 50 -> 50
+
+Database pandora_e13_admin_253b645eb882; target None
+14:00:24.503 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:13306/pandora_e13_admin_253b645eb882?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&sslMode=DISABLED (MySQL 8.4)
+14:00:24.718 [main] WARN org.flywaydb.core.internal.database.base.Database -- Flyway upgrade recommended: MySQL 8.4 is newer than this version of Flyway and support has not been tested. The latest supported version of MySQL is 8.1.
+14:00:24.809 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `pandora_e13_admin_253b645eb882`.`flyway_schema_history` does not exist yet
+14:00:24.814 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 50 migrations (execution time 00:00.073s)
+14:00:24.836 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `pandora_e13_admin_253b645eb882`.`flyway_schema_history` ...
+14:00:24.915 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `pandora_e13_admin_253b645eb882`: << Empty Schema >>
+14:00:24.965 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "1 - initial schema"
+14:00:25.397 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "2 - case sensitive idempotency"
+14:00:25.446 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "3 - home item versions"
+14:00:25.487 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "4 - personal profile"
+14:00:25.619 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "5 - organization roles and account gate"
+14:00:25.964 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "6 - ordered routing expiration and handover"
+14:00:26.533 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "7 - event provenance dispatch and pins"
+14:00:26.846 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "8 - lossless work log merge and unique day"
+14:00:26.910 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "9 - organization row versions"
+14:00:27.161 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "10 - retire superseded check constraints"
+14:00:27.330 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "11 - schedule snapshots reminder nodes and notification lifecycle"
+14:00:27.543 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "12 - backfill task assignments"
+14:00:27.566 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "13 - mask undelivered notification content"
+14:00:27.620 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "14 - handover presets"
+14:00:27.664 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "15 - personal avatar"
+14:00:27.818 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "16 - work log day slot"
+14:00:27.899 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "17 - tags and task tag snapshot"
+14:00:28.067 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "18 - flat comments"
+14:00:28.124 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "19 - employee phone login"
+14:00:28.384 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "20 - notification object refs"
+14:00:28.503 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "21 - fixed employee placements"
+14:00:28.707 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "22 - independent account principals"
+14:00:29.448 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "23 - task business ownership"
+14:00:29.538 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "24 - explicit blocked review routes"
+14:00:29.691 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "25 - retire legacy employee authority"
+14:00:30.268 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "26 - explicit demo manifest"
+14:00:30.308 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "27 - private calendar tags"
+14:00:30.416 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "28 - task version multiple tags"
+14:00:30.462 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "29 - work log multiple tags"
+14:00:30.581 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "30 - remove private tags"
+14:00:30.678 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "31 - daily items"
+14:00:30.716 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "32 - daily item date range"
+14:00:30.852 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "33 - user task table pins"
+14:00:30.895 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "34 - hire date and holiday cache"
+14:00:31.037 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "35 - holiday cache failure state"
+14:00:31.081 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "36 - retire company item title"
+14:00:31.115 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "37 - task soft delete"
+14:00:31.226 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "38 - daily item all day and times"
+14:00:31.263 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "39 - employee identity documents"
+14:00:31.295 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "40 - task version author principal"
+14:00:31.423 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "41 - customer business workspace"
+14:00:31.729 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "42 - hr workspace"
+14:00:31.997 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "43 - customer crm sources and field permissions"
+14:00:32.010 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+14:00:32.024 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+14:00:32.024 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+14:00:32.024 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+14:00:32.397 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "44 - task customer links"
+14:00:32.650 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "45 - crm excel import"
+14:00:32.662 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+14:00:32.662 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+14:00:32.662 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+14:00:32.798 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "46 - sms outbox and hr contract alerts"
+14:00:32.841 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "47 - contract sms delivery tracking"
+14:00:32.875 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "48 - feishu contract notifications"
+14:00:32.924 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "49 - hr contract onboarding and materials"
+14:00:33.041 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_253b645eb882` to version "50 - hr contract actor principal foreign keys"
+14:00:33.288 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 50 migrations to schema `pandora_e13_admin_253b645eb882`, now at version v50 (execution time 00:07.397s)
+MIGRATED 50 -> 50
+
+Database pandora_e13_admin_50663f28cb61; target None
+11:15:55.848 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:13306/pandora_e13_admin_50663f28cb61?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&sslMode=DISABLED (MySQL 8.4)
+11:15:55.981 [main] WARN org.flywaydb.core.internal.database.base.Database -- Flyway upgrade recommended: MySQL 8.4 is newer than this version of Flyway and support has not been tested. The latest supported version of MySQL is 8.1.
+11:15:56.068 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `pandora_e13_admin_50663f28cb61`.`flyway_schema_history` does not exist yet
+11:15:56.072 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 50 migrations (execution time 00:00.065s)
+11:15:56.091 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `pandora_e13_admin_50663f28cb61`.`flyway_schema_history` ...
+11:15:56.185 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `pandora_e13_admin_50663f28cb61`: << Empty Schema >>
+11:15:56.231 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "1 - initial schema"
+11:15:56.715 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "2 - case sensitive idempotency"
+11:15:56.760 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "3 - home item versions"
+11:15:56.801 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "4 - personal profile"
+11:15:56.889 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "5 - organization roles and account gate"
+11:15:57.225 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "6 - ordered routing expiration and handover"
+11:15:57.871 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "7 - event provenance dispatch and pins"
+11:15:58.112 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "8 - lossless work log merge and unique day"
+11:15:58.164 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "9 - organization row versions"
+11:15:58.360 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "10 - retire superseded check constraints"
+11:15:58.442 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "11 - schedule snapshots reminder nodes and notification lifecycle"
+11:15:58.607 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "12 - backfill task assignments"
+11:15:58.619 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "13 - mask undelivered notification content"
+11:15:58.667 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "14 - handover presets"
+11:15:58.696 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "15 - personal avatar"
+11:15:58.778 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "16 - work log day slot"
+11:15:58.865 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "17 - tags and task tag snapshot"
+11:15:59.079 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "18 - flat comments"
+11:15:59.141 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "19 - employee phone login"
+11:15:59.295 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "20 - notification object refs"
+11:15:59.404 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "21 - fixed employee placements"
+11:15:59.598 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "22 - independent account principals"
+11:16:00.316 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "23 - task business ownership"
+11:16:00.395 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "24 - explicit blocked review routes"
+11:16:00.499 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "25 - retire legacy employee authority"
+11:16:00.907 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "26 - explicit demo manifest"
+11:16:00.938 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "27 - private calendar tags"
+11:16:01.070 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "28 - task version multiple tags"
+11:16:01.095 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "29 - work log multiple tags"
+11:16:01.197 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "30 - remove private tags"
+11:16:01.282 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "31 - daily items"
+11:16:01.311 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "32 - daily item date range"
+11:16:01.432 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "33 - user task table pins"
+11:16:01.456 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "34 - hire date and holiday cache"
+11:16:01.568 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "35 - holiday cache failure state"
+11:16:01.603 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "36 - retire company item title"
+11:16:01.640 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "37 - task soft delete"
+11:16:01.708 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "38 - daily item all day and times"
+11:16:01.749 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "39 - employee identity documents"
+11:16:01.778 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "40 - task version author principal"
+11:16:01.862 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "41 - customer business workspace"
+11:16:02.152 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "42 - hr workspace"
+11:16:02.371 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "43 - customer crm sources and field permissions"
+11:16:02.381 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:16:02.403 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:16:02.403 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:16:02.403 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:16:02.746 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "44 - task customer links"
+11:16:03.000 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "45 - crm excel import"
+11:16:03.007 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:16:03.007 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:16:03.007 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:16:03.152 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "46 - sms outbox and hr contract alerts"
+11:16:03.183 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "47 - contract sms delivery tracking"
+11:16:03.226 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "48 - feishu contract notifications"
+11:16:03.274 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "49 - hr contract onboarding and materials"
+11:16:03.405 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_50663f28cb61` to version "50 - hr contract actor principal foreign keys"
+11:16:03.590 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 50 migrations to schema `pandora_e13_admin_50663f28cb61`, now at version v50 (execution time 00:06.783s)
+MIGRATED 50 -> 50
+
+Database pandora_e13_admin_df402c11414c; target None
+11:38:32.859 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:13306/pandora_e13_admin_df402c11414c?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&sslMode=DISABLED (MySQL 8.4)
+11:38:33.015 [main] WARN org.flywaydb.core.internal.database.base.Database -- Flyway upgrade recommended: MySQL 8.4 is newer than this version of Flyway and support has not been tested. The latest supported version of MySQL is 8.1.
+11:38:33.129 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `pandora_e13_admin_df402c11414c`.`flyway_schema_history` does not exist yet
+11:38:33.137 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 50 migrations (execution time 00:00.090s)
+11:38:33.162 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `pandora_e13_admin_df402c11414c`.`flyway_schema_history` ...
+11:38:33.245 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `pandora_e13_admin_df402c11414c`: << Empty Schema >>
+11:38:33.301 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "1 - initial schema"
+11:38:34.012 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "2 - case sensitive idempotency"
+11:38:34.066 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "3 - home item versions"
+11:38:34.112 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "4 - personal profile"
+11:38:34.218 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "5 - organization roles and account gate"
+11:38:34.659 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "6 - ordered routing expiration and handover"
+11:38:35.328 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "7 - event provenance dispatch and pins"
+11:38:35.641 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "8 - lossless work log merge and unique day"
+11:38:35.706 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "9 - organization row versions"
+11:38:35.949 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "10 - retire superseded check constraints"
+11:38:36.047 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "11 - schedule snapshots reminder nodes and notification lifecycle"
+11:38:36.234 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "12 - backfill task assignments"
+11:38:36.248 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "13 - mask undelivered notification content"
+11:38:36.311 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "14 - handover presets"
+11:38:36.357 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "15 - personal avatar"
+11:38:36.456 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "16 - work log day slot"
+11:38:36.572 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "17 - tags and task tag snapshot"
+11:38:36.791 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "18 - flat comments"
+11:38:36.842 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "19 - employee phone login"
+11:38:37.028 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "20 - notification object refs"
+11:38:37.196 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "21 - fixed employee placements"
+11:38:37.408 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "22 - independent account principals"
+11:38:38.283 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "23 - task business ownership"
+11:38:38.361 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "24 - explicit blocked review routes"
+11:38:38.471 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "25 - retire legacy employee authority"
+11:38:39.040 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "26 - explicit demo manifest"
+11:38:39.107 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "27 - private calendar tags"
+11:38:39.232 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "28 - task version multiple tags"
+11:38:39.278 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "29 - work log multiple tags"
+11:38:39.429 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "30 - remove private tags"
+11:38:39.560 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "31 - daily items"
+11:38:39.586 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "32 - daily item date range"
+11:38:39.757 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "33 - user task table pins"
+11:38:39.786 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "34 - hire date and holiday cache"
+11:38:39.893 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "35 - holiday cache failure state"
+11:38:39.927 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "36 - retire company item title"
+11:38:39.967 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "37 - task soft delete"
+11:38:40.046 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "38 - daily item all day and times"
+11:38:40.108 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "39 - employee identity documents"
+11:38:40.133 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "40 - task version author principal"
+11:38:40.231 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "41 - customer business workspace"
+11:38:40.538 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "42 - hr workspace"
+11:38:40.763 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "43 - customer crm sources and field permissions"
+11:38:40.781 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:38:40.796 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:38:40.796 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:38:40.796 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:38:41.203 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "44 - task customer links"
+11:38:41.440 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "45 - crm excel import"
+11:38:41.463 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:38:41.464 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:38:41.464 [main] WARN org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: Integer display width is deprecated and will be removed in a future release. (SQL State: HY000 - Error Code: 1681)
+11:38:41.626 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "46 - sms outbox and hr contract alerts"
+11:38:41.679 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "47 - contract sms delivery tracking"
+11:38:41.726 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "48 - feishu contract notifications"
+11:38:41.770 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "49 - hr contract onboarding and materials"
+11:38:41.922 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `pandora_e13_admin_df402c11414c` to version "50 - hr contract actor principal foreign keys"
+11:38:42.249 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 50 migrations to schema `pandora_e13_admin_df402c11414c`, now at version v50 (execution time 00:08.249s)
+MIGRATED 50 -> 50

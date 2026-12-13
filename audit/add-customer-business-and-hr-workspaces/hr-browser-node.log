@@ -5,13 +5,34 @@ PASS  administrator HR access page lists employees and the grant state
 PASS  the granted HR employee is marked in the administrator page
 PASS  administrator logout returns to the same login entry
 PASS  employee HR login enters only the HR workspace
-PASS  HR login loads no administrator data
+PASS  HR login loads no administrator directory or management tabs
 PASS  HR navigation has no administrator or customer-business tabs
 PASS  HR employee directory is visible with no login phone or identity number
 PASS  HR opens the employee file without expanding identity access
 PASS  HR saves supplementary duties from the browser
 PASS  HR registers a contract from the browser and reads it back
 PASS  HR contract records expose no file content in the page state
+PASS  the first employee profile and contract reads stay pending
+PASS  the later employee file publishes before the first employee's slow responses
+PASS  the released first employee responses cannot replace the displayed second employee
+PASS  the duty save only targets the displayed second employee
+PASS  the first employee duties stay unchanged after the second employee save
+PASS  the position save only targets the displayed second employee
+PASS  the first employee keeps the original position
+PASS  the contract save only targets the displayed second employee
+PASS  the first employee does not receive the second employee contract
+PASS  the first employee file is pending before leaving the page
+PASS  leaving the employee file returns to the list immediately
+PASS  late responses cannot reopen the employee file after leaving
+PASS  late responses cannot leave another HR page for the employee file
+PASS  the same employee file is open before the delayed save
+PASS  the duty save response is held while the form is reopened
+PASS  the employee file is left while the save is still pending
+PASS  the same employee file is reopened before the save completes
+PASS  a late save completion keeps the reopened form drafts intact
+PASS  the held save completed on the server without replacing the reopened view
+PASS  HR registration correction is saved and visible in the archive
+PASS  HR amendment material is archived with an effective term
 PASS  HR expiry page renders the company-date contract reminders
 PASS  HR navigation never exposes the customer-business entry
 PASS  administrator can return after an HR session
