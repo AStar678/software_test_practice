@@ -25,7 +25,7 @@ import static cn.pandora.common.Db.*;
 public class DemoSeed implements ApplicationRunner {
     public static final int ORDER=0;
     private static final String ORG="10000000-0000-0000-0000-000000000001";
-    private static final int MANIFEST=5;
+    private static final int MANIFEST=6;
     private final Db db;
     private final TaskService tasks;
     private final WorkspaceService workspace;
@@ -467,11 +467,13 @@ public class DemoSeed implements ApplicationRunner {
     private void hrContract(String id,String employee,String code,LocalDate start,LocalDate end,String renewal,String createdBy) {
         db.update("INSERT INTO hr_contracts(id,organization_id,employee_id,contract_code,start_date,end_date,renewal_of_contract_id,created_by) VALUES(?,?,?,?,?,?,?,?)",
                 id,ORG,employee,code,java.sql.Date.valueOf(start),end==null?null:java.sql.Date.valueOf(end),renewal,createdBy);
+        db.update("INSERT INTO hr_contract_terms(organization_id,id,contract_id,employee_id,effective_date,end_date,open_ended) VALUES(?,?,?,?,?,?,?)",
+                ORG,stable("term-"+id),id,employee,java.sql.Date.valueOf(start),end==null?null:java.sql.Date.valueOf(end),end==null);
     }
 
     private void hrAttachment(String contract,String employee,String name,byte[] pdf,String createdBy) {
         String id=stable("attachment-"+contract);
-        db.update("INSERT INTO hr_contract_attachments(id,organization_id,contract_id,employee_id,file_name,content_type,byte_size,sha256,content,created_by) VALUES(?,?,?,?,?,'application/pdf',?,?,?,?)",
+        db.update("INSERT INTO hr_contract_attachments(id,organization_id,contract_id,employee_id,file_name,content_type,material_type,byte_size,sha256,content,created_by) VALUES(?,?,?,?,?,'application/pdf','signed_contract',?,?,?,?)",
                 id,ORG,contract,employee,name,pdf.length,AuthService.hash(new String(pdf,StandardCharsets.UTF_8)),pdf,createdBy);
         remember("attachment-"+contract,"hr_attachment",id);
     }
