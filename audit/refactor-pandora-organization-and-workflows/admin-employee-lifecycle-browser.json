@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-26T03:03:21.603728+00:00",
+  "updated": "2026-12-13T03:39:18.072735+00:00",
   "checks": [
     {
       "check": "administrator console loads the complete employee directory",
@@ -82,22 +82,17 @@
       "evidence": "real Chrome"
     },
     {
-      "check": "employee-page onboarding creates the account and shows one initial password",
+      "check": "employee-page first-HR onboarding creates the account, contract and one initial password",
       "pass": true,
       "evidence": "real Chrome"
     },
     {
-      "check": "independent onboarding writes no organization-adjustment draft",
+      "check": "first-HR onboarding writes no organization-adjustment draft",
       "pass": true,
       "evidence": "real Chrome"
     },
     {
-      "check": "an occupied head position is refused with a route to organization adjustment",
-      "pass": true,
-      "evidence": "real Chrome"
-    },
-    {
-      "check": "the refused onboarding keeps the entered employee data",
+      "check": "administrator onboarding entry closes after a valid HR exists",
       "pass": true,
       "evidence": "real Chrome"
     },

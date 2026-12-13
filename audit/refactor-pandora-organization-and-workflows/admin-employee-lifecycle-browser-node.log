@@ -14,10 +14,9 @@ PASS  the directory recovers after the failure
 PASS  employee list shows the masked identity number
 PASS  employee list does not include the full identity number
 PASS  administrator edit detail reads the full identity number
-PASS  employee-page onboarding creates the account and shows one initial password
-PASS  independent onboarding writes no organization-adjustment draft
-PASS  an occupied head position is refused with a route to organization adjustment
-PASS  the refused onboarding keeps the entered employee data
+PASS  employee-page first-HR onboarding creates the account, contract and one initial password
+PASS  first-HR onboarding writes no organization-adjustment draft
+PASS  administrator onboarding entry closes after a valid HR exists
 PASS  the single-employee responsibility inventory leads directly to confirmation when empty
 PASS  plain employee offboarding completes and refreshes the directory
 PASS  offboarded employee row shows the inactive state

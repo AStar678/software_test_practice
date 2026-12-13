@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T03:27:31.490918+00:00",
+  "updated": "2026-12-13T03:38:23.543256+00:00",
   "checks": [
     {
       "check": "same PC login entry distinguishes administrator and employee HR without fallback",
@@ -37,7 +37,7 @@
       "evidence": "real Chrome"
     },
     {
-      "check": "HR login loads no administrator data",
+      "check": "HR login loads no administrator directory or management tabs",
       "pass": true,
       "evidence": "real Chrome"
     },
@@ -68,6 +68,111 @@
     },
     {
       "check": "HR contract records expose no file content in the page state",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the first employee profile and contract reads stay pending",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the later employee file publishes before the first employee's slow responses",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the released first employee responses cannot replace the displayed second employee",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the duty save only targets the displayed second employee",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the first employee duties stay unchanged after the second employee save",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the position save only targets the displayed second employee",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the first employee keeps the original position",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the contract save only targets the displayed second employee",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the first employee does not receive the second employee contract",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the first employee file is pending before leaving the page",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "leaving the employee file returns to the list immediately",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "late responses cannot reopen the employee file after leaving",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "late responses cannot leave another HR page for the employee file",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the same employee file is open before the delayed save",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the duty save response is held while the form is reopened",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the employee file is left while the save is still pending",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the same employee file is reopened before the save completes",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "a late save completion keeps the reopened form drafts intact",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "the held save completed on the server without replacing the reopened view",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "HR registration correction is saved and visible in the archive",
+      "pass": true,
+      "evidence": "real Chrome"
+    },
+    {
+      "check": "HR amendment material is archived with an effective term",
       "pass": true,
       "evidence": "real Chrome"
     },

@@ -27,13 +27,15 @@ public class HrService {
     private static final int MAX_PDF_BYTES = 10 * 1024 * 1024;
     private final Db db;
     private final HrAccessService access;
+    private final HrContractPdfService pdf;
     private final Clock clock;
     private final int defaultWarningDays;
 
-    public HrService(Db db, HrAccessService access, Clock clock,
+    public HrService(Db db, HrAccessService access, HrContractPdfService pdf, Clock clock,
                      @Value("${pandora.hr.expiry-warning-days:30}") int defaultWarningDays) {
         this.db = db;
         this.access = access;
+        this.pdf = pdf;
         this.clock = clock;
         this.defaultWarningDays = Math.max(1, Math.min(defaultWarningDays, 365));
     }
@@ -155,6 +157,182 @@ public class HrService {
         return contract(actor, id);
     }
 
+    /** New contracts and renewals always carry a signed PDF and atomically create the term projection. */
+    public Map<String,Object> createContractWithPdf(Actor actor, String employeeId, Map<String,Object> input,
+                                                    MultipartFile file) {
+        access.require(actor);
+        return createContractInternal(actor, employeeId, input, file);
+    }
+
+    /** Internal transaction participant used by the onboarding command, which authorizes the actor itself. */
+    public Map<String,Object> createContractForOnboarding(Actor actor, String employeeId, Map<String,Object> input,
+                                                          MultipartFile file) {
+        return createContractInternal(actor, employeeId, input, file);
+    }
+
+    private Map<String,Object> createContractInternal(Actor actor, String employeeId, Map<String,Object> input,
+                                                      MultipartFile file) {
+        allowed(input, Set.of("contractCode","startDate","endDate","renewalOfContractId","signedConfirmed"));
+        employeeRow(actor.organizationId(), employeeId);
+        if (!Boolean.TRUE.equals(input.get("signedConfirmed"))) throw invalid("请确认劳动合同已由双方签署");
+        String code = requiredText(input.get("contractCode"), "合同标识", 100);
+        LocalDate start = dateValue(input.get("startDate"), "开始日期");
+        LocalDate end = input.get("endDate") == null ? null : dateValue(input.get("endDate"), "截止日期");
+        if (end != null && end.isBefore(start)) throw invalid("截止日期不能早于开始日期");
+        String renewal = optionalId(input.get("renewalOfContractId"), "续签关系");
+        if (renewal != null) {
+            var previous = contractRow(actor.organizationId(), renewal);
+            if (!employeeId.equals(s(previous, "employeeId"))) throw invalid("续签只能引用同一员工的合同");
+        }
+        HrContractPdfService.Parsed parsed = pdf.parse(file);
+        pdf.requireMatching(parsed, input);
+        String id = Db.id();
+        db.update("INSERT INTO hr_contracts(id,organization_id,employee_id,contract_code,start_date,end_date,"
+                        + "renewal_of_contract_id,created_by) VALUES(?,?,?,?,?,?,?,?)",
+                id, actor.organizationId(), employeeId, code, Date.valueOf(start),
+                end == null ? null : Date.valueOf(end), renewal, actor.id());
+        String attachmentId = insertAttachment(actor, id, employeeId, parsed, "signed_contract", null, null, null);
+        db.update("INSERT INTO hr_contract_terms(organization_id,id,contract_id,employee_id,effective_date,end_date,open_ended) "
+                        + "VALUES(?,?,?,?,?,?,?)", actor.organizationId(), Db.id(), id, employeeId,
+                Date.valueOf(start), end == null ? null : Date.valueOf(end), end == null);
+        audit(actor, employeeId, id, "hr.contract.created", Map.of("contractCode", code,
+                "startDate", start.toString(), "endDate", end == null ? "" : end.toString(),
+                "renewalOfContractId", Objects.toString(renewal, ""),
+                "attachmentId", attachmentId, "materialType", "signed_contract"));
+        return contractRow(actor.organizationId(), id);
+    }
+
+    public Map<String,Object> correctContract(Actor actor, String id, String match, Map<String,Object> input) {
+        access.require(actor);
+        allowed(input, Set.of("reason","contractCode","startDate","endDate"));
+        String reason = requiredText(input.get("reason"), "更正原因", 500);
+        var current = db.one("SELECT * FROM hr_contracts WHERE organization_id=? AND id=? FOR UPDATE",
+                actor.organizationId(), id);
+        if (current == null) throw new ApiException(404, "NOT_FOUND", "合同不存在");
+        Writes.checkVersion(match, n(current, "rowVersion"));
+        String code = input.containsKey("contractCode") ? requiredText(input.get("contractCode"), "合同标识", 100)
+                : s(current, "contractCode");
+        LocalDate start = input.containsKey("startDate") ? dateValue(input.get("startDate"), "开始日期")
+                : LocalDate.parse(s(current, "startDate"));
+        LocalDate end = input.containsKey("endDate")
+                ? (input.get("endDate") == null ? null : dateValue(input.get("endDate"), "截止日期"))
+                : (current.get("endDate") == null ? null : LocalDate.parse(s(current, "endDate")));
+        if (end != null && end.isBefore(start)) throw invalid("截止日期不能早于开始日期");
+        String employeeId = s(current, "employeeId");
+        Map<String,Object> before = Map.of("contractCode", s(current, "contractCode"),
+                "startDate", s(current, "startDate"), "endDate", Objects.toString(current.get("endDate"), ""));
+        Map<String,Object> after = new LinkedHashMap<>();
+        after.put("contractCode", code); after.put("startDate", start.toString());
+        after.put("endDate", end == null ? "" : end.toString());
+        if (before.equals(after)) throw invalid("更正内容没有变化");
+        db.update("UPDATE hr_contracts SET contract_code=?,start_date=?,end_date=?,row_version=row_version+1,"
+                        + "updated_at=UTC_TIMESTAMP(6) WHERE organization_id=? AND id=?",
+                code, Date.valueOf(start), end == null ? null : Date.valueOf(end), actor.organizationId(), id);
+        db.update("UPDATE hr_contract_terms SET effective_date=?,end_date=?,open_ended=?,row_version=row_version+1,"
+                        + "updated_at=UTC_TIMESTAMP(6) WHERE organization_id=? AND contract_id=? "
+                        + "AND effective_date=(SELECT * FROM (SELECT MIN(effective_date) FROM hr_contract_terms "
+                        + "WHERE organization_id=? AND contract_id=?) AS first_term)",
+                Date.valueOf(start), end == null ? null : Date.valueOf(end), end == null,
+                actor.organizationId(), id, actor.organizationId(), id);
+        db.update("INSERT INTO hr_contract_events(organization_id,id,contract_id,employee_id,event_type,reason,"
+                        + "before_json,after_json,created_by) VALUES(?,?,?,?,?,?,?,?,?)",
+                actor.organizationId(), Db.id(), id, employeeId, "registration_correction", reason,
+                db.json(before), db.json(after), actor.id());
+        audit(actor, employeeId, id, "hr.contract.corrected", Map.of("reason", reason, "fields", input.keySet()));
+        return contract(actor, id);
+    }
+
+    public Map<String,Object> addMaterial(Actor actor, String contractId, String match, Map<String,Object> input,
+                                          MultipartFile file) {
+        access.require(actor);
+        allowed(input, Set.of("materialType","effectiveDate","reason","newEndDate","openEnded","replacesAttachmentId"));
+        String type = requiredText(input.get("materialType"), "材料类型", 24);
+        if (!Set.of("correction","amendment","termination").contains(type))
+            throw invalid("材料类型无效");
+        String reason = requiredText(input.get("reason"), "材料原因", 500);
+        var contract = db.one("SELECT * FROM hr_contracts WHERE organization_id=? AND id=? FOR UPDATE",
+                actor.organizationId(), contractId);
+        if (contract == null) throw new ApiException(404, "NOT_FOUND", "合同不存在");
+        Writes.checkVersion(match, n(contract, "rowVersion"));
+        LocalDate effective = input.get("effectiveDate") == null ? null
+                : dateValue(input.get("effectiveDate"), "生效日期");
+        LocalDate newEnd = input.get("newEndDate") == null ? null
+                : dateValue(input.get("newEndDate"), "新截止日期");
+        boolean openEnded = Boolean.TRUE.equals(input.get("openEnded"));
+        if (type.equals("amendment")) {
+            if (effective == null) throw invalid("变更协议须填写生效日期");
+            if (!openEnded && newEnd == null) throw invalid("固定期限变更须填写新截止日期");
+            if (newEnd != null && newEnd.isBefore(effective)) throw invalid("新截止日期不能早于生效日期");
+        }
+        if (type.equals("termination") && effective == null) throw invalid("解除或终止须填写生效日期");
+        String replaces = optionalId(input.get("replacesAttachmentId"), "被补正材料");
+        if (replaces != null) {
+            var old = db.find("SELECT id FROM hr_contract_attachments WHERE organization_id=? AND contract_id=? AND id=?",
+                    actor.organizationId(), contractId, replaces);
+            if (old == null) throw invalid("被补正材料不属于该合同");
+        }
+        HrContractPdfService.Parsed parsed = pdf.parse(file);
+        String employeeId = s(contract, "employeeId");
+        String attachmentId = insertAttachment(actor, contractId, employeeId, parsed, type, effective, reason, replaces);
+        if (replaces != null) {
+            db.update("UPDATE hr_contract_attachments SET superseded_by_attachment_id=? WHERE organization_id=? AND id=?",
+                    attachmentId, actor.organizationId(), replaces);
+        }
+        db.update("INSERT INTO hr_contract_events(organization_id,id,contract_id,employee_id,event_type,reason,"
+                        + "effective_date,after_json,attachment_id,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                actor.organizationId(), Db.id(), contractId, employeeId,
+                type.equals("amendment") ? "term_amendment" : type.equals("termination") ? "termination"
+                        : "attachment_correction",
+                reason, effective == null ? null : Date.valueOf(effective),
+                db.json(Map.of("newEndDate", newEnd == null ? "" : newEnd.toString(), "openEnded", openEnded)),
+                attachmentId, actor.id());
+        if (type.equals("amendment")) {
+            int updated = db.update("UPDATE hr_contract_terms SET end_date=?,open_ended=?,termination_date=NULL,"
+                            + "termination_reason=NULL,row_version=row_version+1,updated_at=UTC_TIMESTAMP(6) "
+                            + "WHERE organization_id=? AND contract_id=? AND effective_date=?",
+                    newEnd == null ? null : Date.valueOf(newEnd), openEnded,
+                    actor.organizationId(), contractId, Date.valueOf(effective));
+            if (updated == 0) {
+                db.update("INSERT INTO hr_contract_terms(organization_id,id,contract_id,employee_id,effective_date,"
+                                + "end_date,open_ended) VALUES(?,?,?,?,?,?,?)",
+                        actor.organizationId(), Db.id(), contractId, employeeId, Date.valueOf(effective),
+                        newEnd == null ? null : Date.valueOf(newEnd), openEnded);
+            }
+        }
+        db.update("UPDATE hr_contracts SET row_version=row_version+1,updated_at=UTC_TIMESTAMP(6) "
+                + "WHERE organization_id=? AND id=?", actor.organizationId(), contractId);
+        if (type.equals("termination")) {
+            int updated = db.update("UPDATE hr_contract_terms SET termination_date=?,termination_reason=?,"
+                            + "row_version=row_version+1,updated_at=UTC_TIMESTAMP(6) "
+                            + "WHERE organization_id=? AND contract_id=? AND effective_date=?",
+                    Date.valueOf(effective), reason, actor.organizationId(), contractId, Date.valueOf(effective));
+            if (updated == 0) {
+                db.update("INSERT INTO hr_contract_terms(organization_id,id,contract_id,employee_id,effective_date,"
+                                + "end_date,open_ended,termination_date,termination_reason) "
+                                + "SELECT ?,?,?,?,?,end_date,open_ended,?,? FROM hr_contract_terms "
+                                + "WHERE organization_id=? AND contract_id=? ORDER BY effective_date DESC LIMIT 1",
+                        actor.organizationId(), Db.id(), contractId, employeeId, Date.valueOf(effective),
+                        Date.valueOf(effective), reason, actor.organizationId(), contractId);
+            }
+        }
+        audit(actor, employeeId, contractId, "hr.contract.material_added",
+                Map.of("materialType", type, "reason", reason, "attachmentId", attachmentId));
+        return contract(actor, contractId);
+    }
+
+    private String insertAttachment(Actor actor, String contractId, String employeeId,
+                                    HrContractPdfService.Parsed parsed, String materialType,
+                                    LocalDate effectiveDate, String reason, String replacesAttachmentId) {
+        String id = Db.id();
+        db.update("INSERT INTO hr_contract_attachments(id,organization_id,contract_id,employee_id,file_name,content_type,"
+                        + "material_type,effective_date,reason,replaces_attachment_id,byte_size,sha256,content,created_by) "
+                        + "VALUES(?,?,?,?,?, 'application/pdf',?,?,?,?,?,?,?,?)",
+                id, actor.organizationId(), contractId, employeeId, parsed.fileName(), materialType,
+                effectiveDate == null ? null : Date.valueOf(effectiveDate), reason, replacesAttachmentId,
+                parsed.byteSize(), parsed.sha256(), parsed.content(), actor.id());
+        return id;
+    }
+
     public Map<String,Object> updateContract(Actor actor, String id, String match, Map<String,Object> input) {
         access.require(actor);
         allowed(input, Set.of("contractCode","startDate","endDate","renewalOfContractId"));
@@ -240,19 +418,24 @@ public class HrService {
         LocalDate today = today(actor);
         LocalDate cutoff = today.plusDays(days);
         var rows = db.list("SELECT c.id,c.employee_id,c.contract_code,c.start_date,c.end_date,c.renewal_of_contract_id,"
-                + "c.row_version,u.display_name,d.name AS department_name,t.name AS team_name FROM hr_contracts c "
-                + "JOIN users u ON u.organization_id=c.organization_id AND u.id=c.employee_id "
+                + "c.row_version,u.display_name,d.name AS department_name,t.name AS team_name,"
+                + "term.effective_date,term.end_date AS effective_end_date,term.open_ended,term.termination_date "
+                + "FROM hr_contracts c JOIN users u ON u.organization_id=c.organization_id AND u.id=c.employee_id "
+                + "JOIN hr_contract_terms term ON term.organization_id=c.organization_id AND term.contract_id=c.id "
+                + "AND term.effective_date=(SELECT MAX(t2.effective_date) FROM hr_contract_terms t2 "
+                + "WHERE t2.organization_id=c.organization_id AND t2.contract_id=c.id AND t2.effective_date<=?) "
                 + "LEFT JOIN employee_placements ep ON ep.organization_id=u.organization_id AND ep.employee_id=u.id "
                 + "LEFT JOIN departments d ON d.organization_id=ep.organization_id AND d.id=ep.department_id "
                 + "LEFT JOIN teams t ON t.organization_id=ep.organization_id AND t.id=ep.team_id "
-                + "WHERE c.organization_id=? AND u.active=1 AND c.end_date IS NOT NULL AND c.start_date<=? AND c.end_date<=? "
-                + "ORDER BY c.end_date,c.id", actor.organizationId(), Date.valueOf(today), Date.valueOf(cutoff));
+                + "WHERE c.organization_id=? AND u.active=1 AND term.termination_date IS NULL "
+                + "AND term.open_ended=0 AND term.end_date IS NOT NULL AND term.effective_date<=? AND term.end_date<=? "
+                + "ORDER BY term.end_date,c.id", Date.valueOf(today), actor.organizationId(), Date.valueOf(today), Date.valueOf(cutoff));
         List<Map<String,Object>> eligible = new ArrayList<>();
         for (var row : rows) {
             if (coveredByLaterContract(actor.organizationId(), s(row, "id"), s(row, "employeeId"),
-                    LocalDate.parse(s(row, "endDate")))) continue;
+                    LocalDate.parse(s(row, "effectiveEndDate")))) continue;
             Map<String,Object> item = new LinkedHashMap<>(row);
-            LocalDate end = LocalDate.parse(s(row, "endDate"));
+            LocalDate end = LocalDate.parse(s(row, "effectiveEndDate"));
             long left = ChronoUnit.DAYS.between(today, end);
             item.put("daysLeft", left);
             item.put("expiryStatus", left < 0 ? "expired" : "expiring");
@@ -303,9 +486,16 @@ public class HrService {
                 organizationId, id);
         if (row == null) throw new ApiException(404, "NOT_FOUND", "合同不存在");
         Map<String,Object> result = new LinkedHashMap<>(row);
-        result.put("attachments", db.list("SELECT id,file_name,content_type,byte_size,sha256,created_at "
+        result.put("attachments", db.list("SELECT id,file_name,content_type,material_type,effective_date,reason,"
+                + "replaces_attachment_id,superseded_by_attachment_id,byte_size,sha256,created_at "
                 + "FROM hr_contract_attachments WHERE organization_id=? AND contract_id=? ORDER BY created_at,id",
                 organizationId, id));
+        result.put("events", db.list("SELECT id,event_type,reason,effective_date,before_json,after_json,"
+                + "attachment_id,created_at FROM hr_contract_events WHERE organization_id=? AND contract_id=? "
+                + "ORDER BY created_at,id", organizationId, id));
+        result.put("terms", db.list("SELECT id,effective_date,end_date,open_ended,termination_date,termination_reason,"
+                + "row_version,updated_at FROM hr_contract_terms WHERE organization_id=? AND contract_id=? "
+                + "ORDER BY effective_date,id", organizationId, id));
         return result;
     }
 
@@ -315,8 +505,15 @@ public class HrService {
                 + "created_at,updated_at FROM hr_contracts WHERE organization_id=? AND employee_id=? ORDER BY start_date,id",
                 organizationId, employeeId)) {
             Map<String,Object> item = new LinkedHashMap<>(row);
-            item.put("attachments", db.list("SELECT id,file_name,content_type,byte_size,sha256,created_at "
+            item.put("attachments", db.list("SELECT id,file_name,content_type,material_type,effective_date,reason,"
+                    + "replaces_attachment_id,superseded_by_attachment_id,byte_size,sha256,created_at "
                     + "FROM hr_contract_attachments WHERE organization_id=? AND contract_id=? ORDER BY created_at,id",
+                    organizationId, s(row, "id")));
+            item.put("terms", db.list("SELECT id,effective_date,end_date,open_ended,termination_date,termination_reason "
+                    + "FROM hr_contract_terms WHERE organization_id=? AND contract_id=? ORDER BY effective_date,id",
+                    organizationId, s(row, "id")));
+            item.put("events", db.list("SELECT id,event_type,reason,effective_date,attachment_id,created_at "
+                    + "FROM hr_contract_events WHERE organization_id=? AND contract_id=? ORDER BY created_at,id",
                     organizationId, s(row, "id")));
             result.add(item);
         }

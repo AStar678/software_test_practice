@@ -76,10 +76,12 @@ const ids = fixture.ids || {};
       await evaluate("document.getElementById('fIdCard').value"));
     await evaluate("document.getElementById('employeeDialog').close()");
 
-    // ---- Independent onboarding writes no organization draft.
+    // ---- Administrator first-HR onboarding writes no organization draft.
+    await evaluate("window.__setPdfFile=(id,name)=>{const raw=atob(" + JSON.stringify(fixture.pdfBase64) + ");const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const file=new File([bytes],name,{type:'application/pdf'});const dt=new DataTransfer();dt.items.add(file);const input=document.getElementById(id);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true}");
     await evaluate("openOnboarding()");
-    await waitFor(browser, "document.getElementById('onboardingDialog').open");
-    await evaluate(`document.getElementById('oDisplayName').value='浏览器入职员工';
+    await waitFor(browser, "document.getElementById('onboardingDialog').open && !document.getElementById('oMode').hidden");
+    await evaluate(`document.getElementById('oMode').value='first-hr';
+      document.getElementById('oDisplayName').value='浏览器入职员工';
       document.getElementById('oPhone').value='13988880001';
       document.getElementById('oIdCard').value='320102198809090098';
       document.getElementById('oHireDate').value='2025-02-03';
@@ -88,31 +90,23 @@ const ids = fixture.ids || {};
       document.getElementById('oDepartment').onchange();
       document.getElementById('oTeam').value='fixture-company-beta-one';
       document.getElementById('oPosition').value='fixture-company-title';
-      document.getElementById('onboardingSave').click();`);
-    check("employee-page onboarding creates the account and shows one initial password",
+      document.getElementById('oContractCode').value='BROWSER-FIRST-HR';
+      document.getElementById('oContractStart').value='2025-02-03';
+      document.getElementById('oContractEnd').value='2028-02-02';
+      document.getElementById('oContractSigned').checked=true;
+      window.__setPdfFile('oContractFile','browser-first-hr.pdf');true`);
+    await evaluate("document.getElementById('onboardingSave').click()");
+    check("employee-page first-HR onboarding creates the account, contract and one initial password",
       await waitFor(browser, "!document.getElementById('onboardingDialog').open && state.employees.some(e=>e.displayName==='浏览器入职员工') && document.getElementById('employeeSecret').textContent.includes('初始密码仅显示一次')", 20000),
       await evaluate("document.getElementById('onboardingError').textContent"));
-    check("independent onboarding writes no organization-adjustment draft",
+    check("first-HR onboarding writes no organization-adjustment draft",
       await evaluate("state.planDraft && !('newEmployees' in state.planDraft)"));
 
-    // ---- A structural conflict is refused and keeps every entered value.
+    // ---- Once HR exists, the administrator entry closes instead of offering another account.
     await evaluate("openOnboarding()");
-    await waitFor(browser, "document.getElementById('onboardingDialog').open");
-    await evaluate(`document.getElementById('oDisplayName').value='浏览器冲突员工';
-      document.getElementById('oPhone').value='13988880002';
-      document.getElementById('oIdCard').value='110101198910100101';
-      document.getElementById('oPlacement').value='team_head';
-      document.getElementById('oDepartment').value='fixture-company-alpha';
-      document.getElementById('oDepartment').onchange();
-      document.getElementById('oTeam').value='fixture-company-alpha-one';
-      document.getElementById('oPosition').value='fixture-company-title';
-      document.getElementById('onboardingSave').click();`);
-    check("an occupied head position is refused with a route to organization adjustment",
-      await waitFor(browser, "document.getElementById('onboardingDialog').open && document.getElementById('onboardingError').textContent.includes('组织调整')"),
-      await evaluate("document.getElementById('onboardingError').textContent"));
-    check("the refused onboarding keeps the entered employee data",
-      await evaluate("document.getElementById('oDisplayName').value==='浏览器冲突员工' && document.getElementById('oIdCard').value==='110101198910100101'"));
-    await evaluate("document.getElementById('onboardingCancel').click()");
+    check("administrator onboarding entry closes after a valid HR exists",
+      await waitFor(browser, "document.getElementById('messageDialog').open && document.getElementById('messageText').textContent.includes('有效授权人事')"));
+    await evaluate("document.getElementById('messageAccept').click()");
 
     // ---- Independent offboarding: plain employee, fixed founder and unit head with successor.
     await evaluate(`document.querySelector('[data-offboard="${ids['beta-one-employee']}"]').click()`);

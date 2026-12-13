@@ -1,13 +1,13 @@
 {
-  "updated": "2026-11-26T02:50:42.553701+00:00",
+  "updated": "2026-12-13T03:39:12.541592+00:00",
   "checks": [
     {
-      "check": "empty schema applies the packaged migration chain including V39",
+      "check": "empty schema applies the packaged migration chain including V49/V50",
       "pass": true,
       "evidence": ""
     },
     {
-      "check": "empty schema records V39 as a successful migration",
+      "check": "empty schema records V49 and V50 as successful migrations",
       "pass": true,
       "evidence": null
     },
@@ -27,12 +27,12 @@
       "evidence": null
     },
     {
-      "check": "pre-upgrade schema is V38 and has no identity table",
+      "check": "pre-upgrade schema is V48 and has no contract terms table",
       "pass": true,
       "evidence": null
     },
     {
-      "check": "upgrade applies V39 on the seeded V38 database",
+      "check": "upgrade applies V49 and V50 on the seeded V48 database",
       "pass": true,
       "evidence": null
     },
@@ -65,6 +65,7 @@
       "check": "combined department/team/identity/active/position filters agree with their total",
       "pass": true,
       "evidence": {
+        "total": 1,
         "items": [
           {
             "id": "4ce9a359-10d8-524d-8232-c73416f398d0",
@@ -92,8 +93,7 @@
             "idCardNoMasked": null,
             "idCardRecorded": false
           }
-        ],
-        "total": 1
+        ]
       }
     },
     {
@@ -267,10 +267,11 @@
       "check": "independent onboarding creates the account and returns one initial password",
       "pass": true,
       "evidence": {
-        "rowVersion": 2,
-        "userId": "c1636f08-07bd-4f51-9a4c-b8e4a8f8dfec",
+        "userId": "2f49286d-ed00-40c2-a0e4-b2375c7b1023",
         "mustChangePassword": true,
-        "initialPassword": "V7EaT7_hS*erDkfS"
+        "rowVersion": 2,
+        "contractId": "91650688-5893-4711-914c-0ffb38ffd789",
+        "initialPassword": "YLC##Jfjn@uvwZN3"
       }
     },
     {
@@ -282,7 +283,7 @@
       "check": "onboarding saves the full identity and hire date in the same transaction",
       "pass": true,
       "evidence": {
-        "id": "c1636f08-07bd-4f51-9a4c-b8e4a8f8dfec",
+        "id": "2f49286d-ed00-40c2-a0e4-b2375c7b1023",
         "organizationId": "fixture-company",
         "displayName": "独立入职员工",
         "active": 1,
@@ -312,7 +313,8 @@
       "check": "idempotent onboarding replay returns the same account without a second password",
       "pass": true,
       "evidence": {
-        "userId": "c1636f08-07bd-4f51-9a4c-b8e4a8f8dfec",
+        "userId": "2f49286d-ed00-40c2-a0e4-b2375c7b1023",
+        "contractId": "91650688-5893-4711-914c-0ffb38ffd789",
         "rowVersion": 2,
         "mustChangePassword": true
       }
@@ -343,8 +345,8 @@
       "evidence": {
         "status": 409,
         "body": {
-          "code": "ORGANIZATION_PLAN_REQUIRED",
-          "message": "公司已有固定创始人，请到组织调整办理负责人变更"
+          "code": "FOUNDER_INITIALIZATION_REQUIRED",
+          "message": "创始人只能通过创始人初始化办理"
         }
       }
     },
@@ -445,8 +447,8 @@
       "check": "a task exists for the deleted-history check",
       "pass": true,
       "evidence": {
-        "taskId": "35029c26-b5f6-4966-809c-068f5a22e021",
-        "requestId": "1b3c2a66-57bf-4edf-b0fd-96b28c885896",
+        "taskId": "79b24f5a-2731-4e96-9de8-f252d18e3041",
+        "requestId": "a24c5bcc-18b8-4682-8e1b-86e469c4787b",
         "outcome": "direct",
         "rowVersion": 2
       }
@@ -455,20 +457,20 @@
       "check": "a real comment exists before the task is deleted",
       "pass": true,
       "evidence": {
-        "objectType": "task",
         "rowVersion": 1,
-        "objectId": "35029c26-b5f6-4966-809c-068f5a22e021",
-        "commentId": "c6ed7461-585e-4e82-ad38-348fd22ea017"
+        "objectId": "79b24f5a-2731-4e96-9de8-f252d18e3041",
+        "commentId": "e300d83d-306a-4a84-a97c-0d64c22f5506",
+        "objectType": "task"
       }
     },
     {
       "check": "the founder deletes the task softly",
       "pass": true,
       "evidence": {
-        "taskId": "35029c26-b5f6-4966-809c-068f5a22e021",
+        "taskId": "79b24f5a-2731-4e96-9de8-f252d18e3041",
         "deleted": true,
         "rowVersion": 3,
-        "deletedAt": "2026-11-26T02:50:41.547586Z",
+        "deletedAt": "2026-12-13T03:39:10.120738421Z",
         "message": "任务已删除"
       }
     },
@@ -478,16 +480,16 @@
       "evidence": {
         "items": [
           {
-            "taskId": "35029c26-b5f6-4966-809c-068f5a22e021",
-            "id": "35029c26-b5f6-4966-809c-068f5a22e021",
+            "taskId": "79b24f5a-2731-4e96-9de8-f252d18e3041",
+            "id": "79b24f5a-2731-4e96-9de8-f252d18e3041",
             "title": "删除历史检查任务",
             "published": true,
-            "currentVersionId": "f23ca050-cd29-402a-b1c2-94a9a5fe585f",
+            "currentVersionId": "e664d0f4-ee54-46ee-a1e5-eb1937affbe3",
             "executionState": "todo",
             "priority": "medium",
             "allDay": false,
-            "startAt": "2026-11-26T01:50:41.513053Z",
-            "dueAt": "2026-11-28T02:50:41.513053Z",
+            "startAt": "2026-12-13T02:39:10.039432Z",
+            "dueAt": "2026-12-15T03:39:10.039432Z",
             "startDate": null,
             "dueDate": null,
             "ownerIds": [
@@ -498,13 +500,13 @@
             ],
             "creatorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
             "creatorName": "founder",
-            "createdAt": "2026-11-26T02:50:41.521542Z",
-            "updatedAt": "2026-11-26T02:50:41.547586Z",
+            "createdAt": "2026-12-13T03:39:10.055554Z",
+            "updatedAt": "2026-12-13T03:39:10.120738Z",
             "rowVersion": 3,
-            "latestRequestId": "1b3c2a66-57bf-4edf-b0fd-96b28c885896",
+            "latestRequestId": "a24c5bcc-18b8-4682-8e1b-86e469c4787b",
             "latestRequestStatus": "direct",
             "deleted": true,
-            "deletedAt": "2026-11-26T02:50:41.547586Z",
+            "deletedAt": "2026-12-13T03:39:10.120738Z",
             "deletedBy": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
             "deletedByName": "founder",
             "deleteReason": "重复创建",
@@ -536,10 +538,10 @@
       "pass": true,
       "evidence": [
         {
-          "id": "c6ed7461-585e-4e82-ad38-348fd22ea017",
+          "id": "e300d83d-306a-4a84-a97c-0d64c22f5506",
           "authorId": "e34a566d-d868-5a3f-9ef6-426a6bfd3a0a",
           "body": "删除前保留的真实评论",
-          "createdAt": "2026-11-26T02:50:41.534675Z",
+          "createdAt": "2026-12-13T03:39:10.087512Z",
           "editedAt": null,
           "deletedAt": null,
           "authorName": "founder",
@@ -554,9 +556,9 @@
       "evidence": {
         "code": "TASK_DELETED",
         "message": "任务已删除",
-        "deletedAt": "2026-11-26T02:50:41.547586Z",
-        "taskId": "35029c26-b5f6-4966-809c-068f5a22e021",
-        "title": "删除历史检查任务"
+        "taskId": "79b24f5a-2731-4e96-9de8-f252d18e3041",
+        "title": "删除历史检查任务",
+        "deletedAt": "2026-12-13T03:39:10.120738Z"
       }
     },
     {
@@ -585,10 +587,10 @@
         "createdEmployeeIds": [],
         "refreshedRequests": 0,
         "constraints": {
-          "blockers": [],
-          "formalWritesReady": true,
           "organizationId": "fixture-company",
-          "runtimeDdlEnabled": false
+          "runtimeDdlEnabled": false,
+          "blockers": [],
+          "formalWritesReady": true
         },
         "deactivatedEmployeeIds": [
           "c446e82b-711b-5d20-8fdd-b878fd0f0890"
@@ -653,10 +655,10 @@
         "createdEmployeeIds": [],
         "refreshedRequests": 0,
         "constraints": {
-          "blockers": [],
-          "formalWritesReady": true,
           "organizationId": "fixture-company",
-          "runtimeDdlEnabled": false
+          "runtimeDdlEnabled": false,
+          "blockers": [],
+          "formalWritesReady": true
         },
         "deactivatedEmployeeIds": [
           "41e37310-9a49-5e6e-a05c-27e11029c2fc"
@@ -682,31 +684,31 @@
       "check": "organization invariants remain valid after head succession",
       "pass": true,
       "evidence": {
-        "blockers": [],
-        "formalWritesReady": true,
         "organizationId": "fixture-company",
-        "runtimeDdlEnabled": false
+        "runtimeDdlEnabled": false,
+        "blockers": [],
+        "formalWritesReady": true
       }
     },
     {
       "check": "the onboarded employee submits a pending creation request",
       "pass": true,
       "evidence": {
-        "taskId": "0e4d06ba-1463-469d-8057-4ae8b3cf1f39",
-        "requestId": "449de444-e08b-4e86-afee-51ed4fc15e6a",
+        "taskId": "bec44935-18dc-4f00-931f-d02f705fb28c",
+        "requestId": "85fa69b4-4154-490c-82b1-61f60216ab40",
         "outcome": "pending",
         "rowVersion": 1
       }
     },
     {
-      "check": "administrator reads the responsibility inventory for c1636f08-07bd-4f51-9a4c-b8e4a8f8dfec",
+      "check": "administrator reads the responsibility inventory for 2f49286d-ed00-40c2-a0e4-b2375c7b1023",
       "pass": true,
       "evidence": {
-        "employeeId": "c1636f08-07bd-4f51-9a4c-b8e4a8f8dfec",
+        "employeeId": "2f49286d-ed00-40c2-a0e4-b2375c7b1023",
         "rowVersion": 7,
         "placement": {
           "organizationId": "fixture-company",
-          "employeeId": "c1636f08-07bd-4f51-9a4c-b8e4a8f8dfec",
+          "employeeId": "2f49286d-ed00-40c2-a0e4-b2375c7b1023",
           "placementType": "employee",
           "departmentId": "fixture-company-beta",
           "teamId": "fixture-company-beta-one",
@@ -720,13 +722,13 @@
         "unfinishedAssignments": [],
         "pendingRequests": [
           {
-            "id": "449de444-e08b-4e86-afee-51ed4fc15e6a",
-            "taskId": "0e4d06ba-1463-469d-8057-4ae8b3cf1f39",
+            "id": "85fa69b4-4154-490c-82b1-61f60216ab40",
+            "taskId": "bec44935-18dc-4f00-931f-d02f705fb28c",
             "kind": "create",
-            "applicantId": "c1636f08-07bd-4f51-9a4c-b8e4a8f8dfec",
+            "applicantId": "2f49286d-ed00-40c2-a0e4-b2375c7b1023",
             "currentReviewerId": "be5ad191-3c18-5b60-a420-dc24f216c7b8",
             "rowVersion": 1,
-            "applicableDeadline": "2026-11-28T02:50:41.513053Z"
+            "applicableDeadline": "2026-12-15T03:39:10.039432Z"
           }
         ]
       }
@@ -736,13 +738,13 @@
       "pass": true,
       "evidence": [
         {
-          "id": "449de444-e08b-4e86-afee-51ed4fc15e6a",
-          "taskId": "0e4d06ba-1463-469d-8057-4ae8b3cf1f39",
+          "id": "85fa69b4-4154-490c-82b1-61f60216ab40",
+          "taskId": "bec44935-18dc-4f00-931f-d02f705fb28c",
           "kind": "create",
-          "applicantId": "c1636f08-07bd-4f51-9a4c-b8e4a8f8dfec",
+          "applicantId": "2f49286d-ed00-40c2-a0e4-b2375c7b1023",
           "currentReviewerId": "be5ad191-3c18-5b60-a420-dc24f216c7b8",
           "rowVersion": 1,
-          "applicableDeadline": "2026-11-28T02:50:41.513053Z"
+          "applicableDeadline": "2026-12-15T03:39:10.039432Z"
         }
       ]
     },
@@ -754,7 +756,7 @@
         "message": "该员工的本人待审申请已变化，请刷新离职交接并重新确认将撤销的申请",
         "pending": [
           {
-            "requestId": "449de444-e08b-4e86-afee-51ed4fc15e6a",
+            "requestId": "85fa69b4-4154-490c-82b1-61f60216ab40",
             "title": "待审创建离职测试",
             "kind": "create",
             "rowVersion": 1
@@ -771,7 +773,7 @@
       "check": "confirming the own pending withdrawal settles and completes the offboarding",
       "pass": true,
       "evidence": {
-        "employeeId": "c1636f08-07bd-4f51-9a4c-b8e4a8f8dfec",
+        "employeeId": "2f49286d-ed00-40c2-a0e4-b2375c7b1023",
         "offboarded": true,
         "withdrawnOwnRequests": 1,
         "expiredOwnRequests": 0,
@@ -780,13 +782,13 @@
         "createdEmployeeIds": [],
         "refreshedRequests": 0,
         "constraints": {
-          "blockers": [],
-          "formalWritesReady": true,
           "organizationId": "fixture-company",
-          "runtimeDdlEnabled": false
+          "runtimeDdlEnabled": false,
+          "blockers": [],
+          "formalWritesReady": true
         },
         "deactivatedEmployeeIds": [
-          "c1636f08-07bd-4f51-9a4c-b8e4a8f8dfec"
+          "2f49286d-ed00-40c2-a0e4-b2375c7b1023"
         ],
         "sessionsRevoked": 1
       }
@@ -805,8 +807,8 @@
       "check": "a published task is created for the business owner",
       "pass": true,
       "evidence": {
-        "taskId": "d99dea10-2d38-494c-8c4b-52fed9606b1f",
-        "requestId": "d6063b3d-2f93-4023-88ef-a253aa675315",
+        "taskId": "65292d50-bdbc-4310-a0e9-9500d86f29c2",
+        "requestId": "a67059df-758c-4330-800e-21a16a5eb0b0",
         "outcome": "pending",
         "rowVersion": 1
       }
@@ -826,7 +828,7 @@
       "pass": true,
       "evidence": [
         [
-          "4589a427-85b3-4339-89b7-0c84858d428c"
+          "963ebbf6-7e8a-4ca0-8c85-50be664911cc"
         ]
       ]
     },
@@ -850,7 +852,7 @@
         },
         "businessTasks": [
           {
-            "id": "d99dea10-2d38-494c-8c4b-52fed9606b1f",
+            "id": "65292d50-bdbc-4310-a0e9-9500d86f29c2",
             "originalCreatorId": "e1125eb3-0d06-54d5-bf4a-4e3d03fc8b2a",
             "executionState": "done",
             "rowVersion": 2,
@@ -868,7 +870,7 @@
       "pass": true,
       "evidence": [
         {
-          "id": "d99dea10-2d38-494c-8c4b-52fed9606b1f",
+          "id": "65292d50-bdbc-4310-a0e9-9500d86f29c2",
           "originalCreatorId": "e1125eb3-0d06-54d5-bf4a-4e3d03fc8b2a",
           "executionState": "done",
           "rowVersion": 2,
@@ -886,8 +888,8 @@
         "message": "已发布任务的全部后续业务责任须逐项安排接管人，包括已完成任务",
         "missing": [
           {
-            "taskId": "d99dea10-2d38-494c-8c4b-52fed9606b1f",
-            "title": "业务接管离职测试"
+            "title": "业务接管离职测试",
+            "taskId": "65292d50-bdbc-4310-a0e9-9500d86f29c2"
           }
         ]
       }
@@ -905,10 +907,10 @@
         "createdEmployeeIds": [],
         "refreshedRequests": 0,
         "constraints": {
-          "blockers": [],
-          "formalWritesReady": true,
           "organizationId": "fixture-company",
-          "runtimeDdlEnabled": false
+          "runtimeDdlEnabled": false,
+          "blockers": [],
+          "formalWritesReady": true
         },
         "deactivatedEmployeeIds": [
           "e1125eb3-0d06-54d5-bf4a-4e3d03fc8b2a"
@@ -934,10 +936,11 @@
       "check": "a fresh employee is prepared for the stale offboarding check",
       "pass": true,
       "evidence": {
-        "rowVersion": 2,
-        "userId": "c886e40e-87df-482b-87df-67945827801e",
+        "userId": "5cfacacc-a03d-4edf-9218-220edc49aac6",
         "mustChangePassword": true,
-        "initialPassword": "%2HtUwg*L&x2Y5EJ"
+        "rowVersion": 2,
+        "contractId": "56b53fe8-b7cf-4bdf-8e6d-538d748e9f76",
+        "initialPassword": "SqDNB9iEQmu^Fb5q"
       }
     },
     {
@@ -965,8 +968,8 @@
       "check": "an unknown administrator route returns the safe Chinese not-found body",
       "pass": true,
       "evidence": {
-        "message": "请求的接口不存在",
-        "code": "NOT_FOUND"
+        "code": "NOT_FOUND",
+        "message": "请求的接口不存在"
       }
     },
     {
@@ -981,23 +984,23 @@
       "check": "an employee token is refused by the administrator directory",
       "pass": true,
       "evidence": {
-        "message": "需要独立管理员身份",
-        "code": "FORBIDDEN"
+        "code": "FORBIDDEN",
+        "message": "需要独立管理员身份"
       }
     },
     {
-      "check": "malformed JSON returns the safe Chinese validation body",
+      "check": "the old direct employee create path is retired",
       "pass": true,
       "evidence": {
-        "message": "请求格式或参数不正确",
-        "code": "INVALID_INPUT"
+        "code": "ONBOARDING_REQUIRES_SIGNED_CONTRACT",
+        "message": "员工账号必须通过带签署合同的入职入口办理"
       }
     },
     {
       "check": "an unsupported request field is rejected in Chinese without echoing the field name",
       "pass": true,
       "evidence": {
-        "code": "INVALID_INPUT",
+        "code": "INVALID_ONBOARDING",
         "message": "请求含不支持的字段"
       }
     },
@@ -1005,10 +1008,10 @@
       "check": "the final organization is still formally writable",
       "pass": true,
       "evidence": {
-        "blockers": [],
-        "formalWritesReady": true,
         "organizationId": "fixture-company",
-        "runtimeDdlEnabled": false
+        "runtimeDdlEnabled": false,
+        "blockers": [],
+        "formalWritesReady": true
       }
     },
     {
@@ -1052,5 +1055,5 @@
       "evidence": "log leakage"
     }
   ],
-  "database": "pandora_precheck_model_c6dd53875aea4c1b"
+  "database": "pandora_precheck_model_c830a0b69b2f4972"
 }

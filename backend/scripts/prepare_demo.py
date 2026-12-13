@@ -27,7 +27,7 @@ from migration_precheck import BASE, Mysql, DEFAULT_OPTION_FILE, cell
 from fixed_model_fixture import quote
 
 # Must match DemoSeed.MANIFEST: older stored demos are intentionally rejected, never upgraded in place.
-SUPPORTED_MANIFEST = 5
+SUPPORTED_MANIFEST = 6
 
 
 def database_env():
@@ -59,7 +59,7 @@ def manifest(db):
                        'customer_business_grants','customer_business_grant_customers',
                        'customer_source_cards','customer_source_details','crm_field_grants','crm_import_batches',
                        'hr_access_grants','hr_employee_profiles',
-                       'hr_contracts','hr_contract_attachments')}}
+                       'hr_contracts','hr_contract_attachments','hr_contract_events','hr_contract_terms')}}
 
 
 def prepare(database,marker,initialize=False,port=18194,output=None):

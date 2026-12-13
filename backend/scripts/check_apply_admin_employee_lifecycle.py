@@ -54,10 +54,10 @@ def main() -> int:
             admin.server_side(f'GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,ALTER,INDEX,REFERENCES,DROP ON `{scratch}`.* '
                               'TO ' + quote(values['PANDORA_DB_USER']) + '@' + quote(host))
         result = migrate(Mysql(scratch, DEFAULT_OPTION_FILE), None, True, UPGRADE_LOG)
-        check('empty schema applies the packaged migration chain including V39', result.returncode == 0, result.stderr[-400:])
+        check('empty schema applies the packaged migration chain including V49/V50', result.returncode == 0, result.stderr[-400:])
         client = Mysql(scratch, DEFAULT_OPTION_FILE)
-        check('empty schema records V39 as a successful migration', client.scalar(
-            "SELECT COUNT(*) FROM flyway_schema_history WHERE version='39' AND success=1") == 1)
+        check('empty schema records V49 and V50 as successful migrations', client.scalar(
+            "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('49','50') AND success=1") == 2)
         check('empty schema creates the administrator-only identity table', client.scalar(
             "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
             "AND table_name='employee_identity_documents'") == 1)
@@ -72,11 +72,16 @@ def main() -> int:
         admin.server_side(f'DROP DATABASE IF EXISTS `{scratch}`')
 
     fixture = Fixture(port=18190)
-    fixture.migration_target = 38
+    fixture.migration_target = 48
     fixture.log_path = SERVICE_LOG
     try:
         with fixture as f:
-            tokens = {key: f.login(key)[1]['token'] for key in f.identities}
+            tokens = {}
+            for identity_key in f.identities:
+                login_status, login_data = f.login(identity_key)
+                if login_status != 200 or 'token' not in login_data:
+                    raise RuntimeError('fixture login failed for ' + identity_key + ': ' + json.dumps(login_data, ensure_ascii=False))
+                tokens[identity_key] = login_data['token']
             ids = {key: value['id'] for key, value in f.identities.items()}
             admin_token = tokens['admin']
 
@@ -95,16 +100,53 @@ def main() -> int:
                 except urllib.error.HTTPError as error:
                     return error.code, json.loads(error.read() or '{}')
 
-            # ---- V38 -> V39 upgrade on seeded legacy data; old employees stay without a document.
-            check('pre-upgrade schema is V38 and has no identity table', f.db.scalar(
+            pdf = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
+            def multipart(path, token, body, key):
+                boundary = '----pandora' + uuid.uuid4().hex
+                payload = bytearray()
+                payload += b'--' + boundary.encode() + b'\r\nContent-Disposition: form-data; name="payload"\r\nContent-Type: application/json\r\n\r\n'
+                payload += json.dumps(body, ensure_ascii=False).encode() + b'\r\n'
+                payload += b'--' + boundary.encode() + b'\r\nContent-Disposition: form-data; name="file"; filename="contract.pdf"\r\nContent-Type: application/pdf\r\n\r\n'
+                payload += pdf + b'\r\n--' + boundary.encode() + b'--\r\n'
+                request = urllib.request.Request(f.base + path, data=bytes(payload), method='POST',
+                                                 headers={'Content-Type': 'multipart/form-data; boundary=' + boundary,
+                                                          'Authorization': 'Bearer ' + token,
+                                                          'Idempotency-Key': key})
+                try:
+                    with urllib.request.urlopen(request, timeout=30) as response:
+                        return response.status, json.loads(response.read() or '{}')
+                except urllib.error.HTTPError as error:
+                    return error.code, json.loads(error.read() or '{}')
+
+            # The HR browser/API regression uses an existing employee as the authorized HR actor.
+            grant_status, grant_body = f.call('PUT', '/admin/hr-access/' + ids['alpha-one-employee'], {}, admin_token,
+                                              'lifecycle-hr-grant-' + uuid.uuid4().hex)
+            if grant_status != 200:
+                raise RuntimeError('HR grant seed failed: ' + json.dumps(grant_body, ensure_ascii=False))
+            hr_today = dt.date.today().isoformat()
+            hr_login = f.call('POST', '/auth/sessions', {'accountType': 'employee',
+                                                         'phone': f.identities['alpha-one-employee']['identifier'],
+                                                         'password': PASSWORD, 'purpose': 'hr'})
+            if hr_login[0] != 200:
+                raise RuntimeError('HR login seed failed: ' + json.dumps(hr_login[1], ensure_ascii=False))
+            hr_token = hr_login[1]['token']
+
+            def onboard(body, key):
+                payload = {**body, 'contractCode': body.get('contractCode', 'LIFECYCLE-' + str(body.get('phone', 'EMPLOYEE'))),
+                           'startDate': body.get('startDate', body.get('hireDate', hr_today)),
+                           'endDate': body.get('endDate', '2030-12-31'), 'signedConfirmed': True}
+                return multipart('/hr/onboarding', hr_token, payload, key)
+
+            # ---- V48 -> V50 upgrade on seeded data; old employees stay without a guessed document.
+            check('pre-upgrade schema is V48 and has no contract terms table', f.db.scalar(
                 "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
-                "AND table_name='employee_identity_documents'") == 0)
+                "AND table_name='hr_contract_terms'") == 0)
             users_before = f.db.rows("SELECT COUNT(*),COALESCE(SUM(CRC32(CONCAT_WS('|',id,organization_id,display_name,"
                                      "phone,COALESCE(login_phone,''),active,org_version,COALESCE(hire_date,'')))),0) FROM users")
             placements_before = f.db.rows('SELECT COUNT(*) FROM employee_placements')
             f.restart()
-            check('upgrade applies V39 on the seeded V38 database', f.db.scalar(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE version='39' AND success=1") == 1)
+            check('upgrade applies V49 and V50 on the seeded V48 database', f.db.scalar(
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('49','50') AND success=1") == 2)
             check('upgrade changes no existing employee row', f.db.rows(
                 "SELECT COUNT(*),COALESCE(SUM(CRC32(CONCAT_WS('|',id,organization_id,display_name,"
                 "phone,COALESCE(login_phone,''),active,org_version,COALESCE(hire_date,'')))),0) FROM users") == users_before)
@@ -189,9 +231,9 @@ def main() -> int:
                             'departmentId': 'fixture-company-beta', 'teamId': 'fixture-company-beta-one',
                             'positionId': 'fixture-company-title'}
             onboard_key = 'onboard-' + uuid.uuid4().hex
-            status, created = call('POST', '/admin/employees', onboard_body, key=onboard_key)
+            status, created = onboard(onboard_body, onboard_key)
             check('independent onboarding creates the account and returns one initial password',
-                  status == 201 and created.get('userId') and created.get('initialPassword'), created)
+                  status == 200 and created.get('userId') and created.get('initialPassword'), created)
             check('onboarding returns the employee version that the new row reads back',
                   created.get('rowVersion') == call('GET', '/admin/employees/' + created['userId'])[1]['rowVersion'])
             onboarded = created['userId']
@@ -199,9 +241,9 @@ def main() -> int:
             check('onboarding saves the full identity and hire date in the same transaction',
                   onboard_detail.get('idCardNo') == ID_B and onboard_detail.get('hireDate') == '2025-01-31'
                   and bool(onboard_detail.get('active')), onboard_detail)
-            status, replay = call('POST', '/admin/employees', onboard_body, key=onboard_key)
+            status, replay = onboard(onboard_body, onboard_key)
             check('idempotent onboarding replay returns the same account without a second password',
-                  status == 201 and replay.get('userId') == onboarded and 'initialPassword' not in replay, replay)
+                  status == 200 and replay.get('userId') == onboarded and 'initialPassword' not in replay, replay)
             check('idempotent onboarding replay creates no duplicate row', f.db.scalar(
                 "SELECT COUNT(*) FROM users WHERE login_phone='13977770011'") == 1)
             status, login = f.call('POST', '/auth/sessions', {'accountType': 'employee', 'phone': '13977770011',
@@ -218,14 +260,14 @@ def main() -> int:
             onboard_token = relogin['token']
 
             def rejected_onboarding(body, label, expected=400, code=None):
-                status, result = call('POST', '/admin/employees', body, key='reject-' + uuid.uuid4().hex)
+                status, result = onboard(body, 'reject-' + uuid.uuid4().hex)
                 ok = status == expected and (code is None or result.get('code') == code)
                 check(label, ok and chinese_safe(result.get('message')), {'status': status, 'body': result})
                 return result
 
             rejected_onboarding({**onboard_body, 'displayName': '第二创始人', 'phone': '13977770012',
                                  'idCardNo': ID_C, 'placementType': 'founder', 'departmentId': None, 'teamId': None},
-                                'a second founder is refused and routed to organization adjustment', 409, 'ORGANIZATION_PLAN_REQUIRED')
+                                'a second founder is refused and routed to organization adjustment', 409, 'FOUNDER_INITIALIZATION_REQUIRED')
             rejected_onboarding({**onboard_body, 'displayName': '占用负责人', 'phone': '13977770013',
                                  'idCardNo': ID_D, 'placementType': 'team_head',
                                  'teamId': 'fixture-company-alpha-one'},
@@ -430,12 +472,12 @@ def main() -> int:
             check('the offboarded business owner is inactive', not bool(call('GET', '/admin/employees/' + ids['alpha-two-employee'])[1]['active']))
 
             # Stale and repeated offboarding requests are safe.
-            status, stale_candidate = call('POST', '/admin/employees', {
+            status, stale_candidate = onboard({
                 'displayName': '旧版本离职员工', 'phone': '13977770124', 'idCardNo': ID_G,
-                'placementType': 'employee', 'departmentId': 'fixture-company-beta',
+                'hireDate': '2025-01-31', 'placementType': 'employee', 'departmentId': 'fixture-company-beta',
                 'teamId': 'fixture-company-beta-one', 'positionId': 'fixture-company-title'},
-                key='stale-candidate-' + uuid.uuid4().hex)
-            check('a fresh employee is prepared for the stale offboarding check', status == 201, stale_candidate)
+                'stale-candidate-' + uuid.uuid4().hex)
+            check('a fresh employee is prepared for the stale offboarding check', status == 200, stale_candidate)
             stale_target = stale_candidate['userId']
             status, stale_offboard = call('POST', '/admin/employees/' + stale_target + '/offboard',
                                           {'reason': '旧版本离职'}, version=org_version() - 1)
@@ -457,10 +499,9 @@ def main() -> int:
             check('an employee token is refused by the administrator directory',
                   status == 403 and chinese_safe(employee_admin.get('message')), employee_admin)
             status, malformed = raw_post('/admin/employees', '{"displayName":', admin_token)
-            check('malformed JSON returns the safe Chinese validation body',
-                  status == 400 and malformed.get('code') == 'INVALID_INPUT' and chinese_safe(malformed.get('message')), malformed)
-            status, unknown_field = call('POST', '/admin/employees',
-                                         {**onboard_body, 'phones': '13977770099'}, key='unknown-' + uuid.uuid4().hex)
+            check('the old direct employee create path is retired',
+                  status == 410 and malformed.get('code') == 'ONBOARDING_REQUIRES_SIGNED_CONTRACT' and chinese_safe(malformed.get('message')), malformed)
+            status, unknown_field = onboard({**onboard_body, 'phones': '13977770099'}, 'unknown-' + uuid.uuid4().hex)
             check('an unsupported request field is rejected in Chinese without echoing the field name',
                   status == 400 and chinese_safe(unknown_field.get('message')), unknown_field)
 

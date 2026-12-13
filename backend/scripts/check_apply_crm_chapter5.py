@@ -54,8 +54,8 @@ def main() -> int:
                               f'ON `{name}`.* TO {quote(values["PANDORA_DB_USER"])}@{quote(host)}')
         first = prepare(name, marker, True, port)
         second = prepare(name, marker, False, port)
-        check(first['manifestVersion'] == 5 and first['counts'] == second['counts'],
-              'manifest 5 repeats without changing data')
+        check(first['manifestVersion'] == 6 and first['counts'] == second['counts'],
+              'manifest 6 repeats without changing data')
         check(db.scalar('SELECT COUNT(*) FROM customer_source_cards') >= 3,
               'fresh demo creates CRM source cards')
         check(db.scalar('SELECT COUNT(*) FROM customer_source_details') >= 4,

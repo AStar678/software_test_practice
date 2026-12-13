@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import uuid
+import base64
 from pathlib import Path
 
 from fixed_model_fixture import Fixture, PASSWORD
@@ -15,6 +16,7 @@ OUTPUT = AUDIT / 'admin-employee-lifecycle-browser.json'
 NODE_LOG = AUDIT / 'admin-employee-lifecycle-browser-node.log'
 SERVICE_LOG = AUDIT / 'admin-employee-lifecycle-browser-service.log'
 ID_CARD = '11010519491231002X'
+PDF = b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'
 
 
 def main() -> int:
@@ -48,9 +50,11 @@ def main() -> int:
                 raise RuntimeError('task delete seed failed: ' + json.dumps(deleted, ensure_ascii=False))
             payload = {'base': 'http://127.0.0.1:' + str(f.port), 'identifier': f.identities['admin']['identifier'],
                        'password': PASSWORD, 'ids': ids, 'idCard': ID_CARD,
-                       'deletedTitle': '浏览器删除历史任务'}
+                       'deletedTitle': '浏览器删除历史任务', 'pdfBase64': base64.b64encode(PDF).decode()}
+            env = {**os.environ, 'PANDORA_ADMIN_LIFECYCLE_FIXTURE': json.dumps(payload)}
+            env.setdefault('CHROME_BIN', '/usr/bin/google-chrome')
             result = subprocess.run(['node', str(BASE / 'scripts/check_apply_admin_lifecycle_browser.js')],
-                                    env={**os.environ, 'PANDORA_ADMIN_LIFECYCLE_FIXTURE': json.dumps(payload)},
+                                    env=env,
                                     capture_output=True, text=True)
             NODE_LOG.write_text(result.stdout + result.stderr)
             for line in result.stdout.splitlines():
