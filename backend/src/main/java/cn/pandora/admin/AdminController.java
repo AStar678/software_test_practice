@@ -141,14 +141,9 @@ public class AdminController {
     }
 
     @PostMapping("/employees")
-    public ResponseEntity<Map<String, Object>> createEmployee(@RequestAttribute("actor") Actor actor,
-            @RequestHeader(value = "Idempotency-Key", required = false) String key,
-            @RequestBody Map<String, Object> input) {
-        Map<String, Object> result = writes.runOutcome(actor, key, "POST /admin/employees", input, null,
-                () -> organization.createEmployee(actor, input));
-        tightenOrganizationConstraints();
-        return ResponseEntity.created(URI.create("/api/v1/admin/employees/" + result.get("userId")))
-                .eTag("\"" + result.get("rowVersion") + "\"").body(result);
+    public ResponseEntity<Map<String, Object>> createEmployee(@RequestAttribute("actor") Actor actor) {
+        throw new ApiException(410, "ONBOARDING_REQUIRES_SIGNED_CONTRACT",
+                "员工账号必须通过带签署合同的入职入口办理");
     }
 
     /** Read-only responsibility inventory for the single-employee offboarding page. */

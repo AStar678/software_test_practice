@@ -43,8 +43,23 @@ public class ModuleWrites {
         this.auth = auth;
     }
 
+    public record Outcome(Map<String,Object> replayable, Map<String,Object> oneTimeOnly) {
+        public static Outcome of(Map<String,Object> replayable) { return new Outcome(replayable, Map.of()); }
+    }
+
     public Map<String,Object> run(Actor actor, String key, String scope, Object body, String ifMatch,
                                   Module module, Runnable authorize, java.util.function.Supplier<Map<String,Object>> work) {
+        return runOutcome(actor, key, scope, body, ifMatch, module, authorize,
+                () -> Outcome.of(work.get()));
+    }
+
+    /**
+     * Same module-version fencing as run(), but a one-time secret is returned only on the first
+     * successful response and never stored in the idempotency cache.
+     */
+    public Map<String,Object> runOutcome(Actor actor, String key, String scope, Object body, String ifMatch,
+                                         Module module, Runnable authorize,
+                                         java.util.function.Supplier<Outcome> work) {
         if (key == null || !key.matches("[A-Za-z0-9._:-]{8,80}"))
             throw new ApiException(400, "IDEMPOTENCY_KEY_REQUIRED", "请提供有效的操作凭证后再提交");
         String digest = AuthService.hash(scope + "\n" + canonical(mapper.valueToTree(body)) + "\n" + Objects.toString(ifMatch, ""));
@@ -69,13 +84,15 @@ public class ModuleWrites {
                     throw new ApiException(409, "AUTHORIZATION_CHANGED", "权限已变化，请使用新请求");
                 return cached;
             }
-            Map<String,Object> response = work.get();
+            Outcome outcome = work.get();
             var after = db.one("SELECT authz_version," + module.column + " FROM organizations WHERE id=?", actor.organizationId());
-            Map<String,Object> stored = new LinkedHashMap<>(response);
+            Map<String,Object> stored = new LinkedHashMap<>(outcome.replayable());
             stored.put("_moduleVersion", n(after, module.camel));
             stored.put("_authzVersion", n(after, "authzVersion"));
             db.update("INSERT INTO idempotency_keys(organization_id,user_id,scope,key_value,request_hash,response_json) VALUES(?,?,?,?,?,?)",
                     actor.organizationId(), actor.id(), scope, key, digest, db.json(stored));
+            Map<String,Object> response = new LinkedHashMap<>(outcome.replayable());
+            response.putAll(outcome.oneTimeOnly());
             return response;
         });
     }

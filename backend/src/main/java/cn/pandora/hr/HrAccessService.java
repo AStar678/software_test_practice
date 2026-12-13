@@ -25,6 +25,18 @@ public class HrAccessService {
         if (!active(actor)) throw new ApiException(403, "HR_ACCESS_REQUIRED", "当前账号没有人事工作区权限");
     }
 
+    /** An effective HR grant requires an active account, a legal placement and an active grant. */
+    public boolean hasEffectiveHr(String organizationId) {
+        return db.find("SELECT 1 AS ok FROM hr_access_grants g "
+                + "JOIN users u ON u.organization_id=g.organization_id AND u.id=g.employee_id "
+                + "JOIN principals p ON p.organization_id=u.organization_id AND p.id=u.id AND p.account_type='employee' "
+                + "JOIN employee_placements ep ON ep.organization_id=u.organization_id AND ep.employee_id=u.id "
+                + "JOIN positions pos ON pos.organization_id=ep.organization_id AND pos.id=ep.position_id "
+                + "WHERE g.organization_id=? AND g.active=1 AND u.active=1 AND p.active=1 "
+                + "AND ep.position_id IS NOT NULL AND (ep.placement_type='founder' OR ep.department_id IS NOT NULL) "
+                + "LIMIT 1", organizationId) != null;
+    }
+
     public Map<String,Object> grants(Actor actor) {
         requireAdmin(actor);
         List<Map<String,Object>> grants = db.list("SELECT g.employee_id,g.active,g.granted_at,g.revoked_at,g.row_version,"
