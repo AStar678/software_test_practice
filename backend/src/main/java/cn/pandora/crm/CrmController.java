@@ -32,8 +32,9 @@ public class CrmController {
     }
 
     @GetMapping("/grants")
-    public Map<String,Object> grants(@RequestAttribute("actor") Actor actor) {
-        return crm.grants(actor);
+    public Map<String,Object> grants(@RequestAttribute("actor") Actor actor,
+                                     @RequestParam Map<String,String> filters) {
+        return crm.grants(actor, filters);
     }
 
     @PutMapping("/grants")
@@ -76,6 +77,12 @@ public class CrmController {
     public Map<String,Object> customerTasks(@RequestAttribute("actor") Actor actor, @PathVariable String id,
                                             @RequestParam Map<String,String> filters) {
         return taskQuery.customerTasks(actor, id, filters);
+    }
+
+    @GetMapping("/customers/{id}/tasks/{taskId}")
+    public Map<String,Object> customerTask(@RequestAttribute("actor") Actor actor, @PathVariable String id,
+                                           @PathVariable String taskId) {
+        return taskQuery.customerTask(actor, id, taskId);
     }
 
     @GetMapping("/customers/{id}/follow-ups")

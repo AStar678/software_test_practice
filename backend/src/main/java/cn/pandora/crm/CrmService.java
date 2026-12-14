@@ -38,14 +38,16 @@ public class CrmService {
     private final CrmPermissions permissions;
     private final CrmCatalog catalog;
     private final CrmTaskQueryService taskQuery;
+    private final CrmFollowUpService followUps;
     private final Clock clock;
 
     public CrmService(Db db, CrmPermissions permissions, CrmCatalog catalog,
-                      CrmTaskQueryService taskQuery, Clock clock) {
+                      CrmTaskQueryService taskQuery, CrmFollowUpService followUps, Clock clock) {
         this.db = db;
         this.permissions = permissions;
         this.catalog = catalog;
         this.taskQuery = taskQuery;
+        this.followUps = followUps;
         this.clock = clock;
     }
 
@@ -56,6 +58,10 @@ public class CrmService {
 
     public Map<String,Object> grants(Actor actor) {
         return permissions.grants(actor);
+    }
+
+    public Map<String,Object> grants(Actor actor, Map<String,String> filters) {
+        return permissions.grants(actor, filters);
     }
 
     @Transactional(readOnly=true, isolation=Isolation.REPEATABLE_READ)
@@ -102,8 +108,9 @@ public class CrmService {
     public Map<String,Object> customer(Actor actor, String id) {
         permissions.requireEmployee(actor);
         permissions.requireVisibleCustomer(actor, id);
-        var row = db.find("SELECT c.id,c.kind,c.name,c.phone,c.email,c.service_need,c.row_version,c.created_at,c.updated_at "
-                + "FROM customers c WHERE c.organization_id=? AND c.id=?", actor.organizationId(), id);
+        var row = db.find("SELECT c.id,c.kind,c.name,c.phone,c.email,c.profile_source,c.remarks,c.service_need,"
+                + "c.row_version,c.created_at,c.updated_at FROM customers c WHERE c.organization_id=? AND c.id=?",
+                actor.organizationId(), id);
         if (row == null) throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在或无权查看");
         return projectCustomer(actor, row);
     }
@@ -601,14 +608,19 @@ public class CrmService {
         result.put("readableProfileFields", profile == null ? CrmPermissions.PROFILE_FIELDS : new ArrayList<>(profile));
         result.put("contacts", projectContacts(actor, customerId));
         result.put("sources", projectSources(actor, customerId));
-        Map<String,Object> taskView = taskQuery.customerTaskView(actor, customerId, 50);
+        Map<String,Object> taskView = taskQuery.customerTaskView(actor, customerId, 1);
+        result.put("taskReadable", taskView.get("readable"));
         if (Boolean.TRUE.equals(taskView.get("readable"))) {
             result.put("tasks", taskView.get("items"));
             Map<String,Object> summary = new LinkedHashMap<>();
             summary.put("open", taskView.get("open"));
+            summary.put("done", taskView.get("done"));
             summary.put("overdue", taskView.get("overdue"));
             result.put("taskSummary", summary);
         }
+        Map<String,Object> followUpView = followUps.preview(actor, customerId, 5);
+        result.put("followUpReadable", followUpView.get("readable"));
+        if (Boolean.TRUE.equals(followUpView.get("readable"))) result.put("followUps", followUpView.get("items"));
         return result;
     }
 
@@ -685,7 +697,7 @@ public class CrmService {
             }
         }
         List<Map<String,Object>> legacyHistory = new ArrayList<>();
-        if (permissions.founder(actor)) {
+        if (read == null || !read.isEmpty()) {
             for (var record : db.list("SELECT b.id,b.title,b.business_date AS business_date,b.status "
                             + "FROM business_records b JOIN business_record_customers bc "
                             + "ON bc.organization_id=b.organization_id AND bc.business_id=b.id "
@@ -716,6 +728,9 @@ public class CrmService {
         boolean cardReadable = card != null && (read == null || summaryReadable(read, fields));
         view.put("cardId", card == null ? null : s(card, "id"));
         view.put("rowVersion", !cardReadable || card == null ? null : n(card, "rowVersion"));
+        Map<String,Object> fieldLabels = new LinkedHashMap<>();
+        for (var field : fields) fieldLabels.put(field.key(), field.label());
+        view.put("fieldLabels", fieldLabels);
         view.put("details", projectedDetails);
         view.put("memberships", projectedMemberships);
         if (!legacyHistory.isEmpty()) view.put("legacyHistory", legacyHistory);

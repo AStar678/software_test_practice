@@ -207,6 +207,20 @@ public class CrmPermissions {
             throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在或无权查看");
     }
 
+    /** CRM full task projection needs both the customer name and the independent customer-task grant. */
+    public boolean canSeeCustomerTask(Actor actor, String customerId) {
+        if (founder(actor)) return true;
+        if (actor == null || !actor.business() || customerId == null) return false;
+        return nameReadable(actor, customerId)
+                && activeGrant(actor, customerId, CUSTOMER_TASK, "", "", READ, false) != null;
+    }
+
+    public void requireCustomerTaskRead(Actor actor, String customerId) {
+        requireEmployee(actor);
+        if (!canSeeCustomerTask(actor, customerId))
+            throw new ApiException(403, "CUSTOMER_TASK_READ_REQUIRED", "当前账号无权查看该客户的关联任务");
+    }
+
     /** Task-detail/list projection needs both the customer name and the independent link read grant. */
     public boolean canSeeTaskLink(Actor actor, String customerId) {
         if (founder(actor)) return true;
@@ -301,15 +315,29 @@ public class CrmPermissions {
     }
 
     public Map<String,Object> grants(Actor actor) {
+        return grants(actor, Map.of());
+    }
+
+    public Map<String,Object> grants(Actor actor, Map<String,String> filters) {
         requireFounder(actor);
         Timestamp at = Timestamp.from(now());
+        String employeeId = optional(filters.get("employeeId"), 36);
+        String customerId = optional(filters.get("customerId"), 36);
+        boolean activeOnly = "true".equals(filters.get("activeOnly"));
+        StringBuilder sql = new StringBuilder(
+                "SELECT g.*,(g.effective_from<=? AND (g.expires_at IS NULL OR g.expires_at>?)) AS active,"
+                + "u.display_name AS employee_name,c.name AS customer_name FROM crm_field_grants g "
+                + "JOIN users u ON u.organization_id=g.organization_id AND u.id=g.employee_id "
+                + "LEFT JOIN customers c ON c.organization_id=g.organization_id AND c.id=g.customer_id "
+                + "WHERE g.organization_id=?");
+        List<Object> args = new ArrayList<>(List.of(at, at, actor.organizationId()));
+        if (employeeId != null) { sql.append(" AND g.employee_id=?"); args.add(employeeId); }
+        if (customerId != null) { sql.append(" AND (g.customer_id IS NULL OR g.customer_id=?)"); args.add(customerId); }
+        if (activeOnly) sql.append(" AND g.effective_from<=? AND (g.expires_at IS NULL OR g.expires_at>?)");
+        if (activeOnly) { args.add(at); args.add(at); }
+        sql.append(" ORDER BY u.display_name,g.category,g.source_key,g.field_key,g.action");
         List<Map<String,Object>> items = new ArrayList<>();
-        for (var row : db.list("SELECT g.*,(g.effective_from<=? AND (g.expires_at IS NULL OR g.expires_at>?)) AS active,"
-                        + "u.display_name AS employee_name,c.name AS customer_name FROM crm_field_grants g "
-                        + "JOIN users u ON u.organization_id=g.organization_id AND u.id=g.employee_id "
-                        + "LEFT JOIN customers c ON c.organization_id=g.organization_id AND c.id=g.customer_id "
-                        + "WHERE g.organization_id=? ORDER BY u.display_name,g.category,g.source_key,g.field_key,g.action",
-                at, at, actor.organizationId())) {
+        for (var row : db.list(sql.toString(), args.toArray())) {
             Map<String,Object> item = serializeGrant(row);
             item.put("employeeName", s(row, "employeeName"));
             item.put("customerName", s(row, "customerName"));
