@@ -3,44 +3,50 @@
 - Change: `simplify-crm-workspace`
 - Schema: `spec-driven`
 - Store: local
-- Implementation root: `C:\Users\20943\Desktop\software_test_practice`
-- Updated: 2026-12-13 22:22 Asia/Shanghai
-- Base revision: `12106b05`; chapters 1 and 2 are delivered on branch `hwj`. Unrelated untracked files predate this work.
-- Progress: 6/15 tasks complete; chapters 1 and 2 completed, stopped at requested chapter boundary
+- Implementation roots: `/home/rmy/桌面/panDuola`, `/home/rmy/桌面/panDuola/backend`, `/home/rmy/桌面/panDuola/flutter`
+- Updated: 2026-12-14T13:53:25+08:00
+- Implementation revision: `a21e2f4`; dirty worktree with CRM changes and unrelated pre-existing files
+- Progress: 15/15 tasks complete
 
 ## Implementation Map
 
 | Task / requirement | Code and tests | Decisions / context |
 | --- | --- | --- |
-| 1.1 profile source, remarks, company source, follow-up storage | `backend/src/main/resources/db/migration/V51__crm_profile_sources_followups_and_import_actors.sql`; `backend/src/main/java/cn/pandora/crm/CrmService.java`, `CrmTemplateService.java`; `backend/src/main/java/cn/pandora/seed/DemoSeed.java` | `service_need` stays independent. Existing source definitions and headers remain; company/source pairs are backfilled and enforced for cards, memberships, batches and aliases. Templates and demo preparation also create company/source pairs. `display_label` starts from the existing header. Existing customer and task IDs are unchanged. |
-| 1.2 import actor foreign keys and audit labels | V51 migration; `backend/src/main/java/cn/pandora/crm/CrmImportService.java` | Import path customer, card, detail, batch and alias actor columns now reference company-scoped principals. Batch reads resolve both employee and admin display names. Admin PC route is task 2.2, not added here. |
-| 1.3 permissions and follow-up API | `CrmPermissions.java`, `CrmService.java`, `CrmFollowUpService.java`, `CrmController.java`, `backend/src/test/java/cn/pandora/crm/CrmChapterOnePermissionsTest.java` | Old write/report grants remain stored for audit but no longer authorize employees. Founder retains maintenance. `follow_up` read/create are separate. Follow-up creation returns only success; list requires read. Existing `task_link/read` still passes through ordinary task visibility in `CrmTaskQueryService.linkedTasks`, so it does not enable full CRM task reads. Full CRM task projection belongs to task 3.3. |
-| 2.1 PC workbook mapping, preview and confirm | `V52__crm_pc_import_mapping.sql`, `CrmCatalog.java`, `CrmImportService.java`, `crm-pc-import.js` | Workbook sheet, name column, optional record column, source and Chinese labels are persisted with each batch. Existing matching and transaction revalidation remain. Without a record column, file hash plus original row number provides stable reimport identity. New source fields become available to later CRM reads. Ambiguous historical source names require explicit source selection. |
-| 2.2 PC roles and audit | `admin.html`, `crm-pc-import.js`, `CrmImportController.java`, `CrmPermissions.java`, `CrmImportRouteBoundaryTest.java` | Administrator uses `/api/v1/admin/crm/imports`; fixed founder uses `/api/v1/crm/pc-imports`. Both reach the same service. Administrator batch listing and reads are limited to their own batches. Customer writes, confirmations and audit use the actual account principal. Ordinary employees cannot import; administrator CRM business and grant routes remain blocked. |
-| 2.3 old entry retirement | `flutter/lib/core/router/app_router.dart`, `flutter/lib/features/crm/crm_workspace_page.dart`, removed Flutter import/template pages, `CrmController.java`, `CrmImportController.java`, `CrmRemovedRoutesTest.java`, `flutter/test/features/crm_workspace_test.dart` | Old Flutter import, template and report routes and buttons are removed; old import, template and report APIs return 404. Stored batches, source data and independent business statistics remain. Customer list search stays in its existing route. |
+| 1.1 profile source, remarks, company sources, follow-up storage | `V51__crm_profile_sources_followups_and_import_actors.sql`, `CrmService`, `CrmCatalog`, `DemoSeed` | Existing customers, source history and task links are preserved; source identities are company scoped and retain Chinese labels. |
+| 1.2 import actor principals | V51, `CrmImportService` | Customer/card/detail/batch/alias creators reference company-scoped principals so administrator imports audit the real actor. |
+| 1.3 follow-up permissions and API | `CrmPermissions`, `CrmFollowUpService`, `CrmController`, `CrmChapterOnePermissionsTest` | Follow-up read/create are independent from profile/source reads and from old employee write/report authority. |
+| 2.1 PC mapping preview/confirm | `V52__crm_pc_import_mapping.sql`, `CrmExcelReader`, `CrmImportService`, `crm-pc-import.js` | Per-batch sheet, name column, source, optional record column, original-row preview, Chinese labels and atomic confirmation. |
+| 2.2 PC roles and audit | `CrmImportController`, `CrmPermissions`, `admin.html`, `crm-pc-import.js`, route boundary tests | Admin and founder use role-specific PC routes but the same import service. Administrator lists only its own batches. |
+| 2.3 retired Flutter import/template/report entries | `CrmController`, `CrmImportController`, Flutter router/workspace/tests | Old Flutter routes and APIs are unavailable; stored batches/history remain for reconciliation. |
+| 3.1 customer details | `flutter/lib/features/crm/crm_customer_page.dart`, `crm_labels.dart`, `crm_workspace_test.dart` | Four ordered sections: basic information, extra information, tasks, follow-ups. Personal/company fields and a readable contact dropdown are implemented. |
+| 3.2 source list and record detail | `crm_source_pages.dart`, router additions, `CrmService.cardView` | Source dropdown + “查看”; list shows only sequence numbers; independent vertical record detail; memberships and legacy history remain readable; field labels come from backend metadata. |
+| 3.3 CRM-only task projection | `CrmPermissions.canSeeCustomerTask`, `CrmTaskQueryService`, `CrmController`, `crm_task_pages.dart` | `customer_task/read` is separate from ordinary task visibility. CRM list/detail include completed published tasks and exclude unlinked/deleted/unauthorised tasks. Detail preview is limited to one on the customer page. |
+| 3.4 follow-up UI | `crm_follow_up_page.dart`, `crm_customer_page.dart`, `CrmFollowUpService` | Detail previews five recent entries with author/time; full page uses a vertical timeline and pagination; add dialog reuses idempotent writes; read/create permissions remain independent. |
+| 4.1 grant flow | `crm_grants_page.dart`, `CrmPermissions.grants`, grant API | Home separates “给予授权” and “当前生效授权”; employee/customer/option steps retain choices; date/time controls and name-read warnings are included. |
+| 4.2 current active grants | `crm_grants_page.dart`, `CrmPermissions.grants(filters)` | Server filters active validity, employee and customer; client supports employee/customer filtering; revoke invalidates summary and refreshes affected pages. |
+| 4.3 localized concise UI | `crm_labels.dart`, CRM pages, `crm-pc-import.js`, `CrmCatalog` | Business labels replace raw keys/statuses on customer, source, task, follow-up, grant and PC import surfaces; internal IDs are not user-visible. |
+| 4.4 authority-bound cache | `crm_providers.dart`, customer/list authority keys, widget tests | Customer provider watches account epoch and summary authority; late responses, revocation, expiry and account switching cannot restore lost content. |
+| 5.1 cross-end verification | `check_apply_crm_chapter5.py`, `crm_workspace_test.dart`, `DemoSeed` manifest 7, `prepare_demo.py` | Isolated demo prepared twice; PC import through administrator route; founder/granted employee/ungranted employee readback; completed task, follow-up authors and Chinese labels covered. |
 
 ## Checks Run
 
-| Command / check | Working directory / setup | Result | Run time |
+| Command | Working directory / setup | Result / evidence | Run time or revision |
 | --- | --- | --- | --- |
-| `mvn -q test` | `backend`, no DB required | Pass; 43 Surefire reports, no failures or errors | 2026-12-13 |
-| `java -cp ... scripts/Migrate.java` | `backend`, isolated MySQL 9.7 `crm_ch1_empty` | 51 migrations applied through V51 | 2026-12-13 |
-| `java -cp ... scripts/Migrate.java 50` then V51 | `backend`, isolated `crm_ch1_upgrade` fixture with employee customer, contact, source card and batch | Upgrade succeeded; old customer `service_need` preserved; contact count 1, cards 1→2 after admin fixture, batches 1→2; admin creator/confirmer/alias/detail writes accepted | 2026-12-13 |
-| V50 task-link fixture then V51 | isolated `crm_ch1_link` | Linked `task_versions.customer_id` count remained 1 | 2026-12-13 |
-| Cross-company source insert | isolated `crm_ch1_upgrade` | Rejected by `fk_crm_card_company_source` | 2026-12-13 |
-| `.runtime/CrmPermissionProbe.java` | isolated `crm_ch1_upgrade` | Partial field read, independent follow-up read/create, old write/report denial, expiry, cross-customer denial passed | 2026-12-13 |
-| `.runtime/CrmReplayProbe.java` | isolated `crm_ch1_upgrade` | After revocation, cached idempotent replay returned 403; only first follow-up row inserted | 2026-12-13 |
-| `git diff --check` | repository | Pass | 2026-12-13 |
-| `mvn -q test` | `backend`, no DB required | Pass; 303 tests, 0 failures/errors | 2026-12-13 |
-| `java -cp ... scripts/Migrate.java` | isolated MySQL 9.7 `crm_ch2_fresh` | Fresh V1–V52 migration passed | 2026-12-13 |
-| `.runtime/CrmChapterTwoProbe.java`, `CrmNewSourceProbe.java`, `CrmConflictProbe.java`, `CrmRaceProbe.java`, `CrmActorsProbe.java` | isolated MySQL service fixtures | Fourth-column name, another source, no-record and record-key reimport, Chinese labels, conflicts, expiry, stale data, parallel confirmation, cross-company scope, admin/founder actor audit passed | 2026-12-13 |
-| `flutter analyze ...`, `flutter test test/features/crm_workspace_test.dart` | `flutter` | Analyze clean; 10 widget tests passed | 2026-12-13 |
-| `node --check crm-pc-import.js`, `git diff --check` | repository | Pass | 2026-12-13 |
+| `mvn -B -ntp -Dmaven.repo.local=.runtime/m2 clean test` | `backend`, no DB required | **304 tests passed**, 0 failures/errors | 2026-12-14 12:06 +08:00 |
+| `mvn -B -ntp -Dmaven.repo.local=.runtime/m2 test` | `backend`, no DB required | **304 tests passed** | 2026-12-14 13:52 +08:00 |
+| `python3 scripts/check_apply_crm_chapter5.py` | `backend`, isolated demo DB port 18245 | **30/30 checks passed**, including manifest 7 repeat, administrator PC import, follow-ups, source labels, completed customer task, active grant filter and ungranted employee denial | 2026-12-14 13:50 +08:00 |
+| `/home/rmy/development/flutter/bin/flutter test test/features/crm_workspace_test.dart` | `flutter` | **14 widget tests passed** | 2026-12-14 13:47 +08:00 |
+| `/home/rmy/development/flutter/bin/flutter test` | `flutter` | **383 tests passed** | 2026-12-14 13:51 +08:00 |
+| `/home/rmy/development/flutter/bin/cache/dart-sdk/bin/dart analyze` | `flutter` | **No issues found** | 2026-12-14 13:47 +08:00 |
+| `mvn -B -ntp -DskipTests -Dmaven.repo.local=.runtime/m2 package` | `backend` | JAR build succeeded | 2026-12-14 13:49 +08:00 |
+| `./scripts/start-demo.sh` | `backend`, local demo | manifest **7**, migrations current, health `UP`; 11 grants and 6 follow-up logs | 2026-12-14 13:49 +08:00 |
+| `git diff --check` | repository | Pass | 2026-12-14 13:50 +08:00 |
 
 ## Verification Reminders
 
-- Recheck V51 against a production-like MySQL version and a richer historical dataset; isolated fixtures covered the key foreign keys and preservation paths but not every legacy record type.
-- Test the PC import UI in a browser with real account sessions during cross-end acceptance (task 5.1). Service, route and widget checks cover the main behaviors, but a browser interaction check has not yet been run.
-- Task 3.3 must consume `customer_task/read` for the new full read-only task route. Old `task_link/read` keeps its ordinary-task visibility filter.
-- Task 3.4 adds the Flutter follow-up UI and preview; chapter 1 provides storage, permissions, pagination and the API only.
-- The isolated MySQL process was shut down after verification. Its ignored data directory `backend/.runtime/crm-ch1-mysql` remains because automatic command approval rejected recursive deletion; this does not affect the project database.
+- Older `check_apply_crm_chapter2.py` and `check_apply_crm_chapter3.py` still describe retired template-based APIs. They are not current acceptance evidence; chapter 5 now covers the PC mapping/import flow through `/api/v1/admin/crm/imports`.
+- PC import, grants and Flutter pages were exercised through real-service API checks and Flutter widget tests, not a full interactive Chrome/Android walkthrough in this session.
+- Real browser narrow-screen and screen-reader checks remain useful before release; `dart analyze` is clean.
+- Demo manifest is now **7**; existing manifest-6 databases require an explicit rebuild or a new isolated database.
+- The working tree still contains unrelated `.vscode`/launch configuration and prior delivery artifacts; do not mix them into this change.
+- No independent verification report or verdict has been written by apply; run `openspec-e13-verify-change` before archive.

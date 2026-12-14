@@ -30,6 +30,20 @@ class CrmChapterOnePermissionsTest {
     }
 
     @Test
+    void customerTaskReadRequiresItsOwnGrantAndTheCustomerName() {
+        when(db.find(anyString(), any(Object[].class))).thenAnswer(invocation -> {
+            String sql = invocation.getArgument(0);
+            Object[] args = invocation.getArguments();
+            if (sql.contains("founder_employee_id")) return null;
+            if (sql.contains("category='profile'")) return Map.of("id", "name-grant");
+            if (sql.contains("AND category=?")) return Map.of("id", "task-grant");
+            return null;
+        });
+        assertTrue(permissions.canSeeCustomerTask(employee, "customer"));
+        assertDoesNotThrow(() -> permissions.requireCustomerTaskRead(employee, "customer"));
+    }
+
+    @Test
     void followUpReadAndCreateAreIndependentActions() {
         when(db.find(anyString(), any(Object[].class))).thenAnswer(invocation -> {
             String sql = invocation.getArgument(0);

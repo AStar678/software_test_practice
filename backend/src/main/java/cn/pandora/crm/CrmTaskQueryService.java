@@ -35,17 +35,14 @@ public class CrmTaskQueryService {
 
     @Transactional(readOnly=true, isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> customerTasks(Actor actor, String customerId, Map<String,String> filters) {
-        permissions.requireEmployee(actor);
+        permissions.requireCustomerTaskRead(actor, customerId);
         access.requireCurrent(actor);
-        permissions.requireVisibleCustomer(actor, customerId);
-        if (!permissions.canSeeTaskLink(actor, customerId))
-            throw new ApiException(403, "FORBIDDEN", "当前账号无权查看该客户的关联任务");
-        String status = filters.getOrDefault("status", "open");
-        if (!Set.of("open", "all", "overdue").contains(status)) throw invalid("关联任务筛选无效");
+        String status = filters.getOrDefault("status", "all");
+        if (!Set.of("open", "done", "all", "overdue").contains(status)) throw invalid("客户任务筛选无效");
         int limit = limit(filters.get("limit")), offset = offset(filters.get("offset"));
-        List<Map<String,Object>> rows = linkedTasks(actor, customerId, null, "overdue".equals(status));
-        if (!"all".equals(status) && !"overdue".equals(status))
-            rows = rows.stream().filter(row -> !Boolean.TRUE.equals(row.get("done"))).toList();
+        List<Map<String,Object>> rows = linkedTasks(actor, customerId, null, "overdue".equals(status), true);
+        if ("open".equals(status)) rows = rows.stream().filter(row -> !Boolean.TRUE.equals(row.get("done"))).toList();
+        if ("done".equals(status)) rows = rows.stream().filter(row -> Boolean.TRUE.equals(row.get("done"))).toList();
         rows = rows.stream().map(this::taskItem).toList();
         long total = rows.size();
         int from = Math.min(offset, rows.size());
@@ -60,22 +57,34 @@ public class CrmTaskQueryService {
         return result;
     }
 
-    /** Used by the customer detail projection; absent when the link read grant is absent. */
+    @Transactional(readOnly=true, isolation=Isolation.REPEATABLE_READ)
+    public Map<String,Object> customerTask(Actor actor, String customerId, String taskId) {
+        permissions.requireCustomerTaskRead(actor, customerId);
+        access.requireCurrent(actor);
+        for (var row : linkedTasks(actor, customerId, null, false, true)) {
+            if (taskId.equals(s(row, "taskId"))) return taskItem(row);
+        }
+        throw new ApiException(404, "TASK_NOT_FOUND", "客户任务不存在或无权查看");
+    }
+
+    /** Used by the customer detail projection; one short preview without ordinary task visibility. */
     @Transactional(readOnly=true, isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> customerTaskView(Actor actor, String customerId, int max) {
         Map<String,Object> result = new LinkedHashMap<>();
-        boolean readable = permissions.canSeeTaskLink(actor, customerId) && permissions.nameReadable(actor, customerId);
+        boolean readable = permissions.canSeeCustomerTask(actor, customerId);
         result.put("readable", readable);
         if (!readable) {
             result.put("items", List.of());
             result.put("open", 0L);
+            result.put("done", 0L);
             result.put("overdue", 0L);
             return result;
         }
-        List<Map<String,Object>> rows = linkedTasks(actor, customerId, null, false).stream()
-                .filter(row -> !Boolean.TRUE.equals(row.get("done"))).map(this::taskItem).toList();
+        List<Map<String,Object>> rows = linkedTasks(actor, customerId, null, false, true).stream()
+                .map(this::taskItem).toList();
         result.put("items", rows.stream().limit(Math.max(1, Math.min(200, max))).toList());
-        result.put("open", (long) rows.size());
+        result.put("open", rows.stream().filter(row -> !Boolean.TRUE.equals(row.get("done"))).count());
+        result.put("done", rows.stream().filter(row -> Boolean.TRUE.equals(row.get("done"))).count());
         result.put("overdue", rows.stream().filter(row -> Boolean.TRUE.equals(row.get("overdue"))).count());
         return result;
     }
@@ -163,6 +172,11 @@ public class CrmTaskQueryService {
      */
     private List<Map<String,Object>> linkedTasks(Actor actor, String customerId, String employeeId,
                                                  boolean overdueOnly) {
+        return linkedTasks(actor, customerId, employeeId, overdueOnly, false);
+    }
+
+    private List<Map<String,Object>> linkedTasks(Actor actor, String customerId, String employeeId,
+                                                 boolean overdueOnly, boolean crmTaskRead) {
         StringBuilder sql = new StringBuilder("SELECT t.*,v.id AS version_id,v.title,v.priority,v.all_day,"
                 + "v.start_at,v.due_at,v.start_date,v.due_date,v.customer_id FROM tasks t "
                 + "JOIN task_versions v ON v.organization_id=t.organization_id AND v.id=t.current_version_id "
@@ -174,7 +188,7 @@ public class CrmTaskQueryService {
         Instant now = clock.instant();
         for (var row : db.list(sql.toString(), args.toArray())) {
             String linkedCustomer = s(row, "customerId");
-            if (!permissions.canSeeTaskLink(actor, linkedCustomer)) continue;
+            if (!crmTaskRead && !permissions.canSeeTaskLink(actor, linkedCustomer)) continue;
             Map<String,Object> task = new LinkedHashMap<>();
             for (String key : List.of("id", "organizationId", "originalCreatorId", "currentVersionId",
                     "executionState", "deletedAt")) task.put(key, row.get(key));
@@ -184,7 +198,7 @@ public class CrmTaskQueryService {
             List<String> owners = db.list("SELECT user_id FROM task_version_assignees WHERE organization_id=? "
                             + "AND version_id=? ORDER BY ordinal,user_id", actor.organizationId(), s(row, "versionId"))
                     .stream().map(value -> s(value, "userId")).toList();
-            if (!access.canSeeTask(actor, task, version, owners)) continue;
+            if (!crmTaskRead && !access.canSeeTask(actor, task, version, owners)) continue;
             if (employeeId != null && !owners.contains(employeeId)) continue;
             boolean done = "done".equals(s(row, "executionState"));
             boolean overdue = !done && s(row, "dueAt") != null && Instant.parse(s(row, "dueAt")).isBefore(now);
@@ -227,6 +241,7 @@ public class CrmTaskQueryService {
         item.put("assigneeIds", row.get("assigneeIds"));
         item.put("customerId", s(row, "customerId"));
         item.put("customerName", s(row, "customerName"));
+        item.put("done", Boolean.TRUE.equals(row.get("done")));
         item.put("overdue", Boolean.TRUE.equals(row.get("overdue")));
         return item;
     }

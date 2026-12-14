@@ -5,13 +5,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/providers.dart';
 import '../../core/errors/app_error.dart';
+import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/state_views.dart';
-import 'crm_providers.dart';
+import 'crm_labels.dart';
 import 'crm_profile_dialog.dart';
+import 'crm_providers.dart';
 import 'crm_workspace_page.dart';
+
+T? _firstOrNull<T>(Iterable<T> rows, bool Function(T row) test) {
+  for (final row in rows) {
+    if (test(row)) return row;
+  }
+  return null;
+}
 
 class CrmCustomerPage extends ConsumerStatefulWidget {
   const CrmCustomerPage({super.key, required this.customerId});
@@ -24,27 +32,36 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
     with WidgetsBindingObserver {
   final storage = PageStorageBucket();
   Map<String, Object?>? _lastProjection;
+  int _contactIndex = 0;
+  String? _sourceKey;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
   }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) ref.invalidate(crmSummaryProvider);
   }
+
   @override
   void didUpdateWidget(covariant CrmCustomerPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.customerId != widget.customerId) _lastProjection = null;
+    if (oldWidget.customerId != widget.customerId) {
+      _lastProjection = null;
+      _contactIndex = 0;
+      _sourceKey = null;
+    }
   }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
-  /// 手动刷新（按钮/下拉）先撤下旧投影，避免展示过期授权资料；
-  /// 后台轮询只在拿到新投影后替换，页面不会整块闪回加载态。
+
   Map<String, Object?>? _visibleProjection(
       AsyncValue<Map<String, Object?>?> projection) {
     if (projection.isRefreshing) return null;
@@ -52,6 +69,7 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
     if (value != null) _lastProjection = value;
     return value;
   }
+
   Future<void> load() async {
     try {
       final updated = ref.refresh(crmCustomerProvider(widget.customerId).future);
@@ -60,7 +78,9 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
       // The provider surfaces the error on the page.
     }
   }
-  Set<String> editableProfileFields(Map<String, Object?> data, Map<String, Object?> authority) {
+
+  Set<String> editableProfileFields(
+      Map<String, Object?> data, Map<String, Object?> authority) {
     final readable = (data['readableProfileFields'] as List? ?? const [])
         .map((value) => value.toString()).toSet();
     final grants = crmRows(authority['grants']);
@@ -75,6 +95,13 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
       }
     }
     return allowed;
+  }
+
+  bool _granted(Map<String, Object?> authority, String category, String action) {
+    if (authority['founder'] == true) return true;
+    return crmRows(authority['grants']).any((grant) =>
+        grant['category'] == category && grant['action'] == action &&
+        (grant['allCustomers'] == true || grant['customerId'] == widget.customerId));
   }
 
   Future<void> edit(Map<String, Object?> data, Map<String, Object?> authority) async {
@@ -107,7 +134,10 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
           if (loading) const AlertDialog(content: Text('正在检查客户权限')),
         ]);
       }));
-    if (changes == null || changes.isEmpty || !mounted || epoch != ref.read(accountEpochProvider)) return;
+    if (changes == null || changes.isEmpty || !mounted ||
+        epoch != ref.read(accountEpochProvider)) {
+      return;
+    }
     final summary = ref.read(crmSummaryProvider);
     final projection = ref.read(crmCustomerProvider(id));
     if (summary.isLoading || projection.isLoading ||
@@ -125,15 +155,53 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
       if (mounted) await load();
     } catch (caught) {
       if (mounted && epoch == ref.read(accountEpochProvider)) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userMessageFor(caught))));
+        showSnack(context, userMessageFor(caught));
       }
     }
   }
+
+  Future<void> addFollowUp() async {
+    final controller = TextEditingController();
+    final body = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('新增跟进日志'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 5,
+          maxLength: 4000,
+          decoration: const InputDecoration(labelText: '跟进内容', alignLabelWithHint: true),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+          FilledButton(onPressed: () {
+            final text = controller.text.trim();
+            if (text.isNotEmpty) Navigator.pop(context, text);
+          }, child: const Text('保存')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (body == null || !mounted) return;
+    final keys = ref.read(operationKeysProvider);
+    const scope = 'crm-follow-up:create';
+    final path = '/crm/customers/${widget.customerId}/follow-ups';
+    final key = keys.keyFor(scope: scope, method: 'POST', path: path, body: {'body': body});
+    try {
+      await ref.read(crmApiProvider).write('POST', '/customers/${widget.customerId}/follow-ups',
+          {'body': body}, key);
+      keys.complete(scope);
+      if (mounted) await load();
+    } catch (caught) {
+      if (mounted) showSnack(context, userMessageFor(caught));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final summary = ref.watch(crmSummaryProvider);
     final projection = ref.watch(crmCustomerProvider(widget.customerId));
-    // 刷新期间保留上一份权限摘要；只有首次进入才整页加载。
     final authority = summary.value;
     if (authority == null) {
       if (summary.hasError && !summary.isLoading) {
@@ -157,11 +225,19 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
       return const PandoraPage(title: '客户详情', showBack: true,
           child: LoadingView());
     }
-    final grants = crmRows(authority['grants']);
-    final canLink = authority['founder'] == true || grants.any((grant) =>
-        grant['category'] == 'task_link' && grant['action'] == 'create' &&
-        (grant['allCustomers'] == true || grant['customerId'] == widget.customerId));
+    final canLink = _granted(authority, 'task_link', 'create');
+    final canAddFollowUp = _granted(authority, 'follow_up', 'create');
+    final contacts = crmRows(data['contacts']);
+    if (contacts.isNotEmpty && _contactIndex >= contacts.length) _contactIndex = 0;
+    final contact = contacts.isEmpty ? null : contacts[_contactIndex];
+    final sources = crmRows(data['sources']);
+    final sourceKeys = [for (final source in sources) crmText(source['sourceKey'])];
+    if (_sourceKey == null || !sourceKeys.contains(_sourceKey)) {
+      _sourceKey = sources.isEmpty ? null : crmText(sources.first['sourceKey']);
+    }
+    final selectedSource = _firstOrNull(sources, (source) => source['sourceKey'] == _sourceKey);
     final tasks = crmRows(data['tasks']);
+    final followUps = crmRows(data['followUps']);
     final canEdit = editableProfileFields(data, authority).isNotEmpty;
     return PandoraPage(title: crmText(data['name']), showBack: true,
       actions: [
@@ -172,167 +248,108 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
       child: PageStorage(bucket: storage, child: RefreshIndicator(onRefresh: load, child: ListView(
         key: const PageStorageKey('customer-detail'),
         padding: const EdgeInsets.all(16), children: [
-          Text(crmText(data['name']), style: Theme.of(context).textTheme.titleLarge),
-          for (final key in const ['kind', 'phone', 'email', 'serviceNeed'])
-            if (data.containsKey(key) && crmText(data[key]).isNotEmpty)
-              ListTile(dense: true, title: Text(key), subtitle: Text(crmText(data[key]))),
-          for (final (index, contact) in crmRows(data['contacts']).indexed)
-            Card(child: ExpansionTile(
-              // 联系人瓦片必须有独立 PageStorageKey，否则展开状态会写进
-              // ListView 的滚动偏移槽位，下一次恢复滚动位置时按 double? 转换失败。
-              key: PageStorageKey('contact-${contact['id'] ?? index}'),
-              title: Text(crmText(contact['name']).isEmpty
-                ? '联系人' : crmText(contact['name'])), children: [
-              for (final entry in contact.entries)
-                if (!const {'id', 'rowVersion', 'name'}.contains(entry.key) && entry.value != null)
-                  ListTile(dense: true, title: Text(entry.key),
-                      subtitle: Text(crmText(entry.value))),
-            ])),
+          _SectionTitle('基础信息'),
+          _InfoRow('客户名称', crmText(data['name'])),
+          _InfoRow('客户类型', crmKindLabel(crmText(data['kind']))),
+          for (final key in const ['phone', 'email', 'profileSource', 'remarks', 'serviceNeed'])
+            if (crmText(data[key]).isNotEmpty) _InfoRow(crmLabel(key), crmText(data[key])),
+          _InfoRow('创建时间', crmText(data['createdAt'])),
+          if (contacts.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            DropdownButtonFormField<int>(
+              initialValue: _contactIndex,
+              decoration: const InputDecoration(labelText: '联系人'),
+              items: [for (var i = 0; i < contacts.length; i++)
+                DropdownMenuItem(value: i, child: Text(crmText(contacts[i]['name'])))],
+              onChanged: (value) => setState(() => _contactIndex = value ?? 0),
+            ),
+            if (contact != null) ...[
+              if (crmText(contact['title']).isNotEmpty) _InfoRow('职务', crmText(contact['title'])),
+              if (crmText(contact['phone']).isNotEmpty) _InfoRow('电话', crmText(contact['phone'])),
+              if (crmText(contact['email']).isNotEmpty) _InfoRow('邮箱', crmText(contact['email'])),
+            ],
+          ],
+          const Divider(),
+          _SectionTitle('额外信息'),
+          if (sources.isEmpty) const Text('暂无可见来源')
+          else Row(children: [
+            Expanded(child: DropdownButtonFormField<String>(
+              initialValue: _sourceKey,
+              decoration: const InputDecoration(labelText: '信息来源'),
+              items: [for (final source in sources) DropdownMenuItem(
+                value: crmText(source['sourceKey']), child: Text(crmText(source['name'])))],
+              onChanged: (value) => setState(() => _sourceKey = value),
+            )),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: selectedSource == null ? null : () => context.push(
+                  '/business/customers/${widget.customerId}/sources/${Uri.encodeComponent(crmText(selectedSource['sourceKey']))}'),
+              child: const Text('查看'),
+            ),
+          ]),
           const Divider(),
           Row(children: [
-            const Expanded(child: Text('待跟进任务')),
+            const Expanded(child: _SectionTitle('任务')),
+            if (data['taskReadable'] == true) TextButton(
+              onPressed: () => context.push('/business/customers/${widget.customerId}/tasks'),
+              child: const Text('更多')),
             if (canLink) TextButton.icon(
               onPressed: () async {
                 await context.push('/tasks/new?customerId=${Uri.encodeComponent(widget.customerId)}');
                 if (mounted) unawaited(load());
               }, icon: const Icon(Icons.add), label: const Text('新建任务')),
           ]),
-          if (tasks.isEmpty) const ListTile(title: Text('暂无可见待跟进任务')),
-          for (final task in tasks)
-            ListTile(title: Text(crmText(task['title'])),
-              subtitle: Text([crmText(task['dueAt']),
-                if (task['overdue'] == true) '已逾期'].where((s) => s.isNotEmpty).join(' · ')),
-              onTap: () async {
-                await context.push('/tasks/${task['taskId']}');
-                if (mounted) unawaited(load());
-              }),
+          if (data['taskReadable'] != true) const Text('当前无客户任务查看权')
+          else if (tasks.isEmpty) const Text('暂无客户任务')
+          else for (final task in tasks.take(1)) ListTile(
+            title: Text(crmText(task['title'])),
+            subtitle: Text([crmTaskStateLabel(crmText(task['executionState'])),
+              if (task['overdue'] == true) '已逾期',
+              crmText(task['dueAt'])].where((value) => value.isNotEmpty).join(' · ')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/business/customers/${widget.customerId}/tasks/${Uri.encodeComponent(crmText(task['taskId']))}'),
+          ),
           const Divider(),
-          Text('信息来源', style: Theme.of(context).textTheme.titleMedium),
-          for (final source in crmRows(data['sources'])) _SourceCard(
-              source: source, customerId: widget.customerId),
+          Row(children: [
+            const Expanded(child: _SectionTitle('跟进日志')),
+            if (data['followUpReadable'] == true) TextButton(
+              onPressed: () => context.push('/business/customers/${widget.customerId}/follow-ups'),
+              child: const Text('更多')),
+            if (canAddFollowUp) TextButton.icon(
+              onPressed: addFollowUp, icon: const Icon(Icons.add), label: const Text('新增跟进')),
+          ]),
+          if (data['followUpReadable'] != true) const Text('当前无跟进日志查看权')
+          else if (followUps.isEmpty) const Text('暂无跟进日志')
+          else for (final followUp in followUps.take(5)) ListTile(
+            title: Text(crmText(followUp['body'])),
+            subtitle: Text([crmText(followUp['authorName']), crmText(followUp['createdAt'])]
+                .where((value) => value.isNotEmpty).join(' · ')),
+          ),
         ],
       ))),
     );
   }
 }
 
-class _SourceCard extends ConsumerWidget {
-  const _SourceCard({required this.source, required this.customerId});
-  final Map<String, Object?> source;
-  final String customerId;
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+  final String text;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final summary = crmMap(source['summary']);
-    final sourceKey = source['sourceKey'];
-    final store = sourceKey == 'store';
-    final collapsed = store ? {
-      if (summary.containsKey('member_expiry')) 'member_expiry': summary['member_expiry'],
-      if (source.containsKey('latestOrderStatus')) '最近订单状态': source['latestOrderStatus'],
-    } : summary;
-    final epoch = ref.watch(accountEpochProvider);
-    return Card(child: ExpansionTile(
-      key: PageStorageKey(sourceKey),
-      title: Text(crmText(source['name'])),
-      subtitle: collapsed.isEmpty ? null : Text(collapsed.entries
-          .map((entry) => '${entry.key}: ${entry.value}').join(' · '),
-          maxLines: 2, overflow: TextOverflow.ellipsis),
-      children: [
-        for (final entry in summary.entries)
-          ListTile(dense: true, title: Text(entry.key), subtitle: Text(crmText(entry.value))),
-        for (final detail in crmRows(source['details']))
-          ListTile(title: Text(crmText(detail['detailKey']).isEmpty
-              ? '来源明细' : crmText(detail['detailKey'])),
-            subtitle: Text(_detailSummary(crmMap(detail['fields']), store)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showDialog<void>(context: context,
-                builder: (_) => Consumer(builder: (context, ref, child) {
-                  final projection = ref.watch(crmCustomerProvider(customerId));
-                  Map<String, Object?>? visibleSource;
-                  Map<String, Object?>? visibleDetail;
-                  if (epoch == ref.watch(accountEpochProvider) && !projection.isLoading) {
-                    for (final card in crmRows(projection.asData?.value?['sources'])) {
-                      if (card['sourceKey'] != sourceKey) continue;
-                      visibleSource = card;
-                      for (final row in crmRows(card['details'])) {
-                        if (row['id'] == detail['id']) { visibleDetail = row; break; }
-                      }
-                    }
-                  }
-                  return AlertDialog(
-                  title: Text(visibleDetail == null ? '来源明细' : crmText(visibleSource?['name'])),
-                  content: SingleChildScrollView(child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (visibleDetail == null) Text(projection.isLoading
-                          ? '正在检查客户权限' : '当前无可见明细'),
-                      for (final entry in crmMap(visibleDetail?['fields']).entries)
-                      ListTile(title: Text(entry.key), subtitle: Text(crmText(entry.value)))],
-                  )),
-                  actions: [TextButton(onPressed: () => Navigator.pop(context),
-                      child: const Text('关闭'))],
-                ); }))),
-        for (final membership in crmRows(source['memberships']))
-          _MembershipCard(membership: membership),
-        for (final record in crmRows(source['legacyHistory']))
-          ExpansionTile(title: Text(crmText(record['title'])),
-            subtitle: Text('历史业务 · ${crmText(record['businessDate'])}'),
-            children: [
-              ListTile(dense: true, title: const Text('状态'),
-                  subtitle: Text(crmText(record['status']))),
-              for (final contribution in crmRows(record['contributions']))
-                ListTile(dense: true,
-                  title: Text(crmText(contribution['employeeName'])),
-                  subtitle: Text('贡献角色 · ${crmText(contribution['role'])}')),
-            ]),
-      ],
-    ));
-  }
-
-  String _detailSummary(Map<String, Object?> fields, bool store) {
-    if (!store) {
-      return fields.entries.take(3)
-          .map((entry) => '${entry.key}: ${entry.value}').join(' · ');
-    }
-    const labels = {
-      'goods_info': '商品信息', 'order_status': '订单状态',
-      'pay_status': '支付状态', 'ordered_at': '下单时间',
-    };
-    return [
-      for (final entry in labels.entries)
-        if (fields[entry.key] != null) '${entry.value}：${fields[entry.key]}',
-    ].join(' · ');
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+  );
 }
 
-class _MembershipCard extends StatelessWidget {
-  const _MembershipCard({required this.membership});
-  final Map<String, Object?> membership;
-
+class _InfoRow extends StatelessWidget {
+  const _InfoRow(this.label, this.value);
+  final String label;
+  final String value;
   @override
-  Widget build(BuildContext context) {
-    final fields = crmMap(membership['fields']);
-    final title = crmText(fields['membership_type']);
-    return ExpansionTile(title: Text(title.isEmpty ? '会员记录' : title),
-      subtitle: Text([crmText(fields['start_date']), crmText(fields['end_date'])]
-          .where((value) => value.isNotEmpty).join(' — ')),
-      children: [
-        for (final entry in fields.entries)
-          ListTile(dense: true, title: Text(entry.key),
-              subtitle: Text(crmText(entry.value))),
-        for (final benefit in crmRows(membership['benefits']))
-          ExpansionTile(title: Text(crmText(crmMap(benefit['fields'])['benefit_name']).isEmpty
-              ? '会员权益' : crmText(crmMap(benefit['fields'])['benefit_name'])),
-            children: [
-              for (final entry in crmMap(benefit['fields']).entries)
-                ListTile(dense: true, title: Text(entry.key),
-                    subtitle: Text(crmText(entry.value))),
-              for (final fulfillment in crmRows(benefit['fulfillments']))
-                ExpansionTile(title: const Text('履约记录'), children: [
-                  for (final entry in crmMap(fulfillment['fields']).entries)
-                    ListTile(dense: true, title: Text(entry.key),
-                        subtitle: Text(crmText(entry.value))),
-                ]),
-            ]),
-      ]);
-  }
+  Widget build(BuildContext context) => ListTile(
+    dense: true,
+    contentPadding: EdgeInsets.zero,
+    title: Text(label),
+    subtitle: Text(value.isEmpty ? '未设置' : value),
+  );
 }

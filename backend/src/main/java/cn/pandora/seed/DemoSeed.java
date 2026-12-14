@@ -25,7 +25,7 @@ import static cn.pandora.common.Db.*;
 public class DemoSeed implements ApplicationRunner {
     public static final int ORDER=0;
     private static final String ORG="10000000-0000-0000-0000-000000000001";
-    private static final int MANIFEST=6;
+    private static final int MANIFEST=7;
     private final Db db;
     private final TaskService tasks;
     private final WorkspaceService workspace;
@@ -397,12 +397,16 @@ public class DemoSeed implements ApplicationRunner {
         crmGrant(employee,studio,"source","store","paid_amount","read",today.plusDays(7).atStartOfDay(ZoneOffset.UTC).toInstant());
         crmGrant(employee,studio,"task_link","","","read",null);
         crmGrant(employee,studio,"task_link","","","create",null);
+        crmGrant(employee,studio,"customer_task","","","read",null);
+        crmGrant(employee,studio,"follow_up","","","read",null);
+        crmGrant(employee,studio,"follow_up","","","create",null);
         crmGrant(middle,null,"profile","","name","read",null);
         crmGrant(middle,null,"task_link","","","read",null);
         crmGrant(marketing,null,"report","","","read",null);
         String linkedTask=s(db.one("SELECT object_id FROM demo_seed_keys WHERE seed_key=?","task-employee-3"),"objectId");
         db.update("UPDATE task_versions v JOIN tasks t ON t.organization_id=v.organization_id AND t.current_version_id=v.id "
                 + "SET v.customer_id=? WHERE v.organization_id=? AND t.id=?",studio,ORG,linkedTask);
+        db.update("UPDATE tasks SET execution_state='done' WHERE organization_id=? AND id=?",ORG,linkedTask);
         db.update("UPDATE organizations SET customer_business_version=customer_business_version+1,"
                 + "customer_link_version=customer_link_version+1 WHERE id=?",ORG);
 
@@ -423,6 +427,10 @@ public class DemoSeed implements ApplicationRunner {
         remember("contract-expiring","hr_contract",expiring);remember("contract-expired","hr_contract",expired);
         remember("contract-renewed","hr_contract",renewed);remember("contract-renewal","hr_contract",renewal);
         remember("contract-open","hr_contract",open);
+        for (int i = 1; i <= 6; i++) {
+            db.update("INSERT INTO crm_follow_up_logs(organization_id,id,customer_id,body,author_id) VALUES(?,?,?,?,?)",
+                    ORG, stable("follow-up-" + i), studio, "演示跟进记录 " + i, employee);
+        }
         byte[] pdf="%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n".getBytes(StandardCharsets.UTF_8);
         hrAttachment(expiring,employee,"劳动合同-演示.pdf",pdf,founder);
         hrAttachment(renewal,marketing,"续签合同-演示.pdf",pdf,founder);

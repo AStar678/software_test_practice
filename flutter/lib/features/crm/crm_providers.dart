@@ -41,6 +41,7 @@ final crmSummaryProvider = FutureProvider.autoDispose<Map<String, Object?>>((ref
 
 final crmCustomerProvider = FutureProvider.autoDispose
     .family<Map<String, Object?>?, String>((ref, id) async {
+  ref.watch(accountEpochProvider);
   final summary = ref.watch(crmSummaryProvider);
   if (summary.isLoading || summary.asData?.value['entryVisible'] != true) return null;
   return ref.watch(crmApiProvider).get('/customers/$id');

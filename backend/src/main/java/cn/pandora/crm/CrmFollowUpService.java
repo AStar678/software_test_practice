@@ -39,6 +39,26 @@ public class CrmFollowUpService {
         return Map.of("created", true);
     }
 
+    public Map<String,Object> preview(Actor actor, String customerId, int max) {
+        boolean readable;
+        try {
+            permissions.requireEmployee(actor);
+            permissions.requireCustomerExists(actor, customerId);
+            permissions.requireVisibleCustomer(actor, customerId);
+            permissions.requireCollection(actor, customerId, CrmPermissions.FOLLOW_UP, "", CrmPermissions.READ);
+            readable = true;
+        } catch (ApiException error) {
+            if (error.status == 403 || error.status == 404) readable = false;
+            else throw error;
+        }
+        if (!readable) return Map.of("readable", false, "items", java.util.List.of());
+        var rows = db.list("SELECT l.id,l.body,l.created_at,u.display_name AS author_name "
+                        + "FROM crm_follow_up_logs l JOIN users u ON u.organization_id=l.organization_id AND u.id=l.author_id "
+                        + "WHERE l.organization_id=? AND l.customer_id=? ORDER BY l.created_at DESC,l.id DESC LIMIT ?",
+                actor.organizationId(), customerId, Math.max(1, Math.min(20, max)));
+        return Map.of("readable", true, "items", rows);
+    }
+
     public Map<String,Object> list(Actor actor, String customerId, String rawLimit, String rawOffset) {
         permissions.requireEmployee(actor);
         permissions.requireCustomerExists(actor, customerId);

@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/password_change_page.dart';
 import '../../features/crm/crm_workspace_page.dart';
 import '../../features/crm/crm_customer_page.dart';
+import '../../features/crm/crm_source_pages.dart';
+import '../../features/crm/crm_follow_up_page.dart';
+import '../../features/crm/crm_task_pages.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/approvals/presentation/approvals_pages.dart';
 import '../../features/daily_items/presentation/daily_item_pages.dart';
@@ -101,6 +104,11 @@ class AppRoutes {
   static const businessRecordPattern = '/business/records/:id';
   static const businessRecordEditPattern = '/business/records/:id/edit';
   static const businessCustomerPattern = '/business/customers/:id';
+  static const businessCustomerSourcePattern = '/business/customers/:id/sources/:sourceKey';
+  static const businessCustomerSourceRecordPattern = '/business/customers/:id/sources/:sourceKey/records/:recordId';
+  static const businessCustomerTasksPattern = '/business/customers/:id/tasks';
+  static const businessCustomerTaskPattern = '/business/customers/:id/tasks/:taskId';
+  static const businessCustomerFollowUpsPattern = '/business/customers/:id/follow-ups';
   static String businessCustomer(String id) => '/business/customers/$id';
   static String businessRecord(String id) => '/business/records/$id';
 }
@@ -234,6 +242,40 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
             CrmCustomerPage(customerId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: AppRoutes.businessCustomerSourcePattern,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => CrmSourceListPage(
+          customerId: state.pathParameters['id'] ?? '',
+          sourceKey: state.pathParameters['sourceKey'] ?? ''),
+      ),
+      GoRoute(
+        path: AppRoutes.businessCustomerSourceRecordPattern,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => CrmSourceRecordPage(
+          customerId: state.pathParameters['id'] ?? '',
+          sourceKey: state.pathParameters['sourceKey'] ?? '',
+          recordId: state.pathParameters['recordId'] ?? ''),
+      ),
+      GoRoute(
+        path: AppRoutes.businessCustomerTasksPattern,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => CrmCustomerTasksPage(
+          customerId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: AppRoutes.businessCustomerTaskPattern,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => CrmCustomerTaskDetailPage(
+          customerId: state.pathParameters['id'] ?? '',
+          taskId: state.pathParameters['taskId'] ?? ''),
+      ),
+      GoRoute(
+        path: AppRoutes.businessCustomerFollowUpsPattern,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => CrmFollowUpsPage(
+          customerId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: AppRoutes.homeEvents,
