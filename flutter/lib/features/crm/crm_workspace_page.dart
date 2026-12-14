@@ -226,14 +226,11 @@ class _CrmCustomerListState extends ConsumerState<CrmCustomerList> {
 
   @override
   Widget build(BuildContext context) {
-    final grants = crmRows(widget.summary['grants']);
-    final canCreate = widget.summary['founder'] == true || grants.any((grant) =>
-        grant['category'] == 'profile' && grant['action'] == 'create' &&
-        grant['allCustomers'] == true && grant['collection'] == true);
+    final canCreate = widget.summary['founder'] == true;
     return Column(children: [
     Padding(padding: const EdgeInsets.all(12), child: Column(children: [
       TextField(controller: search, onSubmitted: (_) => load(),
-          decoration: InputDecoration(labelText: '搜索可见客户',
+          decoration: InputDecoration(labelText: '搜索客户名称或联系方式',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: load))),
       Wrap(spacing: 8, children: [
