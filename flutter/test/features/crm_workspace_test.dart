@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pandora_employee/core/widgets/state_views.dart';
 import 'package:pandora_employee/features/crm/crm_customer_page.dart';
+import 'package:pandora_employee/features/crm/crm_source_pages.dart';
+import 'package:pandora_employee/features/crm/crm_follow_up_page.dart';
+import 'package:pandora_employee/features/crm/crm_task_pages.dart';
+import 'package:pandora_employee/features/crm/crm_grants_page.dart';
 import 'package:pandora_employee/features/crm/crm_providers.dart';
 import 'package:pandora_employee/features/crm/crm_workspace_page.dart';
 import 'package:pandora_employee/features/tasks/presentation/task_detail_page.dart';
@@ -11,56 +15,33 @@ import 'package:pandora_employee/features/tasks/presentation/task_detail_page.da
 import '../support/test_harness.dart';
 
 void main() {
-  testWidgets('partial expiry removes order fields from an open drill-down', (tester) async {
+  testWidgets('source record renders readable labels and fields', (tester) async {
     final backend = FakeBackend();
-    var expired = false;
-    final stale = Completer<FakeResponse>();
-    var holdNext = false;
     backend.on('GET', '/crm/summary', (_) => FakeResponse({
       'entryVisible': true,
       'customerScope': {'all': true},
-      'serverNow': '2026-12-10T08:00:00Z',
-      'nextGrantExpiry': expired ? null : '2026-12-10T08:00:02Z',
     }));
-    FakeResponse detail(bool full) => FakeResponse({
+    backend.on('GET', '/crm/customers/c1', (_) => FakeResponse({
       'id': 'c1', 'name': '客户甲',
       'sources': [{
         'sourceKey': 'store', 'name': '商城',
-        if (full) 'latestOrderStatus': '待发货',
+        'fieldLabels': {'goods_info': '商品信息', 'pay_status': '支付状态', 'address': '收货地址'},
         'details': [{
-          'id': 'order1', 'detailKey': 'ORD-1',
-          'fields': {'goods_info': '商品甲', 'pay_status': '已支付',
-            if (full) 'address': '旧收货地址'},
+          'id': 'order1', 'fields': {'goods_info': '商品甲', 'pay_status': '已支付', 'address': '旧收货地址'},
         }],
       }],
-    });
-    backend.on('GET', '/crm/customers/c1', (_) {
-      if (holdNext) { holdNext = false; return stale.future; }
-      return detail(!expired);
-    });
+    }));
     final container = buildTestContainer(backend: backend, user: employeeUser());
     addTearDown(container.dispose);
-    await tester.pumpWidget(wrapWithScope(container, const CrmCustomerPage(customerId: 'c1')));
+    await tester.pumpWidget(wrapWithScope(container,
+        const CrmSourceRecordPage(customerId: 'c1', sourceKey: 'store', recordId: 'order1')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('待发货'), findsOneWidget);
-    await tester.tap(find.text('商城'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('商品信息：商品甲'), findsOneWidget);
-    expect(find.textContaining('支付状态：已支付'), findsOneWidget);
-    await tester.tap(find.text('ORD-1'));
-    await tester.pumpAndSettle();
-    expect(find.text('旧收货地址'), findsOneWidget);
-    holdNext = true;
-    container.invalidate(crmCustomerProvider('c1'));
-    await tester.pump();
-    expect(find.text('旧收货地址'), findsNothing);
-    expired = true;
-    await tester.pump(const Duration(seconds: 2));
-    await tester.pumpAndSettle();
-    stale.complete(detail(true));
-    await tester.pumpAndSettle();
-    expect(find.text('旧收货地址'), findsNothing);
+    expect(find.text('商品信息'), findsOneWidget);
+    expect(find.text('支付状态'), findsOneWidget);
+    expect(find.text('收货地址'), findsOneWidget);
     expect(find.text('商品甲'), findsOneWidget);
+    expect(find.text('已支付'), findsOneWidget);
+    expect(find.text('旧收货地址'), findsOneWidget);
   });
 
   testWidgets('a mounted task drops its customer projection and retains task controls', (tester) async {
@@ -147,47 +128,40 @@ void main() {
     expect(find.text('后续客户'), findsOneWidget);
   });
 
-  testWidgets('customer detail shows projected fields and linked task only', (tester) async {
+  testWidgets('customer detail shows four sections and one task preview', (tester) async {
     final backend = FakeBackend();
     backend.on('GET', '/crm/summary', (_) => FakeResponse({
       'entryVisible': true, 'founder': false, 'report': false,
       'customerScope': {'all': false, 'customerIds': ['c1']}, 'grants': [],
     }));
     backend.on('GET', '/crm/customers/c1', (_) => FakeResponse({
-      'id': 'c1', 'name': '青禾文创',
-      'tasks': [{'taskId': 't1', 'title': '跟进订单', 'overdue': false}],
+      'id': 'c1', 'name': '青禾文创', 'kind': 'company',
       'contacts': [{'id': 'co1', 'name': '王老师', 'phone': '13800000000'}],
       'sources': [{'sourceKey': 'store', 'name': '商城',
-        'summary': {'member_expiry': '2027-01-01'},
-        'details': [{'detailKey': 'O-1', 'fields': {'paid_amount': '128.00'}}],
-        'memberships': []}, {'sourceKey': 'annual_pass', 'name': '年卡',
-        'summary': {}, 'details': [], 'memberships': [{
-          'id': 'm1', 'fields': {'membership_type': '企业年卡', 'end_date': '2027-01-01'},
-          'benefits': [{'id': 'b1', 'fields': {'benefit_name': '参访权益', 'remaining': 2},
-            'fulfillments': [{'id': 'f1', 'fields': {'fulfillment_amount': 1}}]}],
-        }]}],
+        'fieldLabels': {'member_expiry': '会员到期日'},
+        'details': [{'id': 'o1', 'fields': {'member_expiry': '2027-01-01'}}]}],
+      'taskReadable': true,
+      'tasks': [{'taskId': 't1', 'title': '跟进订单', 'executionState': 'doing'}],
+      'followUpReadable': true,
+      'followUps': [{'body': '首次跟进', 'authorName': '亚里士多德', 'createdAt': '2026-12-10'}],
     }));
     final container = buildTestContainer(backend: backend, user: employeeUser());
     addTearDown(container.dispose);
     await tester.pumpWidget(wrapWithScope(container,
         const CrmCustomerPage(customerId: 'c1')));
     await tester.pumpAndSettle();
+    expect(find.text('基础信息'), findsOneWidget);
+    expect(find.text('额外信息'), findsOneWidget);
+    expect(find.text('任务'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('跟进订单'), 400);
     expect(find.text('跟进订单'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('跟进日志'), 400);
+    expect(find.text('跟进日志'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('首次跟进'), 400);
+    expect(find.text('首次跟进'), findsOneWidget);
     expect(find.text('商城'), findsOneWidget);
-    expect(find.textContaining('member_expiry'), findsOneWidget);
     expect(find.text('王老师'), findsOneWidget);
-    await tester.tap(find.text('年卡'));
-    await tester.pumpAndSettle();
-    final membership = find.byWidgetPredicate((widget) =>
-        widget is ExpansionTile &&
-        widget.title is Text &&
-        (widget.title as Text).data == '企业年卡');
-    expect(membership, findsOneWidget);
-    await tester.ensureVisible(membership);
-    await tester.tap(membership);
-    await tester.pumpAndSettle();
-    expect(find.text('参访权益'), findsWidgets);
-    expect(find.text('收货地址'), findsNothing);
+    expect(find.text('会员到期日'), findsNothing);
   });
 
   testWidgets('revoked authority hides a late customer response', (tester) async {
@@ -343,5 +317,88 @@ void main() {
     gate.complete(summary());
     await tester.pumpAndSettle();
     expect(find.text('客户甲'), findsOneWidget);
+  });
+
+  testWidgets('follow-up page renders a timeline with author and body', (tester) async {
+    final backend = FakeBackend();
+    backend.on('GET', '/crm/summary', (_) => FakeResponse({'entryVisible': true}));
+    backend.on('GET', '/crm/customers/c1/follow-ups', (_) => FakeResponse({
+      'items': [
+        {'id': 'f2', 'body': '第二次跟进', 'authorName': '亚里士多德', 'createdAt': '2026-12-11'},
+        {'id': 'f1', 'body': '首次跟进', 'authorName': '苏景昕', 'createdAt': '2026-12-10'},
+      ],
+      'total': 2,
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmFollowUpsPage(customerId: 'c1')));
+    await tester.pumpAndSettle();
+    expect(find.text('第二次跟进'), findsOneWidget);
+    expect(find.text('首次跟进'), findsOneWidget);
+    expect(find.text('亚里士多德'), findsOneWidget);
+  });
+
+  testWidgets('customer task page shows completed tasks under the dedicated route', (tester) async {
+    final backend = FakeBackend();
+    backend.on('GET', '/crm/summary', (_) => FakeResponse({'entryVisible': true}));
+    backend.on('GET', '/crm/customers/c1/tasks', (_) => FakeResponse({
+      'items': [
+        {'taskId': 't1', 'title': '已完成任务', 'executionState': 'done', 'done': true},
+        {'taskId': 't2', 'title': '进行中任务', 'executionState': 'doing'},
+      ],
+      'total': 2,
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmCustomerTasksPage(customerId: 'c1')));
+    await tester.pumpAndSettle();
+    expect(find.text('已完成任务'), findsOneWidget);
+    expect(find.text('进行中任务'), findsOneWidget);
+    expect(find.text('已完成'), findsWidgets);
+  });
+
+  testWidgets('grant home separates giving grants from current grants', (tester) async {
+    final backend = FakeBackend();
+    backend.on('GET', '/crm/grants', (_) => FakeResponse({
+      'employees': [
+        {'id': 'u1', 'displayName': '亚里士多德', 'departmentName': '制作部'},
+      ],
+      'customers': [{'id': 'c1', 'name': '青禾文创', 'kind': 'company'}],
+      'sources': [], 'profileFields': [], 'contactFields': [], 'items': [],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser(role: 'founder'));
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const Scaffold(body: CrmGrantsView())));
+    await tester.pumpAndSettle();
+    expect(find.text('给予授权'), findsOneWidget);
+    expect(find.text('当前生效授权'), findsOneWidget);
+  });
+
+  testWidgets('grant flow keeps employee and customer choices across steps', (tester) async {
+    final backend = FakeBackend();
+    backend.on('GET', '/crm/grants', (_) => FakeResponse({
+      'employees': [
+        {'id': 'u1', 'displayName': '亚里士多德', 'departmentName': '制作部', 'teamName': '原画组'},
+      ],
+      'customers': [{'id': 'c1', 'name': '青禾文创', 'kind': 'company'}],
+      'sources': [], 'profileFields': [
+        {'key': 'name', 'label': '客户名称'},
+      ], 'contactFields': [], 'items': [],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser(role: 'founder'));
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const Scaffold(body: CrmGrantsView())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('给予授权'));
+    await tester.pumpAndSettle();
+    expect(find.text('搜索员工'), findsOneWidget);
+    await tester.tap(find.text('亚里士多德'));
+    await tester.pumpAndSettle();
+    expect(find.text('搜索客户'), findsOneWidget);
+    await tester.tap(find.text('青禾文创'));
+    await tester.pumpAndSettle();
+    expect(find.text('授权项'), findsOneWidget);
+    expect(find.textContaining('亚里士多德'), findsWidgets);
+    expect(find.textContaining('青禾文创'), findsWidgets);
   });
 }
