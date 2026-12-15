@@ -9,6 +9,7 @@ import '../../core/errors/app_error.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/state_views.dart';
+import 'crm_follow_up_page.dart';
 import 'crm_labels.dart';
 import 'crm_profile_dialog.dart';
 import 'crm_providers.dart';
@@ -161,40 +162,11 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
   }
 
   Future<void> addFollowUp() async {
-    final controller = TextEditingController();
-    final body = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('新增跟进日志'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLines: 5,
-          maxLength: 4000,
-          decoration: const InputDecoration(labelText: '跟进内容', alignLabelWithHint: true),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
-          FilledButton(onPressed: () {
-            final text = controller.text.trim();
-            if (text.isNotEmpty) Navigator.pop(context, text);
-          }, child: const Text('保存')),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (body == null || !mounted) return;
-    final keys = ref.read(operationKeysProvider);
-    const scope = 'crm-follow-up:create';
-    final path = '/crm/customers/${widget.customerId}/follow-ups';
-    final key = keys.keyFor(scope: scope, method: 'POST', path: path, body: {'body': body});
-    try {
-      await ref.read(crmApiProvider).write('POST', '/customers/${widget.customerId}/follow-ups',
-          {'body': body}, key);
-      keys.complete(scope);
-      if (mounted) await load();
-    } catch (caught) {
-      if (mounted) showSnack(context, userMessageFor(caught));
+    final id = widget.customerId;
+    if (await addCrmFollowUp(context, ref, id) && mounted &&
+        id == widget.customerId && ref.read(crmAccessProvider(
+          (customerId: id, category: 'follow_up', action: 'read')))) {
+      await load();
     }
   }
 
@@ -226,7 +198,8 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
           child: LoadingView());
     }
     final canLink = _granted(authority, 'task_link', 'create');
-    final canAddFollowUp = _granted(authority, 'follow_up', 'create');
+    final canAddFollowUp = ref.watch(crmAccessProvider(
+      (customerId: widget.customerId, category: 'follow_up', action: 'create')));
     final contacts = crmRows(data['contacts']);
     if (contacts.isNotEmpty && _contactIndex >= contacts.length) _contactIndex = 0;
     final contact = contacts.isEmpty ? null : contacts[_contactIndex];

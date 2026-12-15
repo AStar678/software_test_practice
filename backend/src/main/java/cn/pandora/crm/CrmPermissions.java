@@ -373,8 +373,24 @@ public class CrmPermissions {
         result.put("contactFields", contactFields());
         result.put("taskLinkActions", List.of(READ, CREATE, DELETE));
         result.put("items", items);
+        result.put("serverNow", at.toInstant().toString());
         result.put("audit", audit);
         return result;
+    }
+
+    public Map<String,Object> putGrants(Actor actor, Map<String,Object> input) {
+        requireFounder(actor);
+        allowed(input, Set.of("grants"));
+        if (!(input.get("grants") instanceof List<?> grants) || grants.isEmpty() || grants.size() > 200)
+            throw invalid("请选择授权项");
+        List<Map<String,Object>> items = new ArrayList<>();
+        for (Object item : grants) {
+            if (!(item instanceof Map<?,?> values)) throw invalid("授权项格式无效");
+            Map<String,Object> grant = new LinkedHashMap<>();
+            for (var entry : values.entrySet()) grant.put(String.valueOf(entry.getKey()), entry.getValue());
+            items.add(putGrant(actor, grant));
+        }
+        return Map.of("items", items);
     }
 
     public Map<String,Object> putGrant(Actor actor, Map<String,Object> input) {

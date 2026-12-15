@@ -61,8 +61,16 @@ public class CrmTaskQueryService {
     public Map<String,Object> customerTask(Actor actor, String customerId, String taskId) {
         permissions.requireCustomerTaskRead(actor, customerId);
         access.requireCurrent(actor);
-        for (var row : linkedTasks(actor, customerId, null, false, true)) {
-            if (taskId.equals(s(row, "taskId"))) return taskItem(row);
+        for (var row : linkedTasks(actor, customerId, null, false, true, taskId)) {
+            var item = taskItem(row);
+            item.remove("assigneeIds");
+            item.put("description", row.get("description"));
+            item.put("assigneeNames", db.list("SELECT u.display_name FROM task_version_assignees a "
+                            + "JOIN users u ON u.organization_id=a.organization_id AND u.id=a.user_id "
+                            + "WHERE a.organization_id=? AND a.version_id=? ORDER BY a.ordinal,a.user_id",
+                    actor.organizationId(), row.get("versionId")).stream()
+                    .map(value -> s(value, "displayName")).toList());
+            return item;
         }
         throw new ApiException(404, "TASK_NOT_FOUND", "客户任务不存在或无权查看");
     }
@@ -177,13 +185,20 @@ public class CrmTaskQueryService {
 
     private List<Map<String,Object>> linkedTasks(Actor actor, String customerId, String employeeId,
                                                  boolean overdueOnly, boolean crmTaskRead) {
+        return linkedTasks(actor, customerId, employeeId, overdueOnly, crmTaskRead, null);
+    }
+
+    private List<Map<String,Object>> linkedTasks(Actor actor, String customerId, String employeeId,
+                                                 boolean overdueOnly, boolean crmTaskRead, String taskId) {
         StringBuilder sql = new StringBuilder("SELECT t.*,v.id AS version_id,v.title,v.priority,v.all_day,"
+                + (taskId == null ? "" : "v.description,")
                 + "v.start_at,v.due_at,v.start_date,v.due_date,v.customer_id FROM tasks t "
                 + "JOIN task_versions v ON v.organization_id=t.organization_id AND v.id=t.current_version_id "
                 + "WHERE t.organization_id=? AND t.deleted_at IS NULL AND v.customer_id IS NOT NULL");
         List<Object> args = new ArrayList<>();
         args.add(actor.organizationId());
         if (customerId != null) { sql.append(" AND v.customer_id=?"); args.add(customerId); }
+        if (taskId != null) { sql.append(" AND t.id=?"); args.add(taskId); }
         List<Map<String,Object>> result = new ArrayList<>();
         Instant now = clock.instant();
         for (var row : db.list(sql.toString(), args.toArray())) {
@@ -214,6 +229,10 @@ public class CrmTaskQueryService {
             item.put("startDate", row.get("startDate"));
             item.put("dueDate", row.get("dueDate"));
             item.put("assigneeIds", owners);
+            if (taskId != null) {
+                item.put("description", row.get("description"));
+                item.put("versionId", s(row, "versionId"));
+            }
             item.put("customerId", linkedCustomer);
             var customer = db.find("SELECT name FROM customers WHERE organization_id=? AND id=?",
                     actor.organizationId(), linkedCustomer);

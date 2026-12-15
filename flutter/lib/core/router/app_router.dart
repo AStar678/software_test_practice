@@ -98,7 +98,6 @@ class AppRoutes {
   static const business = '/business';
   static const businessCustomers = '/business/customers';
   static const businessRecords = '/business/records';
-  static const businessStats = '/business/stats';
   static const businessGrants = '/business/grants';
   static const businessRecordNew = '/business/records/new';
   static const businessRecordPattern = '/business/records/:id';
@@ -226,16 +225,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             const CrmWorkspacePage(section: 'records'),
       ),
       GoRoute(
-        path: AppRoutes.businessStats,
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            const CrmWorkspacePage(section: 'report'),
-      ),
-      GoRoute(
         path: AppRoutes.businessGrants,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
             const CrmWorkspacePage(section: 'grants'),
+      ),
+      GoRoute(
+        path: '/business/grants/current',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            const CrmWorkspacePage(section: 'activeGrants'),
       ),
       GoRoute(
         path: AppRoutes.businessCustomerPattern,

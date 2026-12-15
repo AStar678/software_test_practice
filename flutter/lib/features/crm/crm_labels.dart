@@ -64,7 +64,25 @@ const crmSourceFieldLabels = <String, String>{
   'activity_name': '活动名称',
   'activity_date': '活动日期',
   'remark': '备注',
+  'record_title': '历史业务标题',
+  'record_date': '历史业务日期',
+  'record_status': '历史业务状态',
+  'membership_type': '会员类型',
+  'fulfillment_occurred_on': '履约日期',
 };
+
+String crmSourceValue(String key, Object? value) {
+  final text = value?.toString() ?? '';
+  return switch (key) {
+    'record_status' => const {'pending': '待进行', 'happened': '已发生',
+      'cancelled': '已取消'}[text] ?? '未知状态',
+    'membership_status' => const {'active': '生效中', 'expired': '已到期',
+      'not_started': '待生效'}[text] ?? '未知状态',
+    'fulfillment_mode' => const {'quota': '按额度', 'completion': '按完成状态'}[text] ?? '未知状态',
+    'fulfillment_action' => const {'use': '核销', 'complete': '完成'}[text] ?? '其他',
+    _ => text,
+  };
+}
 
 String crmLabel(Object? value) {
   final text = value?.toString() ?? '';

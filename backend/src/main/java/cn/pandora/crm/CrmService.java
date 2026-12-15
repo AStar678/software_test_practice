@@ -79,7 +79,7 @@ public class CrmService {
             where.append(" AND c.id IN (").append(placeholders(scope.customerIds().size())).append(")");
             args.addAll(scope.customerIds());
         }
-        List<Map<String,Object>> candidates = db.list("SELECT c.id,c.kind,c.name,c.phone,c.email,c.service_need,"
+        List<Map<String,Object>> candidates = db.list("SELECT c.id,c.kind,c.name,c.phone,c.email,c.service_need,c.profile_source,"
                 + "c.row_version,c.created_at,c.updated_at FROM customers c" + where + " ORDER BY c.id", args.toArray());
         Map<String,List<Map<String,Object>>> contactsByCustomer = contactsFor(actor.organizationId(), candidateIds(candidates));
         List<Map<String,Object>> visible = new ArrayList<>();
@@ -668,13 +668,25 @@ public class CrmService {
                 : projectJson(db.parse(s(card, "summaryJson")), fields, "summary", read);
         List<Map<String,Object>> projectedDetails = new ArrayList<>();
         CrmCatalog.Field detailKeyField = fields.stream().filter(CrmCatalog.Field::detailKey).findFirst().orElse(null);
+        Map<String, Map<String,Object>> importedIdentifiers = details.isEmpty() ? Map.of()
+                : importedIdentifiers(actor.organizationId(), source.key(), s(card, "id"));
         for (var detail : details) {
-            Map<String,Object> values = projectJson(db.parse(s(detail, "dataJson")), fields, "detail", read);
+            String key = s(detail, "detailKey");
+            var identifiers = importedIdentifiers.getOrDefault(key, Map.of());
+            Map<String,Object> data = new LinkedHashMap<>(identifiers);
+            data.putAll(db.parse(s(detail, "dataJson")));
+            Map<String,Object> values = projectJson(data, fields, "detail", read);
+            for (String identifier : identifiers.keySet()) {
+                if (readable(read, identifier) && fields.stream().anyMatch(field -> identifier.equals(field.key()))) {
+                    values.putIfAbsent(identifier, data.get(identifier));
+                }
+            }
             if (read != null && values.isEmpty()) continue;
             Map<String,Object> item = new LinkedHashMap<>();
             item.put("id", s(detail, "id"));
-            if (read == null || (detailKeyField != null && read.contains(detailKeyField.key())))
-                item.put("detailKey", s(detail, "detailKey"));
+            if (identifiers.keySet().stream().anyMatch(field -> Objects.equals(key, values.get(field)))
+                    || (detailKeyField != null && Objects.equals(key, values.get(detailKeyField.key()))))
+                item.put("detailKey", key);
             item.put("rowVersion", n(detail, "rowVersion"));
             item.put("fields", values);
             projectedDetails.add(item);
@@ -707,15 +719,19 @@ public class CrmService {
                             + "WHEN 'visit' THEN 'visit' WHEN 'salon' THEN 'salon' ELSE 'other' END=? "
                             + "ORDER BY b.business_date DESC,b.id",
                     actor.organizationId(), customerId, source.key())) {
-                Map<String,Object> historical = new LinkedHashMap<>(record);
-                historical.put("contributions", db.list(
+                Map<String,Object> historical = new LinkedHashMap<>();
+                historical.put("id", s(record, "id"));
+                if (readable(read, "record_title")) historical.put("title", s(record, "title"));
+                if (readable(read, "record_date")) historical.put("businessDate", s(record, "businessDate"));
+                if (readable(read, "record_status")) historical.put("status", s(record, "status"));
+                if (read == null) historical.put("contributions", db.list(
                         "SELECT bc.contribution_role AS role,u.display_name AS employee_name "
                         + "FROM business_contributions bc JOIN users u "
                         + "ON u.organization_id=bc.organization_id AND u.id=bc.employee_id "
                         + "WHERE bc.organization_id=? AND bc.business_id=? "
                         + "ORDER BY bc.contribution_role,u.display_name",
                         actor.organizationId(), s(record, "id")));
-                legacyHistory.add(historical);
+                if (historical.size() > 1) legacyHistory.add(historical);
             }
         }
         if (summary.isEmpty() && projectedDetails.isEmpty() && projectedMemberships.isEmpty()
@@ -735,6 +751,23 @@ public class CrmService {
         view.put("memberships", projectedMemberships);
         if (!legacyHistory.isEmpty()) view.put("legacyHistory", legacyHistory);
         return view;
+    }
+
+    private Map<String, Map<String,Object>> importedIdentifiers(String organizationId, String sourceKey, String cardId) {
+        Map<String, Map<String,Object>> identifiers = new HashMap<>();
+        // Early PC imports stored the selected value only in detail_key.
+        for (var row : db.list("SELECT DISTINCT r.detail_key,f.field_key FROM crm_import_rows r "
+                        + "JOIN crm_import_batches b ON b.organization_id=r.organization_id AND b.id=r.batch_id "
+                        + "JOIN JSON_TABLE(b.mapping_json,'$.fields[*]' COLUMNS ("
+                        + "field_key VARCHAR(64) PATH '$.key',header_name VARCHAR(120) PATH '$.header')) f "
+                        + "ON BINARY f.header_name=JSON_UNQUOTE(JSON_EXTRACT(b.mapping_json,'$.recordColumn')) "
+                        + "WHERE r.organization_id=? AND r.card_id=? AND b.source_key=? AND b.status='confirmed' "
+                        + "AND r.detail_key IS NOT NULL AND f.header_name<>''",
+                organizationId, cardId, sourceKey)) {
+            String key = s(row, "detailKey");
+            identifiers.computeIfAbsent(key, ignored -> new LinkedHashMap<>()).put(s(row, "fieldKey"), key);
+        }
+        return identifiers;
     }
 
     private Map<String,Object> projectMembership(Actor actor, String customerId, String sourceKey,
@@ -834,7 +867,7 @@ public class CrmService {
         for (String key : CrmPermissions.PROFILE_FIELDS) {
             if (!readable(profile, key)) continue;
             String column = profileColumn(key);
-            item.put(key, row.get(column));
+            item.put(key, row.get(column.equals("profile_source") ? "profileSource" : column));
         }
         item.put("profileReadable", profile == null || !profile.isEmpty());
         return item;

@@ -129,8 +129,11 @@ async function crmImportPreview() {
 }
 
 const crmImportStatus = value => ({preview:'待确认', confirmed:'已确认', failed:'无法预览',
-  new:'新增', updated:'更新', unchanged:'无变化', conflict:'待处理', error:'错误', restored:'恢复'})[value] || '待处理';
+  new:'新增', updated:'更新', update:'更新', unchanged:'无变化', conflict:'待处理',
+  error:'错误', restore:'待恢复', restored:'已恢复'})[value] || '待处理';
 const crmImportKind = value => value === 'company' ? '企业' : '个人';
+const crmImportCandidates = issue =>
+  (issue.details || []).filter(item => item && typeof item === 'object' && item.id);
 
 function crmImportRender() {
   const batch = crmCurrentBatch;
@@ -147,6 +150,7 @@ function crmImportRender() {
   overview.textContent = `客户 ${totals.customers ?? 0} · 新增 ${totals.createdCustomers ?? totals.newCustomers ?? 0} · 更新 ${totals.updatedCustomers ?? 0} · 明细 ${totals.details ?? 0}`;
   box.append(overview);
   for (const issue of [...(preview.rowIssues || []), ...(preview.issues || [])]) {
+    if (crmImportCandidates(issue).length) continue;
     const line = document.createElement('p'); line.className = 'error';
     line.textContent = `第 ${issue.rowNo || (issue.rows || []).join('、')} 行：${issue.message || '需要处理'}`;
     box.append(line);
@@ -167,18 +171,23 @@ function crmImportRender() {
       line.textContent = `${crmImportStatus(detail.action)} ${values}`;
       card.append(line);
     }
-    const candidates = (customer.issues || []).flatMap(issue =>
-      (issue.details || []).filter(item => item && typeof item === 'object' && item.id));
-    if (candidates.length) {
+    for (const issue of customer.issues || []) {
+      const candidates = crmImportCandidates(issue);
+      if (!candidates.length) continue;
+      const description = document.createElement('p');
+      description.id = `crm-import-match-${issue.rowNo}`;
+      description.className = 'error';
+      description.textContent = `第 ${issue.rowNo} 行：${issue.message}`;
       const select = document.createElement('select');
       select.setAttribute('aria-label', customer.userName + '的匹配客户');
+      select.setAttribute('aria-describedby', description.id);
       select.add(new Option('请选择匹配客户', ''));
       for (const candidate of candidates) {
         select.add(new Option(`${candidate.name} · ${crmImportKind(candidate.kind)} · ${candidate.phone || candidate.email || '无联系方式'}`, candidate.id));
       }
       const button = document.createElement('button'); button.type = 'button'; button.textContent = '确认匹配';
-      button.onclick = () => crmImportResolve((customer.rows || [])[0], select.value);
-      card.append(select, button);
+      button.onclick = () => crmImportResolve(issue.rowNo, select.value);
+      card.append(description, select, button);
     }
     if (customer.newCustomer) {
       const kind = document.createElement('select');
