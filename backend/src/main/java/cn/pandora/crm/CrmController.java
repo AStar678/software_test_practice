@@ -44,7 +44,8 @@ public class CrmController {
         return writes.run(actor, key, "PUT /crm/grants", input, null,
                 ModuleWrites.Module.CUSTOMER_BUSINESS,
                 () -> permissions.requireFounder(actor),
-                () -> permissions.putGrant(actor, input));
+                () -> input.containsKey("grants") ? permissions.putGrants(actor, input)
+                        : permissions.putGrant(actor, input));
     }
 
     @DeleteMapping("/grants/{id}")

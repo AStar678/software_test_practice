@@ -85,7 +85,7 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
         final section = widget.section ?? 'customers';
         final allowed = summary['entryVisible'] == true && switch (section) {
           'customers' => canBrowse,
-          'grants' => founder,
+          'grants' || 'activeGrants' => founder,
           _ => false,
         };
         if (!allowed) {
@@ -93,19 +93,17 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
               child: EmptyView(message: '当前账号无权访问此页面'));
         }
         final browseKey = (epoch, _browseAuthority(summary));
+        if (section == 'grants' || section == 'activeGrants') {
+          return CrmGrantsView(key: ValueKey(epoch), current: section == 'activeGrants');
+        }
         return PandoraPage(
-          title: switch (section) {
-            'grants' => '客户授权',
-            _ => '客户管理',
-          },
+          title: '客户管理',
           showBack: true,
           actions: [IconButton(
             tooltip: '刷新权限', icon: const Icon(Icons.refresh),
             onPressed: () => ref.invalidate(crmSummaryProvider),
           )],
-          child: switch (section) {
-            'grants' => const CrmGrantsView(),
-            _ => PageStorage(bucket: customerStorage, child: CrmCustomerList(
+          child: PageStorage(bucket: customerStorage, child: CrmCustomerList(
               key: ValueKey(browseKey),
               summary: summary,
               initialQuery: customerQuery,
@@ -115,7 +113,6 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
                 customerFilter = filter;
               },
             )),
-          },
         );
       },
     );
@@ -241,7 +238,8 @@ class _CrmCustomerListState extends ConsumerState<CrmCustomerList> {
       ]),
       Wrap(spacing: 8, children: [
         if (widget.summary['founder'] == true) ...[
-          TextButton(onPressed: () => context.push('/business/grants'), child: const Text('授权')),
+          TextButton(onPressed: () => context.push('/business/grants'), child: const Text('给予授权')),
+          TextButton(onPressed: () => context.push('/business/grants/current'), child: const Text('当前生效授权')),
         ],
       ]),
     ])),

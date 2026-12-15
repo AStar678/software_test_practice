@@ -7,6 +7,63 @@ import 'crm_api.dart';
 
 final crmApiProvider = Provider<CrmApi>((ref) => CrmApi(ref.watch(apiClientProvider)));
 
+typedef CrmAccess = ({String customerId, String category, String action});
+
+final crmAccessProvider = Provider.autoDispose.family<bool, CrmAccess>((ref, access) {
+  final summary = ref.watch(crmSummaryProvider);
+  final now = ref.watch(_crmGrantClockProvider).value;
+  return _crmAllows(summary, access, now);
+});
+
+final _crmGrantClockProvider = StreamProvider.autoDispose<DateTime?>((ref) {
+  final data = ref.watch(crmSummaryProvider.select((summary) => summary.asData?.value));
+  final now = DateTime.tryParse(data?['serverNow']?.toString() ?? '');
+  if (now == null) return Stream.value(null);
+  final grants = data?['grants'];
+  final deadlines = grants is List
+      ? grants.whereType<Map>()
+          .map((grant) => DateTime.tryParse(grant['expiresAt']?.toString() ?? ''))
+          .whereType<DateTime>().where((end) => end.isAfter(now)).toSet().toList()
+      : <DateTime>[];
+  deadlines.sort();
+  final clock = StreamController<DateTime?>();
+  clock.add(now);
+  final timers = <Timer>[];
+  for (final end in deadlines) {
+    timers.add(Timer(end.difference(now), () => clock.add(end)));
+  }
+  ref.onDispose(() {
+    for (final timer in timers) {
+      timer.cancel();
+    }
+    unawaited(clock.close());
+  });
+  return clock.stream;
+});
+
+bool _crmAllows(AsyncValue<Map<String, Object?>> summary, CrmAccess access, DateTime? now) {
+  final data = summary.asData?.value;
+  if (data == null || data['entryVisible'] != true) return false;
+  if (data['founder'] == true) return true;
+  final scope = data['customerScope'];
+  if (scope is! Map || (scope['all'] != true &&
+      !(scope['customerIds'] is List && (scope['customerIds'] as List).contains(access.customerId)))) {
+    return false;
+  }
+  final grants = data['grants'];
+  if (grants is! List) return false;
+  final scoped = grants.whereType<Map>().where((grant) {
+    final end = DateTime.tryParse(grant['expiresAt']?.toString() ?? '');
+    return (grant['allCustomers'] == true || grant['customerId'] == access.customerId) &&
+        (end == null || now == null || end.isAfter(now));
+  });
+  return scoped.any((grant) => grant['category'] == 'profile' &&
+      grant['action'] == 'read' && (grant['collection'] == true || grant['fieldKey'] == 'name')) &&
+      scoped.any((grant) =>
+      grant['category'] == access.category && grant['action'] == access.action &&
+      grant['collection'] == true);
+}
+
 final crmSummaryProvider = FutureProvider.autoDispose<Map<String, Object?>>((ref) async {
   ref.watch(accountEpochProvider);
   final api = ref.watch(crmApiProvider);

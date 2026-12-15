@@ -15,6 +15,25 @@ T? _firstOrNull<T>(Iterable<T> rows, bool Function(T row) test) {
   return null;
 }
 
+typedef _SourceRecord = ({String id, Map<String, Object?> fields,
+  List<Map<String, Object?>> benefits, List<Map<String, Object?>> contributions});
+
+List<_SourceRecord> _records(Map<String, Object?> source) => [
+  if (crmMap(source['summary']).isNotEmpty)
+    (id: 'summary', fields: crmMap(source['summary']), benefits: const [], contributions: const []),
+  for (final row in crmRows(source['details']))
+    (id: crmText(row['id']), fields: crmMap(row['fields']), benefits: const [], contributions: const []),
+  for (final row in crmRows(source['memberships']))
+    (id: 'membership:${row['id']}', fields: crmMap(row['fields']),
+      benefits: crmRows(row['benefits']), contributions: const []),
+  for (final row in crmRows(source['legacyHistory']))
+    (id: 'history:${row['id']}', fields: {
+      if (row.containsKey('title')) 'record_title': row['title'],
+      if (row.containsKey('businessDate')) 'record_date': row['businessDate'],
+      if (row.containsKey('status')) 'record_status': row['status'],
+    }, benefits: const [], contributions: crmRows(row['contributions'])),
+];
+
 class CrmSourceListPage extends ConsumerWidget {
   const CrmSourceListPage({super.key, required this.customerId, required this.sourceKey});
   final String customerId;
@@ -40,64 +59,25 @@ class CrmSourceListPage extends ConsumerWidget {
       return const PandoraPage(title: '来源记录', showBack: true,
           child: EmptyView(message: '当前无可见来源记录'));
     }
-    final details = crmRows(source['details']);
-    final memberships = crmRows(source['memberships']);
-    final legacy = crmRows(source['legacyHistory']);
-    final labels = crmMap(source['fieldLabels']);
+    final records = _records(source);
     return PandoraPage(
       title: crmText(source['name']).isEmpty ? '来源记录' : crmText(source['name']),
       showBack: true,
-      child: details.isEmpty && memberships.isEmpty && legacy.isEmpty
+      child: records.isEmpty
           ? const EmptyView(message: '暂无来源记录')
           : ListView(
+              key: PageStorageKey((customerId, sourceKey)),
               padding: const EdgeInsets.all(16),
               children: [
-                for (var index = 0; index < details.length; index++)
-                  Builder(builder: (context) {
-                    final detail = details[index];
-                    final fields = crmMap(detail['fields']);
-                    final preview = fields.entries.take(2)
-                        .map((entry) => '${crmLabel(labels[entry.key] ?? entry.key)}：${entry.value}')
-                        .join(' · ');
-                    return ListTile(
-                      leading: ListOrdinal(index + 1),
-                      title: Text('记录 ${index + 1}'),
-                      subtitle: preview.isEmpty ? null : Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/business/customers/$customerId/sources/${Uri.encodeComponent(sourceKey)}/records/${Uri.encodeComponent(crmText(detail['id']))}'),
-                    );
-                  }),
-                for (final membership in memberships) _MembershipSummary(membership),
-                for (final record in legacy)
+                for (final (index, record) in records.indexed)
                   ListTile(
-                    leading: const Icon(Icons.history),
-                    title: Text(crmText(record['title'])),
-                    subtitle: Text('${crmText(record['businessDate'])} · ${crmLabel(record['status'])}'),
+                    title: Text('记录 ${index + 1}'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/business/customers/$customerId/sources/${Uri.encodeComponent(sourceKey)}/records/${Uri.encodeComponent(record.id)}'),
                   ),
               ],
             ),
     );
-  }
-}
-
-class _MembershipSummary extends StatelessWidget {
-  const _MembershipSummary(this.membership);
-  final Map<String, Object?> membership;
-  @override
-  Widget build(BuildContext context) {
-    final fields = crmMap(membership['fields']);
-    return Card(child: ExpansionTile(
-      title: Text(crmText(fields['membership_type']).isEmpty ? '会员记录' : crmText(fields['membership_type'])),
-      subtitle: Text([crmText(fields['start_date']), crmText(fields['end_date'])]
-          .where((value) => value.isNotEmpty).join(' — ')),
-      children: [
-        for (final entry in fields.entries)
-          ListTile(dense: true, title: Text(crmLabel(entry.key)), subtitle: Text(crmText(entry.value))),
-        for (final benefit in crmRows(membership['benefits']))
-          ListTile(dense: true, title: Text(crmText(crmMap(benefit['fields'])['benefit_name']).isEmpty
-              ? '会员权益' : crmText(crmMap(benefit['fields'])['benefit_name']))),
-      ],
-    ));
   }
 }
 
@@ -123,28 +103,41 @@ class CrmSourceRecordPage extends ConsumerWidget {
           child: EmptyView(message: '当前账号无权查看客户资料'));
     }
     final source = _firstOrNull(crmRows(data['sources']), (row) => row['sourceKey'] == sourceKey);
-    final details = crmRows(source?['details']);
-    final detail = _firstOrNull(details, (row) => row['id'] == recordId);
-    if (source == null || detail == null) {
+    final records = source == null ? <_SourceRecord>[] : _records(source);
+    final index = records.indexWhere((record) => record.id == recordId);
+    if (source == null || index < 0) {
       return const PandoraPage(title: '来源详情', showBack: true,
           child: EmptyView(message: '该来源记录不存在或已无权查看'));
     }
     final labels = crmMap(source['fieldLabels']);
-    final fields = crmMap(detail['fields']);
+    final record = records[index];
+    Iterable<Widget> fields(Map<String, Object?> values) sync* {
+      for (final entry in values.entries) {
+        yield ListTile(dense: true,
+          title: Text(crmText(labels[entry.key]).isEmpty
+              ? crmSourceFieldLabels[entry.key] ?? '资料' : crmText(labels[entry.key])),
+          subtitle: Text(crmSourceValue(entry.key, entry.value)));
+      }
+    }
     return PandoraPage(
       title: crmText(source['name']).isEmpty ? '来源详情' : crmText(source['name']),
       showBack: true,
       child: ListView(padding: const EdgeInsets.all(16), children: [
-        Text('记录 ${details.indexWhere((row) => row['id'] == recordId) + 1}',
+        Text('记录 ${index + 1}',
             style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
-        for (final entry in fields.entries)
-          ListTile(
-            dense: true,
-            title: Text(crmLabel(labels[entry.key] ?? entry.key)),
-            subtitle: Text(crmText(entry.value)),
-          ),
-        if (fields.isEmpty) const EmptyView(message: '当前无可见字段'),
+        ...fields(record.fields),
+        for (final benefit in record.benefits) ...[
+          const Divider(),
+          ...fields(crmMap(benefit['fields'])),
+          for (final fulfillment in crmRows(benefit['fulfillments'])) ...[
+            const Divider(),
+            ...fields(crmMap(fulfillment['fields'])),
+          ],
+        ],
+        for (final row in record.contributions)
+          ListTile(dense: true, title: Text(row['role'] == 'owner' ? '负责人' : '参与者'),
+              subtitle: Text(crmText(row['employeeName']))),
       ]),
     );
   }

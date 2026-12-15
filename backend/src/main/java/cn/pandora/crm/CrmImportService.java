@@ -20,6 +20,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -42,6 +44,8 @@ import static cn.pandora.common.Db.s;
 public class CrmImportService {
     public static final Duration PREVIEW_TTL = Duration.ofHours(24);
     private static final int MAX_RESOLUTIONS = 5000;
+    private static final String GENERATED_RECORD_FIELD = "batch_row_identity";
+    private static final int GENERATED_RECORD_VERSION = 2;
 
     private final Db db;
     private final CrmPermissions permissions;
@@ -159,7 +163,7 @@ public class CrmImportService {
             positions.put(key, index);
         }
         if (recordColumn == null || recordColumn.isBlank()) {
-            selected.add(new CrmCatalog.Field("batch_row_identity", "", "记录标识", "text", "detail",
+            selected.add(new CrmCatalog.Field(GENERATED_RECORD_FIELD, "", "记录标识", "text", "detail",
                     false, false, true, true, true, true, headers.size()));
         }
         CrmCatalog.Field matching = selected.stream().filter(CrmCatalog.Field::matchingKey).findFirst().orElseThrow();
@@ -169,6 +173,9 @@ public class CrmImportService {
         stored.put("indexByField", positions);
         stored.put("nameColumn", nameColumn);
         stored.put("recordColumn", recordColumn == null ? "" : recordColumn);
+        if (recordColumn == null || recordColumn.isBlank()) {
+            stored.put("generatedRecordVersion", GENERATED_RECORD_VERSION);
+        }
         stored.put("fileHash", hash);
         return new Mapping(selected, checked, stored);
     }
@@ -177,6 +184,9 @@ public class CrmImportService {
         if (batch.get("mappingJson") == null)
             throw new ApiException(409, "IMPORT_LEGACY_PREVIEW", "旧版预览请重新上传文件");
         Map<String,Object> stored = db.parse(s(batch, "mappingJson"));
+        if ("".equals(str(stored.get("recordColumn"))) &&
+                intOf(stored.get("generatedRecordVersion")) != GENERATED_RECORD_VERSION)
+            throw new ApiException(409, "IMPORT_LEGACY_PREVIEW", "旧版预览请重新上传文件");
         List<CrmCatalog.Field> fields = new ArrayList<>();
         for (var row : maps(stored.get("fields"))) {
             fields.add(new CrmCatalog.Field(str(row.get("key")), str(row.get("header")), str(row.get("label")),
@@ -201,10 +211,10 @@ public class CrmImportService {
             throw new ApiException(400, error.code, error.getMessage());
         }
         CrmCatalog.Source source = selectSource(actor, sourceKey, sourceName);
-        Mapping mapping = prepareMapping(source, sheet.headers(), nameColumn, recordColumn, labels, sha256(content));
+        String hash = sha256(content);
+        Mapping mapping = prepareMapping(source, sheet.headers(), nameColumn, recordColumn, labels, hash);
         List<CrmCatalog.Field> fields = mapping.fields();
         String fileNameClean = cleanFileName(fileName);
-        String hash = sha256(content);
         HeaderCheck headers = mapping.headers();
         String batchId = Db.id();
         Map<String,Object> batch = new LinkedHashMap<>();
@@ -225,9 +235,16 @@ public class CrmImportService {
             return batchView(actor, batchId);
         }
 
+        boolean generated = mapping.stored().containsKey("generatedRecordVersion");
+        Map<Integer,String> legacyKeys = generated
+                ? legacyRecordKeys(actor.organizationId(), source.key(), hash, sheet.name(), nameColumn) : Map.of();
+        String fallbackPrefix = generated ? "row_" +
+                sha256(db.json(List.of(hash, sheet.name(), nameColumn)).getBytes(StandardCharsets.UTF_8)) + "_" : null;
         List<Map<String,Object>> drafts = new ArrayList<>();
         for (var row : sheet.rows()) {
-            Map<String,Object> draft = draft(fields, headers, row, hash);
+            String fallbackKey = generated
+                    ? legacyKeys.getOrDefault(row.rowNo(), fallbackPrefix + row.rowNo()) : null;
+            Map<String,Object> draft = draft(fields, headers, row, fallbackKey);
             drafts.add(draft);
             insertRow(actor, batchId, draft);
         }
@@ -263,9 +280,20 @@ public class CrmImportService {
                     actor.organizationId(), batchId, rowNo);
             if (row == null) throw new ApiException(404, "IMPORT_ROW_NOT_FOUND", "预览中不存在该行");
             String customerId = resolution.containsKey("customerId") ? str(resolution.get("customerId")) : null;
-            if (customerId != null && db.find("SELECT id FROM customers WHERE organization_id=? AND id=?",
-                    actor.organizationId(), customerId) == null)
-                throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在");
+            if (customerId != null) {
+                var stored = maps(db.parse(s(batch, "planJson")).get("customers")).stream()
+                        .filter(group -> group.get("rows") instanceof List<?> rows
+                                && rows.stream().anyMatch(number -> intOf(number) == rowNo))
+                        .findFirst().orElse(null);
+                var previewMatch = stored == null ? Map.<String,Object>of() : map(stored.get("customerMatch"));
+                String name = stored == null ? null : str(stored.get("userName"));
+                if (name == null ||
+                        !previewMatch.equals(customerMatch(actor.organizationId(), source.key(), name,
+                                customersByName(actor.organizationId(), name))) ||
+                        (!map(previewMatch.get("candidates")).containsKey(customerId) &&
+                                !offeredOwner(actor.organizationId(), source.key(), stored, row, customerId)))
+                    throw stale("所选客户不在当前预览候选范围，请重新预览");
+            }
             String kind = str(resolution.get("newCustomerKind"));
             if (kind != null && !Set.of("personal", "company").contains(kind))
                 throw new ApiException(400, "INVALID_INPUT", "客户类型无效");
@@ -280,6 +308,8 @@ public class CrmImportService {
                     if (field == null) throw new ApiException(400, "INVALID_INPUT", "字段不存在：" + key);
                     if (field.matchingKey())
                         throw new ApiException(400, "INVALID_INPUT", "客户名称不能通过行处理修改");
+                    if (GENERATED_RECORD_FIELD.equals(key))
+                        throw new ApiException(400, "INVALID_INPUT", "系统生成的记录标识不能修改");
                     if (entry.getValue() == null) fieldOverrides.put(key, null);
                     else if (entry.getValue() instanceof Map<?,?> || entry.getValue() instanceof List<?>)
                         throw new ApiException(400, "INVALID_INPUT", "字段值格式不正确：" + field.header());
@@ -416,18 +446,10 @@ public class CrmImportService {
             boolean newCustomer = boolOf(customer.get("newCustomer"));
             String userName = str(customer.get("userName"));
             String customerId = str(customer.get("customerId"));
-            String alias = aliasCustomer(organizationId, source.key(), userName);
-            if (newCustomer) {
-                if (!customersByName(organizationId, userName).isEmpty())
-                    throw stale("客户「" + userName + "」已在预览后创建，请重新预览");
-                if (alias != null) throw stale("客户「" + userName + "」的来源名称已在预览后被确认，请重新预览");
-            } else {
-                if (customerId == null || db.find("SELECT id FROM customers WHERE organization_id=? AND id=?",
-                        organizationId, customerId) == null)
-                    throw stale("客户「" + userName + "」已不存在，请重新预览");
-                if (alias != null && !alias.equals(customerId))
-                    throw stale("客户「" + userName + "」的来源名称已指向其他客户，请重新预览");
-            }
+            var match = customerMatch(organizationId, source.key(), userName,
+                    customersByName(organizationId, userName));
+            if (!match.equals(map(customer.get("customerMatch"))))
+                throw stale("客户「" + userName + "」的匹配对象已变化，请重新预览");
             Map<String,Object> card = map(customer.get("card"));
             boolean cardExists = boolOf(card.get("exists"));
             if (cardExists) {
@@ -443,13 +465,20 @@ public class CrmImportService {
             }
             for (Map<String,Object> detail : maps(customer.get("details"))) {
                 String detailKey = str(detail.get("detailKey"));
+                var owners = recordOwners(organizationId, source.key(), detailKey);
+                if (!owners.equals(maps(detail.get("owners")))
+                        || owners.stream().anyMatch(owner -> !Objects.equals(s(owner, "customerId"), customerId)))
+                    throw stale("订单或明细「" + detailKey + "」的归属已变化，请重新预览");
                 String id = str(detail.get("id"));
                 if (id != null) {
                     var row = db.find("SELECT d.*,c.customer_id,c.source_key FROM customer_source_details d "
                                     + "JOIN customer_source_cards c ON c.organization_id=d.organization_id AND c.id=d.card_id "
                                     + "WHERE d.organization_id=? AND d.id=?",
                             organizationId, id);
-                    if (row == null || n(row, "rowVersion") != longOf(detail.get("rowVersion")))
+                    if (row == null || !Objects.equals(s(row, "customerId"), customerId)
+                            || !source.key().equals(s(row, "sourceKey"))
+                            || !detailKey.equals(s(row, "detailKey"))
+                            || n(row, "rowVersion") != longOf(detail.get("rowVersion")))
                         throw stale("订单或明细「" + detailKey + "」在预览后已变化，请重新预览");
                     boolean deleted = row.get("deletedAt") != null;
                     if (deleted != boolOf(detail.get("deleted")))
@@ -459,13 +488,6 @@ public class CrmImportService {
                                     + "AND detail_key=?", organizationId, str(card.get("id")), detailKey) != null)
                         throw stale("订单或明细「" + detailKey + "」在预览后已存在，请重新预览");
                 }
-                var owner = db.find("SELECT c.customer_id FROM customer_source_details d "
-                                + "JOIN customer_source_cards c ON c.organization_id=d.organization_id AND c.id=d.card_id "
-                                + "WHERE d.organization_id=? AND c.source_key=? AND d.detail_key=? "
-                                + "AND d.deleted_at IS NULL AND d.card_id<>? LIMIT 1",
-                        organizationId, source.key(), detailKey, cardExists ? str(card.get("id")) : "");
-                if (owner != null && !Objects.equals(s(owner, "customerId"), customerId))
-                    throw stale("订单或明细「" + detailKey + "」已被其他客户使用，请重新预览");
             }
         }
     }
@@ -632,8 +654,31 @@ public class CrmImportService {
 
     // ---- Preview planning.
 
+    private Map<Integer,String> legacyRecordKeys(String organizationId, String sourceKey, String hash,
+                                                 String sheetName, String nameColumn) {
+        Map<Integer,String> keys = new HashMap<>();
+        Set<Integer> seenRows = new HashSet<>();
+        // A legacy key could be shared by multiple sheets. Its latest confirmation identifies
+        // the configuration that last used the surviving record.
+        for (var row : db.list("SELECT r.row_no,r.detail_key,b.sheet_name,"
+                        + "JSON_UNQUOTE(JSON_EXTRACT(b.mapping_json,'$.nameColumn')) AS name_column "
+                        + "FROM crm_import_batches b JOIN crm_import_rows r "
+                        + "ON b.organization_id=r.organization_id AND b.id=r.batch_id "
+                        + "JOIN customer_source_details d "
+                        + "ON d.organization_id=r.organization_id AND d.card_id=r.card_id AND d.detail_key=r.detail_key "
+                        + "WHERE b.organization_id=? AND b.source_key=? AND b.file_hash=? AND b.status='confirmed' "
+                        + "AND JSON_UNQUOTE(JSON_EXTRACT(b.mapping_json,'$.recordColumn'))='' "
+                        + "AND BINARY r.detail_key=CONCAT('file_',b.file_hash,'_',r.row_no) "
+                        + "ORDER BY b.confirmed_at DESC,b.id DESC,r.row_no", organizationId, sourceKey, hash)) {
+            int rowNo = (int) n(row, "rowNo");
+            if (seenRows.add(rowNo) && sheetName.equals(s(row, "sheetName")) && nameColumn.equals(s(row, "nameColumn")))
+                keys.put(rowNo, s(row, "detailKey"));
+        }
+        return keys;
+    }
+
     private Map<String,Object> draft(List<CrmCatalog.Field> fields, HeaderCheck headers,
-                                     CrmExcelReader.RowValue row, String fileHash) {
+                                     CrmExcelReader.RowValue row, String fallbackKey) {
         Map<String,Object> raw = new LinkedHashMap<>();
         Map<String,Object> kinds = new LinkedHashMap<>();
         Map<String,Integer> cells = new LinkedHashMap<>();
@@ -646,9 +691,9 @@ public class CrmImportService {
             raw.put(field.key(), rawValue(field, cell));
             kinds.put(field.key(), kindHint(cell));
         }
-        if (fields.stream().anyMatch(field -> "batch_row_identity".equals(field.key()))) {
-            raw.put("batch_row_identity", "file_" + fileHash + "_" + row.rowNo());
-            kinds.put("batch_row_identity", "text");
+        if (fallbackKey != null) {
+            raw.put(GENERATED_RECORD_FIELD, fallbackKey);
+            kinds.put(GENERATED_RECORD_FIELD, "text");
         }
         Map<String,Object> resolved = new LinkedHashMap<>();
         return buildDraft(fields, headers.matching(), row.rowNo(), raw, kinds, cells, resolved);
@@ -765,6 +810,7 @@ public class CrmImportService {
         List<Map<String,Object>> allIssues = new ArrayList<>();
         List<Map<String,Object>> allWarnings = new ArrayList<>();
         Map<Integer,Map<String,Object>> rowStates = new LinkedHashMap<>();
+        Set<String> plannedRecords = new HashSet<>();
         Map<String,List<Map<String,Object>>> grouped = new LinkedHashMap<>();
         for (Map<String,Object> draft : drafts) {
             String userName = str(draft.get("userName"));
@@ -784,6 +830,15 @@ public class CrmImportService {
             String action = "unchanged";
             if (valid.isEmpty()) continue;
 
+            Map<String,List<Map<String,Object>>> detailGroups = new LinkedHashMap<>();
+            Map<String,List<Map<String,Object>>> ownersByKey = new HashMap<>();
+            for (var row : valid) {
+                String key = str(row.get("detailKey"));
+                if (key == null || key.isBlank()) continue;
+                detailGroups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(row);
+                ownersByKey.computeIfAbsent(key, value -> recordOwners(organizationId, source.key(), value));
+            }
+
             String resolvedCustomer = null;
             String resolvedKind = null;
             Set<String> resolvedCustomers = new LinkedHashSet<>();
@@ -800,11 +855,19 @@ public class CrmImportService {
                 resolvedCustomer = resolvedCustomers.iterator().next();
             }
             List<Map<String,Object>> current = customersByName(organizationId, userName);
-            String alias = aliasCustomer(organizationId, source.key(), userName);
+            var match = customerMatch(organizationId, source.key(), userName, current);
+            String alias = str(match.get("alias"));
             if (resolvedCustomer != null) {
-                var resolvedRow = db.find("SELECT id,kind FROM customers WHERE organization_id=? AND id=?",
-                        organizationId, resolvedCustomer);
-                if (resolvedRow == null) {
+                String selected = resolvedCustomer;
+                boolean ownsSelectedRecord = valid.stream().anyMatch(row -> {
+                    String key = str(row.get("detailKey"));
+                    return selected.equals(map(row.get("resolved")).get("customerId"))
+                            && ownersByKey.getOrDefault(key, List.of()).stream()
+                                    .anyMatch(owner -> selected.equals(s(owner, "customerId")));
+                });
+                var resolvedRow = lookupCandidate(organizationId, selected);
+                if (resolvedRow == null ||
+                        (!map(match.get("candidates")).containsKey(selected) && !ownsSelectedRecord)) {
                     groupIssues.add(issue(firstRow(valid), "CUSTOMER_NOT_FOUND", "选择处理的客户不存在",
                             null, null, null));
                 } else {
@@ -812,9 +875,14 @@ public class CrmImportService {
                     kind = s(resolvedRow, "kind");
                 }
             } else if (current.size() > 1) {
+                List<Map<String,Object>> candidates = new ArrayList<>(current.stream().map(this::candidate).toList());
+                if (alias != null && current.stream().noneMatch(row -> alias.equals(s(row, "id")))) {
+                    var historical = lookupCandidate(organizationId, alias);
+                    if (historical != null) candidates.add(candidate(historical));
+                }
                 groupIssues.add(issue(firstRow(valid), "AMBIGUOUS_CUSTOMER",
                         "用户名称匹配到多个客户，请选择要导入的客户", null, null, null,
-                        current.stream().map(this::candidate).toList()));
+                        candidates));
             } else if (current.size() == 1) {
                 String currentId = s(current.getFirst(), "id");
                 if (alias != null && !alias.equals(currentId)) {
@@ -878,18 +946,13 @@ public class CrmImportService {
             List<Map<String,Object>> detailPlans = new ArrayList<>();
             List<Map<String,Object>> detailDisplay = new ArrayList<>();
             CrmCatalog.Field detailKeyField = fields.stream().filter(CrmCatalog.Field::detailKey).findFirst().orElse(null);
-            Map<String,List<Map<String,Object>>> detailGroups = new LinkedHashMap<>();
-            if (detailKeyField != null) {
-                for (Map<String,Object> row : valid) {
-                    String key = str(row.get("detailKey"));
-                    if (key != null && !key.isBlank())
-                        detailGroups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(row);
-                }
-            }
             for (var detailGroup : detailGroups.entrySet()) {
                 String detailKey = detailGroup.getKey();
                 List<Map<String,Object>> detailRows = detailGroup.getValue();
                 Map<String,Object> detailValues = new LinkedHashMap<>();
+                if (!GENERATED_RECORD_FIELD.equals(detailKeyField.key())) {
+                    detailValues.put(detailKeyField.key(), detailKey);
+                }
                 for (CrmCatalog.Field field : fields) {
                     if (!"detail".equals(field.section()) || !field.importColumn() || field.readOnly()
                             || field.detailKey()) continue;
@@ -914,36 +977,21 @@ public class CrmImportService {
                     existing = db.find("SELECT * FROM customer_source_details WHERE organization_id=? AND card_id=? "
                                     + "AND detail_key=?", organizationId, s(cardRow, "id"), detailKey);
                 }
-                if (!newCustomer && targetCustomerId != null) {
-                    var owner = db.find("SELECT c.customer_id FROM customer_source_details d "
-                                    + "JOIN customer_source_cards c ON c.organization_id=d.organization_id AND c.id=d.card_id "
-                                    + "WHERE d.organization_id=? AND c.source_key=? AND d.detail_key=? "
-                                    + "AND d.deleted_at IS NULL AND d.card_id<>? LIMIT 1",
-                            organizationId, source.key(), detailKey,
-                            cardRow == null ? "" : s(cardRow, "id"));
-                    if (owner != null && !Objects.equals(s(owner, "customerId"), targetCustomerId)) {
-                        var ownerRow = db.find("SELECT id,kind,name,phone,email FROM customers WHERE organization_id=? AND id=?",
-                                organizationId, s(owner, "customerId"));
-                        groupIssues.add(issue(firstRow(detailRows), "SOURCE_OWNERSHIP_CONFLICT",
-                                "明细「" + detailKey + "」已属于其他客户，不能重复导入",
-                                detailKeyField.key(), detailKeyField.header(),
-                                cell(detailKeyField, firstRow(detailRows), cellIndex),
-                                ownerRow == null ? List.of() : List.of(candidate(ownerRow))));
-                    }
-                } else if (newCustomer) {
-                    var owner = db.find("SELECT c.customer_id FROM customer_source_details d "
-                                    + "JOIN customer_source_cards c ON c.organization_id=d.organization_id AND c.id=d.card_id "
-                                    + "WHERE d.organization_id=? AND c.source_key=? AND d.detail_key=? "
-                                    + "AND d.deleted_at IS NULL LIMIT 1", organizationId, source.key(), detailKey);
-                    if (owner != null) {
-                        var ownerRow = db.find("SELECT id,kind,name,phone,email FROM customers WHERE organization_id=? AND id=?",
-                                organizationId, s(owner, "customerId"));
-                        groupIssues.add(issue(firstRow(detailRows), "SOURCE_OWNERSHIP_CONFLICT",
-                                "明细「" + detailKey + "」已属于现有客户，不能作为新客户导入",
-                                detailKeyField.key(), detailKeyField.header(),
-                                cell(detailKeyField, firstRow(detailRows), cellIndex),
-                                ownerRow == null ? List.of() : List.of(candidate(ownerRow))));
-                    }
+                var owners = ownersByKey.get(detailKey);
+                int rowNo = firstRow(detailRows);
+                String target = targetCustomerId;
+                if (!plannedRecords.add(detailKey)) {
+                    groupIssues.add(issue(rowNo, "DETAIL_CONFLICT",
+                            "同一明细出现在不同客户名称下，请核对后重新预览",
+                            detailKeyField.key(), detailKeyField.header(), cell(detailKeyField, rowNo, cellIndex)));
+                }
+                if ((newCustomer || targetCustomerId != null) &&
+                        owners.stream().anyMatch(owner -> !Objects.equals(s(owner, "customerId"), target))) {
+                    var owner = owners.size() == 1 ? lookupCandidate(organizationId, s(owners.getFirst(), "customerId")) : null;
+                    groupIssues.add(issue(rowNo, "SOURCE_OWNERSHIP_CONFLICT",
+                            "明细「" + detailKey + "」已属于其他客户",
+                            detailKeyField.key(), detailKeyField.header(), cell(detailKeyField, rowNo, cellIndex),
+                            owner == null ? List.of() : List.of(candidate(owner))));
                 }
                 Map<String,Object> before = existing == null ? new LinkedHashMap<>()
                         : db.parse(s(existing, "dataJson"));
@@ -961,6 +1009,7 @@ public class CrmImportService {
                 else detailAction = "unchanged";
                 Map<String,Object> detailPlan = new LinkedHashMap<>();
                 detailPlan.put("detailKey", detailKey);
+                detailPlan.put("owners", owners);
                 detailPlan.put("action", detailAction);
                 detailPlan.put("id", existing == null ? null : s(existing, "id"));
                 detailPlan.put("rowVersion", existing == null ? null : n(existing, "rowVersion"));
@@ -978,6 +1027,7 @@ public class CrmImportService {
                 detailPlan.put("rowNumbers", rowsOf(detailRows));
                 detailPlans.add(detailPlan);
                 Map<String,Object> detailDisplayItem = new LinkedHashMap<>(detailPlan);
+                detailDisplayItem.remove("owners");
                 detailDisplay.add(detailDisplayItem);
             }
 
@@ -998,6 +1048,7 @@ public class CrmImportService {
             customerPlan.put("customerId", targetCustomerId);
             customerPlan.put("kind", kind);
             customerPlan.put("newCustomer", newCustomer);
+            customerPlan.put("customerMatch", match);
             customerPlan.put("card", card);
             customerPlan.put("summaryBefore", summaryBefore);
             customerPlan.put("summaryAfter", summaryAfter);
@@ -1493,6 +1544,50 @@ public class CrmImportService {
         var row = db.find("SELECT customer_id FROM crm_source_customer_aliases WHERE organization_id=? "
                 + "AND source_key=? AND BINARY source_name=?", organizationId, sourceKey, sourceName);
         return row == null ? null : s(row, "customerId");
+    }
+
+    private Map<String,Object> lookupCandidate(String organizationId, String id) {
+        return db.find("SELECT id,kind,name,phone,email FROM customers WHERE organization_id=? AND id=?",
+                organizationId, id);
+    }
+
+    private boolean offeredOwner(String organizationId, String sourceKey, Map<String,Object> preview,
+                                 Map<String,Object> row, String customerId) {
+        boolean offered = maps(preview.get("issues")).stream().anyMatch(issue ->
+                "SOURCE_OWNERSHIP_CONFLICT".equals(issue.get("code")) &&
+                intOf(issue.get("rowNo")) == n(row, "rowNo") &&
+                maps(issue.get("details")).stream().anyMatch(candidate -> customerId.equals(s(candidate, "id"))));
+        if (!offered) return false;
+        String key = s(row, "detailKey");
+        return maps(preview.get("details")).stream().anyMatch(detail ->
+                Objects.equals(key, detail.get("detailKey")) &&
+                maps(detail.get("owners")).equals(recordOwners(organizationId, sourceKey, key)));
+    }
+
+    private List<Map<String,Object>> recordOwners(String organizationId, String sourceKey, String detailKey) {
+        return db.list("SELECT d.id,c.customer_id,c.id AS card_id,u.name,"
+                        + "CAST(d.row_version AS CHAR) AS detail_version,CAST(c.row_version AS CHAR) AS card_version "
+                        + "FROM customer_source_details d JOIN customer_source_cards c "
+                        + "ON c.organization_id=d.organization_id AND c.id=d.card_id "
+                        + "JOIN customers u ON u.organization_id=c.organization_id AND u.id=c.customer_id "
+                        + "WHERE d.organization_id=? AND c.source_key=? AND d.detail_key=? "
+                        + "AND d.deleted_at IS NULL ORDER BY d.id", organizationId, sourceKey, detailKey);
+    }
+
+    private Map<String,Object> customerMatch(String organizationId, String sourceKey, String name,
+                                             List<Map<String,Object>> exact) {
+        String alias = aliasCustomer(organizationId, sourceKey, name);
+        Map<String,Object> candidates = new LinkedHashMap<>();
+        for (var row : exact) candidates.put(s(row, "id"), s(row, "name"));
+        if (alias != null && !candidates.containsKey(alias)) {
+            var row = lookupCandidate(organizationId, alias);
+            if (row != null) candidates.put(alias, s(row, "name"));
+        }
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("alias", alias);
+        result.put("exact", exact.stream().map(row -> s(row, "id")).toList());
+        result.put("candidates", candidates);
+        return result;
     }
 
     private Map<String,Object> candidate(Map<String,Object> customer) {
