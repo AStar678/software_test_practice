@@ -507,7 +507,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
   }
 
   bool _linkGrant(Map<String, Object?> summary, String action, Object? id) {
-    return summary['founder'] == true || crmRows(summary['grants']).any((grant) =>
+    return summary['founder'] == true || crmTaskLinkGrants(summary).any((grant) =>
         grant['category'] == 'task_link' && grant['action'] == action &&
         (grant['allCustomers'] == true || id == null || grant['customerId'] == id));
   }
@@ -525,7 +525,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
   TaskRecord? _currentUnprojectedTask() {
     final existing = _existing!;
     // 权限明确收回时立即放弃缓存，避免残留过期的关联入口。
-    final authority = ref.read(crmSummaryProvider).value;
+    final authority = ref.read(crmSummaryViewProvider).value;
     if (authority != null && authority['entryVisible'] != true) {
       _lastUnprojectedTask = null;
       return null;
@@ -552,7 +552,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
     final chosen = await showDialog<Map<String, Object?>>(
       context: context,
       builder: (_) => Consumer(builder: (context, ref, child) {
-        final authority = ref.watch(crmSummaryProvider);
+        final authority = ref.watch(crmSummaryViewProvider);
         // 轮询刷新期间保留上一份摘要，候选列表不会瞬间清空。
         final summary = authority.value;
         final visible = summary == null || !_current || !_canSetLink(summary)
@@ -572,7 +572,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
       ); }),
     );
     if (chosen == null || !mounted || !_current) return;
-    final authority = ref.read(crmSummaryProvider);
+    final authority = ref.read(crmSummaryViewProvider);
     final summary = authority.asData?.value;
     if (authority.isLoading || summary == null || !_canSetLink(summary) ||
         !_linkGrant(summary, 'create', chosen['id']) ||
@@ -1068,7 +1068,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
   Widget build(BuildContext context) {
     final existing = _existing;
     final authority = _metadataReady && (_can('customerId') || _customerId != null)
-        ? ref.watch(crmSummaryProvider) : null;
+        ? ref.watch(crmSummaryViewProvider) : null;
     // 5 秒权限轮询会把摘要置为 loading；保留上一份，避免关联客户区闪没。
     final summary = authority?.value;
     final needsUnprojectedTask = summary != null && existing != null &&

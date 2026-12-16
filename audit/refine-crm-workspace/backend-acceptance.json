@@ -1,0 +1,323 @@
+{
+  "updated": "2026-12-16T11:27:26.625593+00:00",
+  "change": "refine-crm-workspace",
+  "checks": [
+    {
+      "check": "fresh demo uses manifest 8",
+      "pass": true
+    },
+    {
+      "check": "fresh demo seeds neither retired report nor legacy task-link grants",
+      "pass": true
+    },
+    {
+      "check": "fresh demo seeds no service-need grant",
+      "pass": true
+    },
+    {
+      "check": "the founder relies on fixed founder authority, not customer grants",
+      "pass": true
+    },
+    {
+      "check": "Socrates starts with only Qinghe name and customer-task read grants",
+      "pass": true
+    },
+    {
+      "check": "name-coverage fixture starts without grants",
+      "pass": true
+    },
+    {
+      "check": "fresh demo has one linked task before fixtures",
+      "pass": true
+    },
+    {
+      "check": "the normal fixture stops before the current migration",
+      "pass": true
+    },
+    {
+      "check": "the pre-upgrade normal database has no synthetic customers",
+      "pass": true
+    },
+    {
+      "check": "the pre-upgrade normal database has no customer grants",
+      "pass": true
+    },
+    {
+      "check": "the pre-upgrade normal database has no demo employee or administrator credentials",
+      "pass": true
+    },
+    {
+      "check": "the pre-upgrade normal database has no demo identity",
+      "pass": true
+    },
+    {
+      "check": "an ordinary upgrade applies the current migration",
+      "pass": true
+    },
+    {
+      "check": "an ordinary upgrade injects no synthetic customers or grants",
+      "pass": true
+    },
+    {
+      "check": "an ordinary upgrade injects no demo employee or administrator credentials",
+      "pass": true
+    },
+    {
+      "check": "an ordinary upgrade writes no demo identity",
+      "pass": true
+    },
+    {
+      "check": "founder can log in",
+      "pass": true
+    },
+    {
+      "check": "limited employee can log in",
+      "pass": true
+    },
+    {
+      "check": "name-only employee can log in",
+      "pass": true
+    },
+    {
+      "check": "Socrates can log in",
+      "pass": true
+    },
+    {
+      "check": "company-scoped customer reads exclude the other company and its same-name customer",
+      "pass": true
+    },
+    {
+      "check": "active filter counts only an incomplete published current-version link in this company",
+      "pass": true
+    },
+    {
+      "check": "active discovery exposes no task content, count or assignee",
+      "pass": true
+    },
+    {
+      "check": "active filter composes with customer-name search",
+      "pass": true
+    },
+    {
+      "check": "completed and draft-only customers stay out of active search",
+      "pass": true
+    },
+    {
+      "check": "active filtering happens before offset and count",
+      "pass": true
+    },
+    {
+      "check": "customer pagination totals remain stable",
+      "pass": true
+    },
+    {
+      "check": "company scope keeps the same-name customer in the other company out of search",
+      "pass": true
+    },
+    {
+      "check": "founder can search authorized contact phone",
+      "pass": true
+    },
+    {
+      "check": "unauthorized contact phone does not participate in search",
+      "pass": true
+    },
+    {
+      "check": "name-only employee can be granted company-wide customer-name read",
+      "pass": true
+    },
+    {
+      "check": "name read alone opens the customer workspace",
+      "pass": true
+    },
+    {
+      "check": "name-only employee sees active status without task-read authority",
+      "pass": true
+    },
+    {
+      "check": "active status still does not grant customer-task detail",
+      "pass": true
+    },
+    {
+      "check": "name-only detail projects only its permitted profile key",
+      "pass": true
+    },
+    {
+      "check": "unpermitted customer sections are absent from the projection",
+      "pass": true
+    },
+    {
+      "check": "type read is separately grantable when name covers it",
+      "pass": true
+    },
+    {
+      "check": "granting type does not expose creation time",
+      "pass": true
+    },
+    {
+      "check": "creation time read is separately grantable",
+      "pass": true
+    },
+    {
+      "check": "creation time appears without update metadata or retired service need",
+      "pass": true
+    },
+    {
+      "check": "an authorized empty profile source can be granted",
+      "pass": true
+    },
+    {
+      "check": "authorized empty values remain present keys, not missing keys",
+      "pass": true
+    },
+    {
+      "check": "grant catalogue exposes creation time and retires service need",
+      "pass": true
+    },
+    {
+      "check": "grant listing excludes retired report and task-link categories",
+      "pass": true
+    },
+    {
+      "check": "founder detail also omits service need and update metadata",
+      "pass": true
+    },
+    {
+      "check": "service need is rejected on customer edit",
+      "pass": true
+    },
+    {
+      "check": "historical service-need value is preserved unchanged",
+      "pass": true
+    },
+    {
+      "check": "service need is rejected by the grant API",
+      "pass": true
+    },
+    {
+      "check": "Socrates demo authority is limited to Qinghe name and customer-task read",
+      "pass": true
+    },
+    {
+      "check": "Socrates can open the published linked tasks of Qinghe",
+      "pass": true
+    },
+    {
+      "check": "Socrates does not receive customer edit authority",
+      "pass": true
+    },
+    {
+      "check": "legacy task-link authority is separated from the CRM grant list",
+      "pass": true
+    },
+    {
+      "check": "CRM revoke refuses the isolated legacy task-link grant",
+      "pass": true
+    },
+    {
+      "check": "CRM grant creation refuses legacy task-link authority",
+      "pass": true
+    },
+    {
+      "check": "the demo employee has the explicit customer-task grant",
+      "pass": true
+    },
+    {
+      "check": "founder can remove explicit customer-task authority",
+      "pass": true
+    },
+    {
+      "check": "CRM task detail requires the explicit customer-task grant",
+      "pass": true
+    },
+    {
+      "check": "ordinary task detail still reads the customer through the legacy task-link grant",
+      "pass": true
+    },
+    {
+      "check": "a dependent grant without a covering name is refused and not stored",
+      "pass": true
+    },
+    {
+      "check": "a selected-customer finite name grant can be created",
+      "pass": true
+    },
+    {
+      "check": "a selected name grant cannot cover a company-wide dependent grant",
+      "pass": true
+    },
+    {
+      "check": "the scope-mismatched contact grant leaves no row",
+      "pass": true
+    },
+    {
+      "check": "the setup name grant can be revoked",
+      "pass": true
+    },
+    {
+      "check": "an under-covered batch rolls back both its name and dependent grants",
+      "pass": true
+    },
+    {
+      "check": "a covering name and dependent batch commits both with the same expiry",
+      "pass": true
+    },
+    {
+      "check": "a finite name grant cannot cover a long-term dependent",
+      "pass": true
+    },
+    {
+      "check": "a seven-day company-wide name grant is created",
+      "pass": true
+    },
+    {
+      "check": "a future selected name interval can be added",
+      "pass": true
+    },
+    {
+      "check": "a gap between company-wide and selected name intervals is refused",
+      "pass": true
+    },
+    {
+      "check": "continuous union of company-wide and selected name intervals covers a dependent",
+      "pass": true
+    },
+    {
+      "check": "both covering name intervals can be revoked",
+      "pass": true
+    },
+    {
+      "check": "revoking the name immediately disables the remaining dependent authority",
+      "pass": true
+    },
+    {
+      "check": "the revoked employee cannot open the dependent customer detail",
+      "pass": true
+    },
+    {
+      "check": "founder sees 林舟 with its business fields",
+      "pass": true
+    },
+    {
+      "check": "founder view of 林舟 omits retired/update metadata",
+      "pass": true
+    },
+    {
+      "check": "founder sees 青禾文创 with its business fields",
+      "pass": true
+    },
+    {
+      "check": "founder view of 青禾文创 omits retired/update metadata",
+      "pass": true
+    },
+    {
+      "check": "founder sees Qinghe task preview and follow-up context",
+      "pass": true
+    },
+    {
+      "check": "founder sees Linzhou without retired service need",
+      "pass": true
+    }
+  ],
+  "result": "PASS"
+}

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/company/company_date.dart';
+import '../../core/errors/app_error.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/state_views.dart';
@@ -20,9 +21,11 @@ class CrmGrantsView extends ConsumerStatefulWidget {
   ConsumerState<CrmGrantsView> createState() => _CrmGrantsViewState();
 }
 
-class _CrmGrantsViewState extends ConsumerState<CrmGrantsView> {
+class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
+    with WidgetsBindingObserver {
   Map<String, Object?>? data;
   Object? error;
+  bool saveError = false;
   bool busy = false;
   bool get current => widget.current;
   int step = 1;
@@ -45,10 +48,20 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView> {
   bool includeName = false;
 
   @override
-  void initState() { super.initState(); unawaited(load()); }
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(load());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(load());
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     refreshTimer?.cancel();
     super.dispose();
   }
@@ -59,7 +72,7 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView> {
       final response = await ref.read(crmApiProvider).get('/grants',
           current ? {'activeOnly': 'true'} : const {});
       if (!mounted || request != loadRequest) return;
-      setState(() { data = response; error = null; });
+      setState(() { data = response; error = null; saveError = false; });
       if (current) {
         refreshTimer?.cancel();
         final now = DateTime.tryParse(crmText(response['serverNow'])) ?? DateTime.now();
@@ -83,7 +96,7 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView> {
       }
     } catch (caught) {
       if (mounted && request == loadRequest) {
-        setState(() { error = caught; data = null; });
+        setState(() { error = caught; data = null; saveError = false; });
       }
     }
   }
@@ -147,11 +160,27 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView> {
   Future<void> grant() async {
     if (employee == null) return;
     if (category == 'source' && sourceKey == null) {
-      setState(() => error = StateError('请选择信息来源'));
+      setState(() {
+        busy = false;
+        saveError = true;
+        error = _validation('请选择信息来源');
+      });
       return;
     }
     if (expires != null && !expires!.isAfter(effective ?? DateTime.now())) {
-      setState(() => error = StateError('到期时间必须晚于生效时间'));
+      setState(() {
+        busy = false;
+        saveError = true;
+        error = _validation('到期时间必须晚于生效时间');
+      });
+      return;
+    }
+    if (needsName && !includeName && !_nameCoveredByExisting()) {
+      setState(() {
+        busy = false;
+        saveError = true;
+        error = _validation('请同时授予覆盖同一客户范围和期限的客户名称查看权');
+      });
       return;
     }
     setState(() { busy = true; error = null; });
@@ -170,20 +199,25 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView> {
           ..remove('sourceKey'),
         body,
       ]} : body;
-      final result = await ref.read(crmApiProvider).write('PUT', '/grants', input,
-          'crm-grant-${DateTime.now().microsecondsSinceEpoch}');
+      final keys = ref.read(operationKeysProvider);
+      final key = keys.keyFor(scope: 'crm-grant', method: 'PUT',
+          path: '/crm/grants', body: input.cast<String, Object?>());
+      await ref.read(crmApiProvider).write('PUT', '/grants', input, key);
+      keys.complete('crm-grant');
       if (!mounted) return;
-      final warnings = result['warnings'];
-      if (warnings is List && warnings.isNotEmpty) {
-        showSnack(context, warnings.contains('NAME_READ_REQUIRED')
-            ? '进入客户页还需要客户名称查看权' : '修改字段还需要该字段的查看权');
-      }
-      setState(() { busy = false; step = 1; employee = null; customer = null; });
+      setState(() {
+        busy = false;
+        saveError = false;
+        step = 1;
+        employee = null;
+        customer = null;
+        includeName = false;
+      });
       ref.invalidate(crmSummaryProvider);
       await load();
       if (mounted) showSnack(context, '授权已保存');
     } catch (caught) {
-      if (mounted) setState(() { busy = false; error = caught; });
+      if (mounted) setState(() { busy = false; saveError = true; error = caught; });
     }
   }
 
@@ -197,7 +231,7 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView> {
       await load();
       if (mounted) setState(() => busy = false);
     } catch (caught) {
-      if (mounted) setState(() { busy = false; error = caught; });
+      if (mounted) setState(() { busy = false; error = caught; saveError = false; });
     }
   }
 
@@ -216,7 +250,11 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView> {
       Widget stage(String title, Widget body, {VoidCallback? back}) => PandoraPage(
         title: title, showBack: true, onBack: back,
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          if (error != null) ErrorView(error: error!, onRetry: load),
+          if (error != null) ErrorView(
+            error: error!,
+            title: saveError ? '无法保存' : null,
+            onRetry: saveError ? grant : load,
+          ),
           body,
         ]),
       );
@@ -312,7 +350,65 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView> {
     ]);
   }
 
-  bool get needsName => category != 'profile' || (fieldKey != null && fieldKey != 'name');
+  bool get needsName {
+    if (category != 'profile' || action != 'read') return true;
+    final key = fieldKey;
+    return key != null && key.isNotEmpty && key != 'name';
+  }
+
+  ApiException _validation(String message) => ApiException(
+    kind: ApiErrorKind.validation,
+    message: message,
+    statusCode: 400,
+  );
+
+  DateTime _serverNow() {
+    return DateTime.tryParse(crmText(data?['serverNow']))?.toUtc() ??
+        DateTime.now().toUtc();
+  }
+
+  bool _nameCoveredByExisting() {
+    final targetEmployee = employee?.id;
+    final targetCustomer = customer?['id']?.toString();
+    final from = (effective ?? _serverNow()).toUtc();
+    final to = expires?.toUtc();
+    final intervals = <(DateTime, DateTime?)>[];
+    for (final row in items) {
+      if (row['employeeId'] != targetEmployee ||
+          row['category'] != 'profile' ||
+          row['action'] != 'read') {
+        continue;
+      }
+      final field = crmText(row['fieldKey']);
+      if (field.isNotEmpty && field != 'name') {
+        continue;
+      }
+      final rowCustomer = row['customerId']?.toString();
+      if (targetCustomer == null) {
+        if (row['allCustomers'] != true) {
+          continue;
+        }
+      } else if (row['allCustomers'] != true && rowCustomer != targetCustomer) {
+        continue;
+      }
+      final start = DateTime.tryParse(crmText(row['effectiveFrom']));
+      if (start == null) continue;
+      final end = DateTime.tryParse(crmText(row['expiresAt']));
+      intervals.add((start.toUtc(), end?.toUtc()));
+    }
+    intervals.sort((a, b) => a.$1.compareTo(b.$1));
+    var cursor = from;
+    for (final interval in intervals) {
+      if (interval.$2 != null && !interval.$2!.isAfter(cursor)) continue;
+      if (interval.$1.isAfter(cursor)) {
+        return to != null && !cursor.isBefore(to);
+      }
+      if (interval.$2 == null) return true;
+      if (interval.$2!.isAfter(cursor)) cursor = interval.$2!;
+      if (to != null && !cursor.isBefore(to)) return true;
+    }
+    return false;
+  }
 
   Widget _optionsStep() {
     final zone = ref.watch(companyTimeZoneProvider);
@@ -355,7 +451,11 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView> {
           trailing: TextButton(onPressed: () => pickDateTime(false), child: const Text('选择'))),
       if (needsName) CheckboxListTile(value: includeName,
         title: const Text('同时授予客户名称查看权'),
-        subtitle: const Text('进入客户页需要查看客户名称'),
+        subtitle: Text(includeName
+            ? '随本次授权一起提交'
+            : (_nameCoveredByExisting()
+                ? '已有名称授权可覆盖本次范围和期限'
+                : '本次客户范围和期限需要同时授予客户名称查看权')),
         onChanged: (value) => setState(() => includeName = value ?? false)),
       if (category == 'follow_up')
         const ListTile(dense: true, title: Text('查看与新增跟进日志分别授权')),

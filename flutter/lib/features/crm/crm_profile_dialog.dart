@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'crm_labels.dart';
 import 'crm_workspace_page.dart';
 
 class CrmProfileDialog extends StatefulWidget {
@@ -14,7 +15,7 @@ class CrmProfileDialog extends StatefulWidget {
 class _CrmProfileDialogState extends State<CrmProfileDialog> {
   final form = GlobalKey<FormState>();
   late final Map<String, TextEditingController> inputs = {
-    for (final field in const ['name', 'phone', 'email', 'serviceNeed'])
+    for (final field in const ['name', 'phone', 'email', 'profileSource', 'remarks'])
       field: TextEditingController(text: crmText(widget.existing?[field])),
   };
   late String kind = crmText(widget.existing?['kind']).isEmpty
@@ -36,12 +37,11 @@ class _CrmProfileDialogState extends State<CrmProfileDialog> {
           items: const [DropdownMenuItem(value: 'personal', child: Text('个人客户')),
             DropdownMenuItem(value: 'company', child: Text('企业客户'))],
           onChanged: (value) => setState(() => kind = value ?? kind)),
-        for (final field in const ['name', 'phone', 'email', 'serviceNeed'])
+        for (final field in const ['name', 'phone', 'email', 'profileSource', 'remarks'])
           if (widget.fields.contains(field)) TextFormField(
             controller: inputs[field],
-            decoration: InputDecoration(labelText: const {
-              'name': '名称', 'phone': '电话', 'email': '邮箱', 'serviceNeed': '服务需求',
-            }[field]),
+            maxLines: field == 'remarks' ? 3 : 1,
+            decoration: InputDecoration(labelText: crmProfileFieldLabels[field] ?? field),
             validator: field == 'name' ? (value) =>
                 value == null || value.trim().isEmpty ? '请输入客户名称' : null : null,
           ),
@@ -53,7 +53,7 @@ class _CrmProfileDialogState extends State<CrmProfileDialog> {
         if (!(form.currentState?.validate() ?? false)) return;
         final values = <String, Object?>{
           if (widget.fields.contains('kind')) 'kind': kind,
-          for (final field in const ['name', 'phone', 'email', 'serviceNeed'])
+          for (final field in const ['name', 'phone', 'email', 'profileSource', 'remarks'])
             if (widget.fields.contains(field)) field: inputs[field]!.text.trim(),
         };
         final existing = widget.existing;

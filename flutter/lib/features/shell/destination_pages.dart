@@ -82,7 +82,7 @@ class _MePageState extends ConsumerState<MePage> with WidgetsBindingObserver {
       ref.invalidate(crmSummaryProvider);
     });
     final user = ref.watch(currentUserProvider);
-    final crm = ref.watch(crmSummaryProvider);
+    final crm = ref.watch(crmSummaryViewProvider);
     final summary = crm.asData?.value;
     final expiry = summary?['nextGrantExpiry']?.toString();
     if (!crm.isLoading && expiry != scheduledExpiry) {

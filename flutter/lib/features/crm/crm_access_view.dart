@@ -24,6 +24,9 @@ class _CrmAccessViewState extends ConsumerState<CrmAccessView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(crmSummaryProvider);
+    });
   }
 
   @override
@@ -40,16 +43,18 @@ class _CrmAccessViewState extends ConsumerState<CrmAccessView>
   @override
   Widget build(BuildContext context) {
     final epoch = ref.watch(accountEpochProvider);
-    final summary = ref.watch(crmSummaryProvider);
+    final summary = ref.watch(crmSummaryViewProvider);
     if (ref.watch(crmAccessProvider(widget.access))) {
       return KeyedSubtree(key: ValueKey((epoch, widget.access)), child: widget.child);
     }
+    final data = summary.value;
     return PandoraPage(
       title: widget.title,
       showBack: true,
-      child: summary.isLoading ? const LoadingView()
+      child: data == null ? (summary.isLoading ? const LoadingView()
         : summary.hasError ? ErrorView(error: summary.error!,
             onRetry: () => ref.invalidate(crmSummaryProvider))
+            : const EmptyView(message: '当前账号无权查看'))
         : const EmptyView(message: '当前账号无权查看'),
     );
   }

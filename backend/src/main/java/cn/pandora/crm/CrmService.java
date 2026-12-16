@@ -71,6 +71,11 @@ public class CrmService {
         String query = trim(filters.get("q"), 200, "搜索内容");
         String kind = trim(filters.get("kind"), 12, "客户类型");
         if (kind != null && !Set.of("personal", "company").contains(kind)) throw invalid("客户类型无效");
+        String active = trim(filters.get("active"), 12, "活跃筛选");
+        if (active != null && !Set.of("true", "false", "active", "all", "1", "0")
+                .contains(active.toLowerCase(Locale.ROOT))) throw invalid("活跃筛选无效");
+        boolean activeOnly = active != null && Set.of("true", "active", "1")
+                .contains(active.toLowerCase(Locale.ROOT));
         int limit = limit(filters.get("limit")), offset = offset(filters.get("offset"));
         if (!scope.all() && scope.customerIds().isEmpty()) return page(List.of(), 0, limit, offset);
         StringBuilder where = new StringBuilder(" WHERE c.organization_id=?");
@@ -79,8 +84,14 @@ public class CrmService {
             where.append(" AND c.id IN (").append(placeholders(scope.customerIds().size())).append(")");
             args.addAll(scope.customerIds());
         }
-        List<Map<String,Object>> candidates = db.list("SELECT c.id,c.kind,c.name,c.phone,c.email,c.service_need,c.profile_source,"
-                + "c.row_version,c.created_at,c.updated_at FROM customers c" + where + " ORDER BY c.id", args.toArray());
+        if (activeOnly) {
+            where.append(" AND EXISTS (SELECT 1 FROM tasks t JOIN task_versions v "
+                    + "ON v.organization_id=t.organization_id AND v.id=t.current_version_id "
+                    + "WHERE t.organization_id=c.organization_id AND t.deleted_at IS NULL "
+                    + "AND t.execution_state<>'done' AND v.status='applied' AND v.customer_id=c.id)");
+        }
+        List<Map<String,Object>> candidates = db.list("SELECT c.id,c.kind,c.name,c.phone,c.email,c.profile_source,"
+                + "c.remarks,c.row_version,c.created_at FROM customers c" + where + " ORDER BY c.id", args.toArray());
         Map<String,List<Map<String,Object>>> contactsByCustomer = contactsFor(actor.organizationId(), candidateIds(candidates));
         List<Map<String,Object>> visible = new ArrayList<>();
         for (var row : candidates) {
@@ -108,8 +119,8 @@ public class CrmService {
     public Map<String,Object> customer(Actor actor, String id) {
         permissions.requireEmployee(actor);
         permissions.requireVisibleCustomer(actor, id);
-        var row = db.find("SELECT c.id,c.kind,c.name,c.phone,c.email,c.profile_source,c.remarks,c.service_need,"
-                + "c.row_version,c.created_at,c.updated_at FROM customers c WHERE c.organization_id=? AND c.id=?",
+        var row = db.find("SELECT c.id,c.kind,c.name,c.phone,c.email,c.profile_source,c.remarks,"
+                + "c.row_version,c.created_at FROM customers c WHERE c.organization_id=? AND c.id=?",
                 actor.organizationId(), id);
         if (row == null) throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在或无权查看");
         return projectCustomer(actor, row);
@@ -129,11 +140,11 @@ public class CrmService {
         if (!Set.of("personal", "company").contains(kind)) throw invalid("客户类型无效");
         String name = required(input.get("name"), "客户名称", 200);
         String id = Db.id();
-        db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,profile_source,remarks,service_need,created_by) "
-                        + "VALUES(?,?,?,?,?,?,?,?,?,?)", id, actor.organizationId(), kind, name,
+        db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,profile_source,remarks,created_by) "
+                        + "VALUES(?,?,?,?,?,?,?,?,?)", id, actor.organizationId(), kind, name,
                 optional(input.get("phone"), 40, "联系电话"), optional(input.get("email"), 200, "联系邮箱"),
                 optional(input.get("profileSource"), 200, "来源"), optional(input.get("remarks"), 4000, "备注"),
-                optional(input.get("serviceNeed"), 4000, "服务需求"), actor.id());
+                actor.id());
         return writeResult(actor, id);
     }
 
@@ -148,7 +159,7 @@ public class CrmService {
         for (String key : CrmPermissions.PROFILE_FIELDS) {
             if (!input.containsKey(key)) continue;
             String column = profileColumn(key);
-            String value = optional(input.get(key), Set.of("serviceNeed", "remarks").contains(key) ? 4000 : (key.equals("name") ? 200 : (key.equals("phone") ? 40 : 200)), "客户字段");
+            String value = optional(input.get(key), "remarks".equals(key) ? 4000 : ("name".equals(key) ? 200 : ("phone".equals(key) ? 40 : 200)), "客户字段");
             if (key.equals("name") && (value == null || value.isEmpty())) throw invalid("请填写客户名称");
             if (key.equals("kind")
                     && (value == null || !Set.of("personal", "company").contains(value)))
@@ -594,18 +605,15 @@ public class CrmService {
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("id", customerId);
         result.put("rowVersion", n(row, "rowVersion"));
-        result.put("createdAt", s(row, "createdAt"));
-        result.put("updatedAt", s(row, "updatedAt"));
         Set<String> profile = permissions.readableFields(actor, customerId, CrmPermissions.PROFILE, "");
         boolean profileReadable = profile == null || !profile.isEmpty();
         result.put("profileReadable", profileReadable);
-        for (String key : CrmPermissions.PROFILE_FIELDS) {
+        for (String key : CrmPermissions.PROFILE_READ_FIELDS) {
             if (readable(profile, key)) {
-                String column = profileColumn(key);
-                result.put(key, row.get(column));
+                result.put(key, row.get(key));
             }
         }
-        result.put("readableProfileFields", profile == null ? CrmPermissions.PROFILE_FIELDS : new ArrayList<>(profile));
+        result.put("readableProfileFields", profile == null ? CrmPermissions.PROFILE_READ_FIELDS : new ArrayList<>(profile));
         result.put("contacts", projectContacts(actor, customerId));
         result.put("sources", projectSources(actor, customerId));
         Map<String,Object> taskView = taskQuery.customerTaskView(actor, customerId, 1);
@@ -633,9 +641,13 @@ public class CrmService {
             Map<String,Object> item = new LinkedHashMap<>();
             item.put("id", s(row, "id"));
             item.put("rowVersion", n(row, "rowVersion"));
+            boolean hasField = false;
             for (String key : CrmPermissions.CONTACT_FIELDS)
-                if (readable(read, key)) item.put(key, row.get(key));
-            if (item.size() > 2) result.add(item);
+                if (readable(read, key)) {
+                    item.put(key, row.get(key));
+                    hasField = true;
+                }
+            if (hasField) result.add(item);
         }
         return result;
     }
@@ -854,8 +866,8 @@ public class CrmService {
 
     private static String profileColumn(String key) {
         return switch (key) {
-            case "serviceNeed" -> "service_need";
             case "profileSource" -> "profile_source";
+            case "createdAt" -> "created_at";
             default -> key;
         };
     }
@@ -864,10 +876,9 @@ public class CrmService {
         Map<String,Object> item = new LinkedHashMap<>();
         item.put("id", s(row, "id"));
         item.put("rowVersion", n(row, "rowVersion"));
-        for (String key : CrmPermissions.PROFILE_FIELDS) {
+        for (String key : CrmPermissions.PROFILE_READ_FIELDS) {
             if (!readable(profile, key)) continue;
-            String column = profileColumn(key);
-            item.put(key, row.get(column.equals("profile_source") ? "profileSource" : column));
+            item.put(key, row.get(key));
         }
         item.put("profileReadable", profile == null || !profile.isEmpty());
         return item;
@@ -876,10 +887,9 @@ public class CrmService {
     private boolean matches(Actor actor, String customerId, Map<String,Object> row,
                             List<Map<String,Object>> contacts, Set<String> profile, String query) {
         String needle = query.toLowerCase(Locale.ROOT);
-        for (String key : List.of("name", "phone", "email", "serviceNeed")) {
+        for (String key : List.of("name", "phone", "email")) {
             if (!readable(profile, key)) continue;
-            String column = key.equals("serviceNeed") ? "service_need" : key;
-            if (contains(row.get(column), needle)) return true;
+            if (contains(row.get(key), needle)) return true;
         }
         if (contacts.isEmpty()) return false;
         Set<String> contactRead = permissions.readableFields(actor, customerId, CrmPermissions.CONTACT, "");

@@ -219,12 +219,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             const CrmWorkspacePage(section: 'customers'),
       ),
       GoRoute(
-        path: AppRoutes.businessRecords,
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            const CrmWorkspacePage(section: 'records'),
-      ),
-      GoRoute(
         path: AppRoutes.businessGrants,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>

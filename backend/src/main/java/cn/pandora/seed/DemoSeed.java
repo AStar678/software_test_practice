@@ -25,7 +25,7 @@ import static cn.pandora.common.Db.*;
 public class DemoSeed implements ApplicationRunner {
     public static final int ORDER=0;
     private static final String ORG="10000000-0000-0000-0000-000000000001";
-    private static final int MANIFEST=7;
+    private static final int MANIFEST=8;
     private final Db db;
     private final TaskService tasks;
     private final WorkspaceService workspace;
@@ -395,14 +395,11 @@ public class DemoSeed implements ApplicationRunner {
         crmGrant(employee,studio,"profile","","name","read",null);
         crmGrant(employee,studio,"source","store","order_no","read",null);
         crmGrant(employee,studio,"source","store","paid_amount","read",today.plusDays(7).atStartOfDay(ZoneOffset.UTC).toInstant());
-        crmGrant(employee,studio,"task_link","","","read",null);
-        crmGrant(employee,studio,"task_link","","","create",null);
         crmGrant(employee,studio,"customer_task","","","read",null);
         crmGrant(employee,studio,"follow_up","","","read",null);
         crmGrant(employee,studio,"follow_up","","","create",null);
-        crmGrant(middle,null,"profile","","name","read",null);
-        crmGrant(middle,null,"task_link","","","read",null);
-        crmGrant(marketing,null,"report","","","read",null);
+        crmGrant(middle,studio,"profile","","name","read",null);
+        crmGrant(middle,studio,"customer_task","","","read",null);
         String linkedTask=s(db.one("SELECT object_id FROM demo_seed_keys WHERE seed_key=?","task-employee-3"),"objectId");
         db.update("UPDATE task_versions v JOIN tasks t ON t.organization_id=v.organization_id AND t.current_version_id=v.id "
                 + "SET v.customer_id=? WHERE v.organization_id=? AND t.id=?",studio,ORG,linkedTask);

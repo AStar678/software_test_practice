@@ -1,5 +1,31 @@
 # Current fixed-organization checks
 
+## 2026-12-16 CRM workspace refinement (change under implementation)
+
+`check_apply_refine_crm_workspace.py` owns disposable demo and normal databases, starts packaged
+services on ports 18246/18247, and checks:
+
+- customer active filtering against current published, undeleted, incomplete same-company task links
+  (including search, paging, task-state, cross-company and no-task-read cases);
+- profile key/time projection, independent type/creation grants, retired service need, historical
+  value retention, and authorized-empty keys;
+- customer-name scope/interval coverage, same-batch rollback, gap and finite-over-indefinite
+  rejection, revocation, and immediate loss of dependent authority;
+- isolation of legacy task links from CRM create/list/revoke while ordinary task customer references
+  still work;
+- Socrates' Qinghe name + customer-task demo grant, manifest 8, and a normal no-seed V51→V52
+  upgrade that injects no demo customers, grants, employees or administrators.
+
+Run after packaging the backend JAR:
+
+```sh
+python3 backend/scripts/check_apply_refine_crm_workspace.py
+```
+
+The Flutter CRM regression is `flutter test --no-pub test/features/crm_workspace_test.dart`; the
+full local unit/widget regression command is
+`flutter test --no-pub --reporter compact test/core test/features test/widget_test.dart`.
+
 ## 2026-11-25 Admin employee lifecycle and directory (change under implementation)
 
 | Current suite | Coverage |

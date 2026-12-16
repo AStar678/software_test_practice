@@ -27,7 +27,7 @@ from migration_precheck import BASE, Mysql, DEFAULT_OPTION_FILE, cell
 from fixed_model_fixture import quote
 
 # Must match DemoSeed.MANIFEST: older stored demos are intentionally rejected, never upgraded in place.
-SUPPORTED_MANIFEST = 7
+SUPPORTED_MANIFEST = 8
 
 
 def database_env():
