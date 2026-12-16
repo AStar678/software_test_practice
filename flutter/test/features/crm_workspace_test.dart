@@ -50,6 +50,7 @@ void main() {
     final router = container.read(appRouterProvider);
     addTearDown(router.dispose);
     expect(router.configuration.findMatch(Uri.parse('/business/stats')).isError, isTrue);
+    expect(router.configuration.findMatch(Uri.parse(AppRoutes.businessRecords)).isError, isTrue);
     expect(router.configuration.findMatch(Uri.parse(AppRoutes.stats)).isError, isFalse);
   });
 
@@ -58,14 +59,21 @@ void main() {
     backend.on('GET', '/crm/summary', (_) => FakeResponse({
       'entryVisible': true,
       'customerScope': {'all': true},
+      'grants': [
+        {'category': 'profile', 'action': 'read', 'fieldKey': 'name', 'customerId': 'c1'},
+        {'category': 'source', 'action': 'read', 'collection': true,
+          'sourceKey': 'store', 'customerId': 'c1'},
+      ],
     }));
     backend.on('GET', '/crm/customers/c1', (_) => FakeResponse({
       'id': 'c1', 'name': '客户甲',
       'sources': [{
         'sourceKey': 'store', 'name': '商城',
-        'fieldLabels': {'goods_info': '商品信息', 'pay_status': '支付状态', 'address': '收货地址'},
+        'fieldLabels': {'goods_info': '商品信息', 'pay_status': '支付状态', 'address': '收货地址',
+          'ordered_at': '下单时间'},
         'details': [{
-          'id': 'order1', 'fields': {'goods_info': '商品甲', 'pay_status': '已支付', 'address': '旧收货地址'},
+          'id': 'order1', 'fields': {'goods_info': '商品甲', 'pay_status': '已支付',
+            'address': '旧收货地址', 'ordered_at': '2026-12-10T02:00:00Z'},
         }],
       }],
     }));
@@ -80,6 +88,7 @@ void main() {
     expect(find.text('商品甲'), findsOneWidget);
     expect(find.text('已支付'), findsOneWidget);
     expect(find.text('旧收货地址'), findsOneWidget);
+    expect(find.text('2026-12-10 10:00'), findsOneWidget);
   });
 
   testWidgets('source records use ordinal rows and preserve membership and legacy fields', (tester) async {
@@ -205,38 +214,49 @@ void main() {
     expect(find.text('关联客户甲'), findsOneWidget);
   });
 
-  testWidgets('follow-up filter reaches later customer and task pages', (tester) async {
+  testWidgets('active filter is sent to the server without per-customer task requests', (tester) async {
     final backend = FakeBackend();
     final user = employeeUser();
     backend.on('GET', '/crm/summary', (_) => FakeResponse({
-      'entryVisible': true, 'customerScope': {'all': true},
+      'entryVisible': true, 'customerScope': {'all': true}, 'grants': [
+        {'category': 'profile', 'action': 'read', 'fieldKey': 'name', 'allCustomers': true},
+      ],
     }));
-    backend.on('GET', '/crm/customers', (request) => FakeResponse(
-      request.query['offset'] == null
-          ? {'items': [{'id': 'c1', 'name': '首批客户'}], 'nextOffset': 1}
-          : {'items': [{'id': 'c2', 'name': '后续客户'}]},
-    ));
-    backend.on('GET', '/crm/customers/c1/tasks', (_) => FakeResponse({'items': []}));
-    backend.on('GET', '/crm/customers/c2/tasks', (request) => FakeResponse(
-      request.query['offset'] == null
-          ? {'items': [{'assigneeIds': ['other']}], 'nextOffset': 1}
-          : {'items': [{'assigneeIds': [user.id]}]},
-    ));
+    backend.on('GET', '/crm/customers', (request) => FakeResponse({
+      'items': request.query['active'] == 'true'
+          ? [{'id': 'c2', 'name': '活跃客户'}]
+          : [{'id': 'c1', 'name': '普通客户'}, {'id': 'c2', 'name': '活跃客户'}],
+    }));
     final container = buildTestContainer(backend: backend, user: user);
     addTearDown(container.dispose);
     await tester.pumpWidget(wrapWithScope(container, const CrmWorkspacePage()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('我的待跟进'));
+    expect(find.text('全部'), findsOneWidget);
+    expect(find.text('活跃中'), findsOneWidget);
+    expect(find.text('我的待跟进'), findsNothing);
+    await tester.tap(find.text('活跃中'));
     await tester.pumpAndSettle();
-    expect(find.text('首批客户'), findsNothing);
-    expect(find.text('后续客户'), findsOneWidget);
+    expect(find.text('普通客户'), findsNothing);
+    expect(find.text('活跃客户'), findsOneWidget);
+    expect(backend.requestsFor('GET', '/crm/customers')
+        .last.query['active'], 'true');
+    expect(backend.requests.where((request) =>
+        request.path.contains('/tasks')).isEmpty, isTrue);
   });
 
   testWidgets('customer detail shows four sections and one task preview', (tester) async {
     final backend = FakeBackend();
     backend.on('GET', '/crm/summary', (_) => FakeResponse({
       'entryVisible': true, 'founder': false, 'report': false,
-      'customerScope': {'all': false, 'customerIds': ['c1']}, 'grants': [],
+      'customerScope': {'all': false, 'customerIds': ['c1']},
+      'grants': [
+        {'category': 'profile', 'action': 'read', 'fieldKey': 'name', 'customerId': 'c1'},
+        {'category': 'contact', 'action': 'read', 'collection': true, 'customerId': 'c1'},
+        {'category': 'source', 'action': 'read', 'collection': true,
+          'sourceKey': 'store', 'customerId': 'c1'},
+        {'category': 'customer_task', 'action': 'read', 'collection': true, 'customerId': 'c1'},
+        {'category': 'follow_up', 'action': 'read', 'collection': true, 'customerId': 'c1'},
+      ],
     }));
     backend.on('GET', '/crm/customers/c1', (_) => FakeResponse({
       'id': 'c1', 'name': '青禾文创', 'kind': 'company',
@@ -275,7 +295,9 @@ void main() {
     backend.on('GET', '/crm/summary', (_) => FakeResponse({
       'entryVisible': authorized, 'founder': false, 'report': false,
       'customerScope': {'all': false, 'customerIds': authorized ? ['c1'] : []},
-      'grants': [],
+      'grants': authorized
+          ? [{'category': 'profile', 'action': 'read', 'fieldKey': 'name', 'customerId': 'c1'}]
+          : [],
     }));
     backend.on('GET', '/crm/customers/c1', (_) => lateCustomer.future);
     final container = buildTestContainer(backend: backend, user: employeeUser());
@@ -313,11 +335,124 @@ void main() {
     expect(find.text('当前账号无权访问此页面'), findsOneWidget);
   });
 
-  testWidgets('expanded contact survives a customer projection refresh', (tester) async {
+  testWidgets('customer list drops only expired names during summary refresh', (tester) async {
+    final backend = FakeBackend();
+    final refreshed = Completer<FakeResponse>();
+    final reloaded = Completer<FakeResponse>();
+    var refreshing = false;
+    final initial = {
+      'entryVisible': true,
+      'customerScope': {'all': false, 'customerIds': ['c1', 'c2']},
+      'serverNow': '2026-12-10T08:00:00Z',
+      'nextGrantExpiry': '2026-12-10T08:00:01Z',
+      'grants': [
+        for (final (id, expiry) in [('c1', '01'), ('c2', '30')])
+          {'category': 'profile', 'action': 'read', 'fieldKey': 'name',
+            'customerId': id, 'expiresAt': '2026-12-10T08:00:${expiry}Z'},
+      ],
+    };
+    backend.on('GET', '/crm/summary', (_) =>
+      refreshing ? refreshed.future : FakeResponse(initial));
+    final oldPage = {'items': [
+      {'id': 'c1', 'name': '限时客户'}, {'id': 'c2', 'name': '仍可见客户'},
+    ]};
+    backend.on('GET', '/crm/customers', (_) =>
+      refreshing ? reloaded.future : FakeResponse(oldPage));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmWorkspacePage()));
+    await tester.pumpAndSettle();
+    expect(find.text('限时客户'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, '限时客户'), findsOneWidget);
+    refreshing = true;
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('限时客户'), findsNothing);
+    expect(find.widgetWithText(ListTile, '限时客户'), findsNothing);
+    expect(find.widgetWithText(ListTile, '仍可见客户'), findsOneWidget);
+    reloaded.complete(FakeResponse(oldPage));
+    await tester.pumpAndSettle();
+    expect(find.text('限时客户'), findsNothing);
+    expect(find.text('仍可见客户'), findsOneWidget);
+    refreshed.complete(FakeResponse({
+      ...initial,
+      'serverNow': '2026-12-10T08:00:01Z',
+      'nextGrantExpiry': null,
+      'customerScope': {'all': false, 'customerIds': ['c2']},
+      'grants': [
+        {'category': 'profile', 'action': 'read', 'fieldKey': 'name', 'customerId': 'c2'},
+      ],
+    }));
+    await tester.pumpAndSettle();
+    expect(find.text('限时客户'), findsNothing);
+    expect(find.text('仍可见客户'), findsOneWidget);
+  });
+
+  testWidgets('contact search drops stale matches when phone read is revoked', (tester) async {
+    final backend = FakeBackend();
+    final staleSearch = Completer<FakeResponse>();
+    final recheckedSearch = Completer<FakeResponse>();
+    const phone = '13800009901';
+    var phoneReadable = true;
+    var phoneSearches = 0;
+    backend.on('GET', '/crm/summary', (_) => FakeResponse({
+      ...secondaryAccess([]),
+      'grants': [
+        for (final field in ['name', if (phoneReadable) 'phone'])
+          {'category': 'profile', 'action': 'read', 'fieldKey': field, 'customerId': 'c1'},
+      ],
+    }));
+    FakeResponse linzhou() => FakeResponse({
+      'items': [{'id': 'c1', 'name': '林舟'}],
+    });
+    backend.on('GET', '/crm/customers', (request) {
+      if (request.query['q'] != phone) return linzhou();
+      phoneSearches++;
+      if (!phoneReadable) return recheckedSearch.future;
+      return phoneSearches == 1 ? linzhou() : staleSearch.future;
+    });
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmWorkspacePage()));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), phone);
+    await tester.tap(find.byTooltip('搜索'));
+    await tester.pumpAndSettle();
+    expect(find.text('林舟'), findsOneWidget);
+
+    unawaited(tester.widget<RefreshIndicator>(find.byType(RefreshIndicator)).onRefresh());
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(phoneSearches, 2);
+    expect(find.text('林舟'), findsOneWidget);
+
+    phoneReadable = false;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(find.text('林舟'), findsNothing);
+    expect(phoneSearches, 3);
+    expect(find.text(phone), findsOneWidget);
+    staleSearch.complete(linzhou());
+    await tester.pump();
+    expect(find.text('林舟'), findsNothing);
+    recheckedSearch.complete(FakeResponse({'items': []}));
+    await tester.pumpAndSettle();
+    expect(find.text('暂无可见客户'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('清除'));
+    await tester.pumpAndSettle();
+    expect(find.text('林舟'), findsOneWidget);
+  });
+
+  testWidgets('contact choice and readable fields survive a projection refresh', (tester) async {
     final backend = FakeBackend();
     backend.on('GET', '/crm/summary', (_) => FakeResponse({
       'entryVisible': true, 'founder': false, 'report': false,
-      'customerScope': {'all': false, 'customerIds': ['c1']}, 'grants': [],
+      'customerScope': {'all': false, 'customerIds': ['c1']},
+      'grants': [
+        {'category': 'profile', 'action': 'read', 'fieldKey': 'name', 'customerId': 'c1'},
+        {'category': 'contact', 'action': 'read', 'collection': true, 'customerId': 'c1'},
+      ],
     }));
     var hold = false;
     final gate = Completer<FakeResponse>();
@@ -338,19 +473,18 @@ void main() {
     await tester.pumpWidget(wrapWithScope(container,
         const CrmCustomerPage(customerId: 'c1')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('王老师'));
-    await tester.pumpAndSettle();
-    expect(find.text('采购'), findsOneWidget);
-    // 手动刷新会重建列表；展开状态写在 PageStorage 里，不能把联系人瓦片的
-    // 展开布尔值当成列表的滚动偏移量再转成 double?。
+    expect(find.text('王老师'), findsOneWidget);
+    expect(find.text('13800000000'), findsOneWidget);
+    expect(find.text('采购'), findsNothing);
+    // 后台权限轮询重取投影期间保留已选联系人和可读内容。
     hold = true;
     container.invalidate(crmCustomerProvider('c1'));
     await tester.pump();
-    expect(find.text('采购'), findsNothing);
+    expect(find.text('13800000000'), findsOneWidget);
     gate.complete(detail());
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('采购'), findsOneWidget);
+    expect(find.text('13800000000'), findsOneWidget);
     expect(find.text('王老师'), findsOneWidget);
   });
 
@@ -360,7 +494,11 @@ void main() {
     final gate = Completer<FakeResponse>();
     FakeResponse summary() => FakeResponse({
       'entryVisible': true, 'founder': false, 'report': false,
-      'customerScope': {'all': false, 'customerIds': ['c1']}, 'grants': [],
+      'customerScope': {'all': false, 'customerIds': ['c1']},
+      'grants': [
+        {'category': 'profile', 'action': 'read', 'fieldKey': 'name', 'customerId': 'c1'},
+        {'category': 'contact', 'action': 'read', 'fieldKey': 'name', 'customerId': 'c1'},
+      ],
     });
     backend.on('GET', '/crm/summary', (_) {
       if (hold) {
@@ -396,7 +534,9 @@ void main() {
     final gate = Completer<FakeResponse>();
     FakeResponse summary() => FakeResponse({
       'entryVisible': true, 'founder': false, 'report': false,
-      'customerScope': {'all': true}, 'grants': [],
+      'customerScope': {'all': true}, 'grants': [
+        {'category': 'profile', 'action': 'read', 'fieldKey': 'name', 'allCustomers': true},
+      ],
     });
     backend.on('GET', '/crm/summary', (_) {
       if (hold) {
@@ -459,7 +599,7 @@ void main() {
     backend.on('POST', '/crm/customers/c1/follow-ups', (request) {
       rows.insert(0, {
         'body': request.jsonBody['body']! as String,
-        'authorName': '亚里士多德', 'createdAt': '2026-12-11',
+        'authorName': '亚里士多德', 'createdAt': '2026-12-11T00:00:00Z',
       });
       return FakeResponse({'created': true});
     });
@@ -474,7 +614,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('跟进日志已保存'), findsOneWidget);
     expect(find.text('亚里士多德'), findsOneWidget);
-    expect(find.text('2026-12-11'), findsOneWidget);
+    expect(find.text('2026-12-11 08:00'), findsOneWidget);
     expect(tester.getTopLeft(find.text('新增的跟进记录')).dy,
       lessThan(tester.getTopLeft(find.text('既有跟进 6')).dy));
   });
@@ -593,6 +733,8 @@ void main() {
     backend.on('GET', '/crm/summary', (_) => FakeResponse(secondaryAccess(['customer_task'])));
     backend.on('GET', '/crm/customers/c1/tasks/t1', (_) => FakeResponse({
       'title': '交付画册', 'description': '检查印刷样张', 'executionState': 'done',
+      'priority': 'high', 'allDay': false,
+      'startAt': '2026-12-11T00:00:00Z', 'dueAt': '2026-12-11T02:00:00Z',
       'assigneeNames': ['苏景昕', '亚里士多德'], 'assigneeIds': ['internal-1', 'internal-2'],
     }));
     var epoch = 1;
@@ -603,8 +745,13 @@ void main() {
       const CrmCustomerTaskDetailPage(customerId: 'c1', taskId: 't1')));
     await tester.pumpAndSettle();
     expect(find.text('检查印刷样张'), findsOneWidget);
-    expect(find.text('苏景昕、亚里士多德'), findsOneWidget);
+    expect(find.text('已完成'), findsOneWidget);
+    expect(find.text('2026-12-11 10:00'), findsOneWidget);
+    expect(find.text('2026-12-11 08:00–10:00'), findsOneWidget);
+    expect(find.text('1. 苏景昕\n2. 亚里士多德'), findsOneWidget);
     expect(find.textContaining('internal-'), findsNothing);
+    expect(find.text('编辑任务'), findsNothing);
+    expect(find.text('删除任务'), findsNothing);
     epoch++;
     backend.on('GET', '/crm/summary', (_) => FakeResponse(secondaryAccess([])));
     container.invalidate(accountEpochProvider);
@@ -619,6 +766,8 @@ void main() {
     final container = buildTestContainer(backend: backend, user: employeeUser(role: 'founder'));
     addTearDown(container.dispose);
     await tester.pumpWidget(wrapWithScope(container, const CrmWorkspacePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('更多'));
     await tester.pumpAndSettle();
     expect(find.text('给予授权'), findsOneWidget);
     expect(find.text('当前生效授权'), findsOneWidget);
@@ -768,5 +917,480 @@ void main() {
     updated.complete(FakeResponse({'items': []}));
     await tester.pumpAndSettle();
     expect(find.text('暂无当前生效授权'), findsOneWidget);
+  });
+
+  testWidgets('current grants remove a dependent after its name grant is revoked', (tester) async {
+    final backend = FakeBackend();
+    var revoked = false;
+    backend.on('GET', '/crm/grants', (request) {
+      expect(request.query['activeOnly'], 'true');
+      return FakeResponse({
+        'profileFields': [{'key': 'name', 'label': '客户名称'}],
+        'contactFields': [{'key': 'phone', 'label': '联系电话'}],
+        'items': revoked ? [] : [
+          for (final (id, category, field) in [('g1', 'profile', 'name'), ('g2', 'contact', 'phone')])
+            {'id': id, 'employeeName': '员工甲', 'customerName': '客户甲',
+              'category': category, 'fieldKey': field, 'active': true, 'action': 'read'},
+        ],
+      });
+    });
+    backend.on('DELETE', '/crm/grants/g1', (_) {
+      revoked = true;
+      return FakeResponse({'revoked': true});
+    });
+    final container = buildTestContainer(backend: backend, user: employeeUser(role: 'founder'));
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmGrantsView(current: true)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('联系电话'), findsOneWidget);
+    await tester.tap(find.byTooltip('撤销').first);
+    await tester.pumpAndSettle();
+    expect(revoked, isTrue);
+    expect(find.textContaining('联系电话'), findsNothing);
+    expect(find.text('暂无当前生效授权'), findsOneWidget);
+  });
+
+
+  testWidgets('customer home keeps create in the title bar and grant actions in More', (tester) async {
+    final backend = FakeBackend();
+    backend.on('GET', '/crm/summary', (_) => FakeResponse({
+      'entryVisible': true, 'founder': true,
+    }));
+    backend.on('GET', '/crm/customers', (_) => FakeResponse({
+      'items': [
+        {'id': 'c1', 'name': '客户甲', 'kind': 'company',
+          'phone': '13800000000', 'email': 'customer@example.test'},
+      ],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser(role: 'founder'));
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmWorkspacePage()));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('新建客户'), findsOneWidget);
+    expect(find.byTooltip('更多'), findsOneWidget);
+    expect(find.text('给予授权'), findsNothing);
+    expect(find.text('当前生效授权'), findsNothing);
+    expect(find.text('刷新'), findsNothing);
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+    expect(find.byType(SegmentedButton<String>), findsOneWidget);
+    expect(tester.widget<SegmentedButton<String>>(find.byType(SegmentedButton<String>))
+        .expandedInsets, EdgeInsets.zero);
+    expect(find.text('全部'), findsOneWidget);
+    expect(find.text('活跃中'), findsOneWidget);
+    expect(find.byIcon(Icons.search), findsOneWidget);
+    expect(find.text('客户甲 · 企业客户'), findsOneWidget);
+    expect(find.text('13800000000'), findsNothing);
+    expect(find.text('customer@example.test'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '客户');
+    await tester.pump();
+    expect(find.byTooltip('清除'), findsOneWidget);
+    await tester.tap(find.byTooltip('清除'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, isEmpty);
+
+    await tester.tap(find.byTooltip('更多'));
+    await tester.pumpAndSettle();
+    expect(find.text('给予授权'), findsOneWidget);
+    expect(find.text('当前生效授权'), findsOneWidget);
+    expect(find.text('刷新'), findsOneWidget);
+  });
+
+  for (final (field, label, value, hiddenLabel) in [
+    ('phone', '电话', '13800009901', '邮箱'),
+    ('email', '邮箱', null, '电话'),
+  ]) {
+    testWidgets('authorized profile $field renders without customer kind', (tester) async {
+      final backend = FakeBackend();
+      backend.on('GET', '/crm/summary', (_) => FakeResponse({
+        ...secondaryAccess([]),
+        'grants': [
+          for (final key in ['name', field])
+            {'category': 'profile', 'action': 'read', 'fieldKey': key, 'customerId': 'c1'},
+        ],
+      }));
+      backend.on('GET', '/crm/customers/c1', (_) =>
+        FakeResponse({'id': 'c1', 'name': '林舟', field: value}));
+      final container = buildTestContainer(backend: backend, user: employeeUser());
+      addTearDown(container.dispose);
+      await tester.pumpWidget(wrapWithScope(container, const CrmCustomerPage(customerId: 'c1')));
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+      expect(find.text(value ?? '未设置'), findsOneWidget);
+      expect(find.text('客户类型'), findsNothing);
+      expect(find.text(hiddenLabel), findsNothing);
+    });
+  }
+
+  testWidgets('name plus follow-up read hides unapproved fields and sections', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final backend = FakeBackend();
+    backend.on('GET', '/crm/summary', (_) => FakeResponse({
+      'entryVisible': true, 'founder': false,
+      'customerScope': {'all': false, 'customerIds': ['c1']},
+      'grants': [
+        {'category': 'profile', 'action': 'read', 'fieldKey': 'name', 'customerId': 'c1'},
+        {'category': 'follow_up', 'action': 'read', 'collection': true, 'customerId': 'c1'},
+      ],
+    }));
+    backend.on('GET', '/crm/customers/c1', (_) => FakeResponse({
+      'id': 'c1', 'name': '林舟', 'kind': 'personal',
+      'phone': '13800009901', 'email': 'linzhou@example.test',
+      'profileSource': '演示来源', 'remarks': '演示备注',
+      'createdAt': '2026-12-10T00:00:00Z', 'serviceNeed': '历史服务需求',
+      'contacts': [], 'taskReadable': true,
+      'tasks': [{'taskId': 't1', 'title': '隐藏的任务', 'executionState': 'doing'}],
+      'sources': [{'sourceKey': 'store', 'name': '商城',
+        'details': [{'id': 'd1', 'fields': {'goods_info': '隐藏商品'}}]}],
+      'followUpReadable': true, 'followUps': [],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmCustomerPage(customerId: 'c1')));
+    await tester.pumpAndSettle();
+    expect(find.text('林舟'), findsWidgets);
+    expect(find.text('客户类型'), findsNothing);
+    expect(find.text('创建时间'), findsNothing);
+    expect(find.text('电话'), findsNothing);
+    expect(find.text('邮箱'), findsNothing);
+    expect(find.text('额外信息'), findsNothing);
+    expect(find.text('任务'), findsNothing);
+    expect(find.text('隐藏的任务'), findsNothing);
+    expect(find.text('商城'), findsNothing);
+    expect(find.text('隐藏商品'), findsNothing);
+    expect(find.text('服务需求'), findsNothing);
+    await tester.scrollUntilVisible(find.text('暂无跟进日志'), 400);
+    expect(find.text('跟进日志'), findsOneWidget);
+    expect(find.text('暂无跟进日志'), findsOneWidget);
+  });
+
+  testWidgets('authorized empty fields show not set and timestamps use company time', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1500));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final backend = FakeBackend();
+    backend.on('GET', '/crm/summary', (_) => FakeResponse({
+      'entryVisible': true, 'founder': true,
+    }));
+    backend.on('GET', '/crm/customers/c1', (_) => FakeResponse({
+      'id': 'c1', 'name': '林舟', 'kind': 'personal',
+      'phone': null, 'email': '', 'profileSource': null, 'remarks': '',
+      'createdAt': '2026-12-10T00:00:00Z', 'serviceNeed': '历史服务需求',
+      'contacts': [], 'sources': [],
+      'taskReadable': true,
+      'tasks': [{'taskId': 't1', 'title': '回访', 'executionState': 'doing',
+        'dueAt': '2026-12-11T02:00:00Z'}],
+      'followUpReadable': true,
+      'followUps': [{'body': '日志一', 'authorName': '员工甲',
+        'createdAt': '2026-12-10T01:30:00Z'}],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    final zone = container.read(companyTimeZoneProvider);
+    await tester.pumpWidget(wrapWithScope(container, const CrmCustomerPage(customerId: 'c1')));
+    await tester.pumpAndSettle();
+    expect(find.text('未设置'), findsWidgets);
+    expect(find.text('电话'), findsWidgets);
+    expect(find.text('来源'), findsOneWidget);
+    expect(find.text('备注'), findsOneWidget);
+    expect(find.text(zone.formatDateTime(DateTime.utc(2026, 12, 10))), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('回访'), 400);
+    expect(find.textContaining(zone.formatDateTime(DateTime.utc(2026, 12, 11, 2))), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('日志一'), 400);
+    expect(find.textContaining(zone.formatDateTime(DateTime.utc(2026, 12, 10, 1, 30))), findsOneWidget);
+    expect(find.text('服务需求'), findsNothing);
+  });
+
+  testWidgets('mounted source page survives polling and drops a revoked source immediately', (tester) async {
+    final backend = FakeBackend();
+    var includeSource = true;
+    var hold = false;
+    final gate = Completer<FakeResponse>();
+    Map<String, Object?> summary() => {
+      'entryVisible': true, 'founder': false,
+      'customerScope': {'all': false, 'customerIds': ['c1']},
+      'grants': [
+        {'category': 'profile', 'action': 'read', 'fieldKey': 'name', 'customerId': 'c1'},
+        if (includeSource)
+          {'category': 'source', 'action': 'read', 'collection': true,
+            'sourceKey': 'store', 'customerId': 'c1'},
+      ],
+    };
+    backend.on('GET', '/crm/summary', (_) {
+      if (hold) {
+        hold = false;
+        return gate.future;
+      }
+      return FakeResponse(summary());
+    });
+    backend.on('GET', '/crm/customers/c1', (_) => FakeResponse({
+      'id': 'c1', 'name': '客户甲',
+      'sources': [{'sourceKey': 'store', 'name': '商城',
+        'fieldLabels': {'goods_info': '商品信息'},
+        'details': [{'id': 'd1', 'fields': {'goods_info': '画册'}}]}],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container,
+        const CrmSourceListPage(customerId: 'c1', sourceKey: 'store')));
+    await tester.pumpAndSettle();
+    expect(find.text('记录 1'), findsOneWidget);
+    hold = true;
+    container.invalidate(crmSummaryProvider);
+    await tester.pump();
+    expect(find.byType(LoadingView), findsNothing);
+    expect(find.text('记录 1'), findsOneWidget);
+    gate.complete(FakeResponse(summary()));
+    await tester.pumpAndSettle();
+    expect(find.text('记录 1'), findsOneWidget);
+    includeSource = false;
+    container.invalidate(crmSummaryProvider);
+    await tester.pumpAndSettle();
+    expect(find.text('记录 1'), findsNothing);
+    expect(find.text('当前无可见来源记录'), findsOneWidget);
+  });
+
+  testWidgets('edit draft survives polling and is removed on account switch', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final backend = FakeBackend();
+    var epoch = 1;
+    var hold = false;
+    final gate = Completer<FakeResponse>();
+    Map<String, Object?> summary() => {'entryVisible': true, 'founder': true};
+    backend.on('GET', '/crm/summary', (_) {
+      if (hold) {
+        hold = false;
+        return gate.future;
+      }
+      return FakeResponse(summary());
+    });
+    backend.on('GET', '/crm/customers/c1', (_) => FakeResponse({
+      'id': 'c1', 'name': '青禾文创', 'kind': 'company', 'rowVersion': 1,
+      'readableProfileFields': [
+        'kind', 'name', 'phone', 'email', 'profileSource', 'remarks', 'createdAt',
+      ],
+      'phone': '021-55550001', 'email': '', 'profileSource': '', 'remarks': '',
+      'contacts': [], 'sources': [],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser(role: 'founder'),
+      accountEpoch: () => epoch);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container,
+        const CrmCustomerPage(customerId: 'c1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('编辑客户资料'));
+    await tester.pumpAndSettle();
+    expect(find.text('编辑客户资料'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, '青禾文创草稿');
+    await tester.pump();
+    expect(find.text('青禾文创草稿'), findsOneWidget);
+    hold = true;
+    container.invalidate(crmSummaryProvider);
+    await tester.pump();
+    expect(find.text('青禾文创草稿'), findsOneWidget);
+    expect(find.text('正在检查客户权限'), findsNothing);
+    gate.complete(FakeResponse(summary()));
+    await tester.pumpAndSettle();
+    expect(find.text('青禾文创草稿'), findsOneWidget);
+    epoch = 2;
+    container.invalidate(accountEpochProvider);
+    await tester.pumpAndSettle();
+    expect(find.text('账号已切换，请重新进入客户管理'), findsOneWidget);
+    expect(find.text('青禾文创草稿'), findsNothing);
+  });
+
+
+  testWidgets('grant saves refuse a missing name dependency and include it when selected', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final backend = FakeBackend();
+    backend.on('GET', '/crm/customers', (_) => FakeResponse({'items': [
+      {'id': 'c1', 'name': '客户甲', 'kind': 'company'},
+    ]}));
+    backend.on('GET', '/crm/grants', (_) => FakeResponse({
+      'employees': [{'id': 'u1', 'displayName': '员工甲'}],
+      'customers': [{'id': 'c1', 'name': '客户甲', 'kind': 'company'}],
+      'sources': [], 'profileFields': [
+        {'key': 'name', 'label': '客户名称'},
+        {'key': 'kind', 'label': '客户类型'},
+      ], 'contactFields': [], 'items': [],
+    }));
+    backend.on('PUT', '/crm/grants', (_) => FakeResponse({'items': []}));
+    final container = buildTestContainer(backend: backend, user: employeeUser(role: 'founder'));
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmGrantsView()));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '员工');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('员工甲'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('下一步'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('客户甲').last);
+    await tester.pumpAndSettle();
+    final field = find.byType(DropdownButtonFormField<String>).at(1);
+    await tester.ensureVisible(field);
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('客户类型').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('保存授权'));
+    await tester.tap(find.text('保存授权'));
+    await tester.pumpAndSettle();
+    expect(backend.requestsFor('PUT', '/crm/grants'), isEmpty);
+    expect(find.textContaining('请同时授予覆盖同一客户范围和期限的客户名称查看权'),
+      findsOneWidget);
+    await tester.ensureVisible(find.text('同时授予客户名称查看权'));
+    await tester.tap(find.text('同时授予客户名称查看权'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('保存授权'));
+    await tester.tap(find.text('保存授权'));
+    await tester.pumpAndSettle();
+    final payload = backend.requestsFor('PUT', '/crm/grants').single.jsonBody;
+    final grants = payload['grants']! as List;
+    expect(grants.map((grant) => grant['fieldKey']), containsAll(['name', 'kind']));
+    expect(grants.every((grant) => grant['category'] == 'profile'), isTrue);
+  });
+
+  testWidgets('failed grant save can be retried with the same operation key', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final backend = FakeBackend();
+    var puts = 0;
+    backend.on('GET', '/crm/customers', (_) => FakeResponse({'items': [
+      {'id': 'c1', 'name': '客户甲', 'kind': 'company'},
+    ]}));
+    backend.on('GET', '/crm/grants', (_) => FakeResponse({
+      'employees': [{'id': 'u1', 'displayName': '员工甲'}],
+      'customers': [{'id': 'c1', 'name': '客户甲', 'kind': 'company'}],
+      'sources': [], 'profileFields': [{'key': 'name', 'label': '客户名称'}],
+      'contactFields': [], 'items': [],
+    }));
+    backend.on('PUT', '/crm/grants', (_) {
+      puts++;
+      return puts == 1
+          ? FakeResponse({'code': 'SERVER_ERROR', 'message': '服务暂时不可用'}, status: 500)
+          : FakeResponse({'items': []});
+    });
+    final container = buildTestContainer(backend: backend, user: employeeUser(role: 'founder'));
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmGrantsView()));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '员工');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('员工甲'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('下一步'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('客户甲').last);
+    await tester.pumpAndSettle();
+    final category = find.byType(DropdownButtonFormField<String>).first;
+    await tester.ensureVisible(category);
+    await tester.tap(category);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('跟进日志').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('同时授予客户名称查看权'));
+    await tester.tap(find.text('同时授予客户名称查看权'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('保存授权'));
+    await tester.tap(find.text('保存授权'));
+    await tester.pumpAndSettle();
+    expect(find.text('无法保存'), findsOneWidget);
+    expect(puts, 1);
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    expect(puts, 2);
+    final writes = backend.requestsFor('PUT', '/crm/grants');
+    expect(writes, hasLength(2));
+    expect(writes.first.headers['Idempotency-Key'], isNotNull);
+    expect(writes.last.headers['Idempotency-Key'], writes.first.headers['Idempotency-Key']);
+  });
+
+  testWidgets('grant options show a retry after a load failure', (tester) async {
+    final backend = FakeBackend();
+    var loads = 0;
+    backend.on('GET', '/crm/grants', (_) {
+      loads++;
+      return loads == 1
+          ? FakeResponse({'code': 'SERVER_ERROR', 'message': '服务暂时不可用'}, status: 500)
+          : FakeResponse({
+              'employees': [{'id': 'u1', 'displayName': '员工甲'}],
+              'customers': [], 'sources': [], 'profileFields': [], 'contactFields': [], 'items': [],
+            });
+    });
+    final container = buildTestContainer(backend: backend, user: employeeUser(role: 'founder'));
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmGrantsView()));
+    await tester.pumpAndSettle();
+    expect(find.text('加载失败'), findsOneWidget);
+    expect(loads, 1);
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    expect(loads, 2);
+    expect(find.text('加载失败'), findsNothing);
+  });
+
+  testWidgets('repeated permission polls keep the customer list in place', (tester) async {
+    final backend = FakeBackend();
+    var summaryLoads = 0;
+    backend.on('GET', '/crm/summary', (_) {
+      summaryLoads++;
+      return FakeResponse({
+        'entryVisible': true, 'founder': false,
+        'customerScope': {'all': true}, 'grants': [
+          {'category': 'profile', 'action': 'read', 'fieldKey': 'name', 'allCustomers': true},
+        ],
+      });
+    });
+    backend.on('GET', '/crm/customers', (_) => FakeResponse({
+      'items': [{'id': 'c1', 'name': '客户甲'}],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmWorkspacePage()));
+    await tester.pumpAndSettle();
+    expect(find.text('客户甲'), findsOneWidget);
+    for (var i = 0; i < 2; i++) {
+      final before = summaryLoads;
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(summaryLoads, greaterThan(before));
+      expect(find.byType(LoadingView), findsNothing);
+      expect(find.text('客户甲'), findsOneWidget);
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+    }
+  });
+
+
+  testWidgets('failed permission recheck removes stale rows and offers retry', (tester) async {
+    final backend = FakeBackend();
+    var fail = false;
+    backend.on('GET', '/crm/summary', (_) => fail
+        ? FakeResponse({'code': 'SERVER_ERROR', 'message': '权限校验失败'}, status: 500)
+        : FakeResponse({
+            'entryVisible': true, 'founder': false,
+            'customerScope': {'all': true}, 'grants': [
+              {'category': 'profile', 'action': 'read', 'fieldKey': 'name', 'allCustomers': true},
+            ],
+          }));
+    backend.on('GET', '/crm/customers', (_) => FakeResponse({
+      'items': [{'id': 'c1', 'name': '客户甲'}],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmWorkspacePage()));
+    await tester.pumpAndSettle();
+    expect(find.text('客户甲'), findsOneWidget);
+    fail = true;
+    container.invalidate(crmSummaryProvider);
+    await tester.pumpAndSettle();
+    expect(find.text('客户甲'), findsNothing);
+    expect(find.text('重试'), findsOneWidget);
+    fail = false;
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    expect(find.text('客户甲'), findsOneWidget);
   });
 }

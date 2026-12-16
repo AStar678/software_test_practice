@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +10,7 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/state_views.dart';
 import 'crm_providers.dart';
 import 'crm_grants_page.dart';
+import 'crm_labels.dart';
 import 'crm_profile_dialog.dart';
 
 List<Map<String, Object?>> crmRows(Object? value) => value is List
@@ -19,15 +20,10 @@ String crmText(Object? value) => value?.toString() ?? '';
 Map<String, Object?> crmMap(Object? value) =>
     value is Map ? Map<String, Object?>.from(value) : const {};
 
-String _browseAuthority(Map<String, Object?> summary) {
-  final scope = crmMap(summary['customerScope']);
-  return jsonEncode([
-    summary['founder'] == true,
-    summary['report'] == true,
-    scope['all'] == true,
-    ((scope['customerIds'] as List?) ?? const []).map(crmText).toList()..sort(),
-    crmRows(summary['grants']).map(jsonEncode).toList()..sort(),
-  ]);
+class CrmCustomerListController {
+  Object? owner;
+  Future<void> Function()? create;
+  void Function()? reload;
 }
 
 class CrmWorkspacePage extends ConsumerStatefulWidget {
@@ -42,8 +38,9 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
     with WidgetsBindingObserver {
   String customerQuery = '';
   String customerFilter = 'all';
-  int foregroundRevision = 0;
   final customerStorage = PageStorageBucket();
+  final listController = CrmCustomerListController();
+
   @override
   void initState() {
     super.initState();
@@ -53,8 +50,8 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      setState(() => foregroundRevision++);
       ref.invalidate(crmSummaryProvider);
+      listController.reload?.call();
     }
   }
 
@@ -67,10 +64,9 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
   @override
   Widget build(BuildContext context) {
     final epoch = ref.watch(accountEpochProvider);
-    final authority = ref.watch(crmSummaryProvider);
+    final authority = ref.watch(crmSummaryViewProvider);
     return authority.when(
-      // 5 秒轮询只重读权限；保留当前视图，只有首次进入才显示加载态，
-      // 否则列表/报表会每隔几秒整块闪成加载中并丢掉滚动位置。
+      // 5 秒轮询只重读权限；保留当前视图，只有首次进入才显示加载态。
       skipLoadingOnRefresh: true,
       loading: () => const PandoraPage(title: '客户管理', showBack: true,
           child: LoadingView(label: '正在检查客户权限')),
@@ -92,19 +88,44 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
           return const PandoraPage(title: '客户管理', showBack: true,
               child: EmptyView(message: '当前账号无权访问此页面'));
         }
-        final browseKey = (epoch, _browseAuthority(summary));
         if (section == 'grants' || section == 'activeGrants') {
           return CrmGrantsView(key: ValueKey(epoch), current: section == 'activeGrants');
         }
         return PandoraPage(
           title: '客户管理',
           showBack: true,
-          actions: [IconButton(
-            tooltip: '刷新权限', icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(crmSummaryProvider),
-          )],
+          actions: [
+            if (founder) IconButton(
+              tooltip: '新建客户',
+              icon: const Icon(Icons.add),
+              onPressed: () => listController.create?.call(),
+            ),
+            PopupMenuButton<String>(
+              tooltip: '更多',
+              icon: const Icon(Icons.more_vert),
+              onSelected: (action) {
+                switch (action) {
+                  case 'grant':
+                    context.push('/business/grants');
+                  case 'active':
+                    context.push('/business/grants/current');
+                  case 'refresh':
+                    ref.invalidate(crmSummaryProvider);
+                    listController.reload?.call();
+                }
+              },
+              itemBuilder: (context) => [
+                if (founder) ...[
+                  const PopupMenuItem(value: 'grant', child: Text('给予授权')),
+                  const PopupMenuItem(value: 'active', child: Text('当前生效授权')),
+                ],
+                const PopupMenuItem(value: 'refresh', child: Text('刷新')),
+              ],
+            ),
+          ],
           child: PageStorage(bucket: customerStorage, child: CrmCustomerList(
-              key: ValueKey(browseKey),
+              key: ValueKey(epoch),
+              controller: listController,
               summary: summary,
               initialQuery: customerQuery,
               initialFilter: customerFilter,
@@ -120,9 +141,10 @@ class _CrmWorkspacePageState extends ConsumerState<CrmWorkspacePage>
 }
 
 class CrmCustomerList extends ConsumerStatefulWidget {
-  const CrmCustomerList({super.key, required this.summary,
+  const CrmCustomerList({super.key, required this.controller, required this.summary,
       required this.initialQuery, required this.initialFilter,
       required this.onStateChanged});
+  final CrmCustomerListController controller;
   final Map<String, Object?> summary;
   final String initialQuery;
   final String initialFilter;
@@ -139,70 +161,86 @@ class _CrmCustomerListState extends ConsumerState<CrmCustomerList> {
   Object? error;
   bool loading = true;
   int request = 0;
+  String _submittedQuery = '';
+
+  static bool _nameVisible(Set<String>? scope, Map<String, Object?> row) =>
+      scope == null || scope.contains(crmText(row['id']));
 
   @override
   void initState() {
     super.initState();
     search = TextEditingController(text: widget.initialQuery);
-    filter = widget.initialFilter;
+    filter = widget.initialFilter == 'active' ? 'active' : 'all';
+    widget.controller.owner = this;
+    widget.controller.create = create;
+    widget.controller.reload = () => load(keepRows: true);
     unawaited(load());
   }
 
   @override
   void dispose() {
     request++;
+    if (widget.controller.owner == this) {
+      widget.controller.owner = null;
+      widget.controller.create = null;
+      widget.controller.reload = null;
+    }
     search.dispose();
     super.dispose();
   }
 
-  Future<void> load() async {
+  Future<void> load({bool keepRows = false, String? query}) async {
     widget.onStateChanged(search.text, filter);
     final ticket = ++request;
     final epoch = ref.read(accountEpochProvider);
+    final selectedQuery = query ?? search.text.trim();
+    final searchScope = selectedQuery.isEmpty ? null : ref.read(crmCustomerSearchScopeProvider);
     bool current() => mounted && ticket == request &&
-        epoch == ref.read(accountEpochProvider);
-    final query = search.text.trim();
+        epoch == ref.read(accountEpochProvider) &&
+        (selectedQuery.isEmpty || setEquals(searchScope, ref.read(crmCustomerSearchScopeProvider)));
     final selectedFilter = filter;
-    final mine = ref.read(currentUserProvider)?.id;
-    setState(() { loading = true; error = null; rows = const []; });
+    setState(() {
+      loading = true;
+      error = null;
+      if (!keepRows || selectedQuery != _submittedQuery) rows = const [];
+      _submittedQuery = selectedQuery;
+    });
     try {
       final api = ref.read(crmApiProvider);
       final result = <Map<String, Object?>>[];
-      await for (final page in api.pages('/customers', {'q': query})) {
+      await for (final page in api.pages('/customers', {
+        'q': selectedQuery,
+        if (selectedFilter == 'active') 'active': 'true',
+      })) {
         if (!current()) return;
-        for (final customer in crmRows(page['items'])) {
-          if (selectedFilter == 'all') {
-            result.add(customer);
-            continue;
-          }
-          try {
-            await for (final tasks in api.pages('/customers/${customer['id']}/tasks',
-                {'status': selectedFilter == 'overdue' ? 'overdue' : 'open'})) {
-              if (!current()) return;
-              if (crmRows(tasks['items']).any((task) => selectedFilter == 'overdue' ||
-                  (task['assigneeIds'] as List? ?? const []).contains(mine))) {
-                result.add(customer);
-                break;
-              }
-            }
-          } catch (_) {
-            // A customer may be readable without the separate task-link grant.
-          }
-        }
+        result.addAll(crmRows(page['items']));
       }
       if (!current()) return;
-      setState(() { rows = result; loading = false; });
+      final scope = ref.read(crmCustomerNameScopeProvider);
+      setState(() {
+        rows = result.where((row) => _nameVisible(scope, row)).toList();
+        loading = false;
+      });
     } catch (caught) {
-      if (!mounted || ticket != request || epoch != ref.read(accountEpochProvider)) return;
+      if (!current()) return;
       setState(() { error = caught; loading = false; rows = const []; });
     }
+  }
+
+  void _reloadForAuthorityChange() {
+    final ticket = ++request;
+    scheduleMicrotask(() {
+      if (mounted && ticket == request) {
+        unawaited(load(keepRows: true, query: _submittedQuery));
+      }
+    });
   }
 
   Future<void> create() async {
     final values = await showDialog<Map<String, Object?>>(
       context: context,
       builder: (_) => const CrmProfileDialog(
-        fields: {'kind', 'name', 'phone', 'email', 'serviceNeed'}),
+        fields: {'kind', 'name', 'phone', 'email', 'profileSource', 'remarks'}),
     );
     if (values == null || !mounted) return;
     final keys = ref.read(operationKeysProvider);
@@ -214,7 +252,7 @@ class _CrmCustomerListState extends ConsumerState<CrmCustomerList> {
           .write('POST', '/customers', values, key);
       keys.complete(scope);
       if (!mounted) return;
-      await load();
+      await load(keepRows: true);
       if (mounted) await context.push('/business/customers/${result['id']}');
     } catch (caught) {
       if (mounted) setState(() => error = caught);
@@ -223,40 +261,86 @@ class _CrmCustomerListState extends ConsumerState<CrmCustomerList> {
 
   @override
   Widget build(BuildContext context) {
-    final canCreate = widget.summary['founder'] == true;
+    final now = ref.watch(crmGrantClockProvider).value;
+    final scope = ref.watch(crmCustomerNameScopeProvider);
+    ref.listen(crmCustomerNameScopeProvider, (previous, next) {
+      if (setEquals(previous, next)) return;
+      rows = rows.where((row) => _nameVisible(next, row)).toList();
+      _reloadForAuthorityChange();
+    });
+    ref.listen(crmCustomerSearchScopeProvider, (previous, next) {
+      if (_submittedQuery.isEmpty || setEquals(previous, next)) return;
+      rows = const [];
+      _reloadForAuthorityChange();
+    });
+    final visibleRows = rows.where((row) => _nameVisible(scope, row)).toList();
     return Column(children: [
-    Padding(padding: const EdgeInsets.all(12), child: Column(children: [
-      TextField(controller: search, onSubmitted: (_) => load(),
-          decoration: InputDecoration(labelText: '搜索客户名称或联系方式',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: load))),
-      Wrap(spacing: 8, children: [
-        if (canCreate) TextButton(onPressed: create, child: const Text('新建客户')),
-        for (final item in const [('all', '全部'), ('mine', '我的待跟进'), ('overdue', '已逾期')])
-          ChoiceChip(label: Text(item.$2), selected: filter == item.$1,
-              onSelected: (_) { setState(() => filter = item.$1); unawaited(load()); }),
-      ]),
-      Wrap(spacing: 8, children: [
-        if (widget.summary['founder'] == true) ...[
-          TextButton(onPressed: () => context.push('/business/grants'), child: const Text('给予授权')),
-          TextButton(onPressed: () => context.push('/business/grants/current'), child: const Text('当前生效授权')),
+    Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: Column(children: [
+      TextField(
+        controller: search,
+        textInputAction: TextInputAction.search,
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => load(),
+        decoration: InputDecoration(
+          labelText: '搜索客户名称或联系方式',
+          prefixIcon: IconButton(
+            tooltip: '搜索',
+            icon: const Icon(Icons.search),
+            onPressed: load,
+          ),
+          suffixIcon: search.text.isEmpty ? null : IconButton(
+            tooltip: '清除',
+            icon: const Icon(Icons.clear),
+            onPressed: () {
+              search.clear();
+              setState(() {});
+              unawaited(load());
+            },
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      SegmentedButton<String>(
+        showSelectedIcon: false,
+        expandedInsets: EdgeInsets.zero,
+        segments: const [
+          ButtonSegment(value: 'all', label: Center(child: Text('全部'))),
+          ButtonSegment(value: 'active', label: Center(child: Text('活跃中'))),
         ],
-      ]),
+        selected: {filter},
+        onSelectionChanged: (selection) {
+          final value = selection.first;
+          if (value == filter) return;
+          setState(() => filter = value);
+          unawaited(load());
+        },
+      ),
     ])),
-    Expanded(child: loading ? const LoadingView(label: '正在读取客户')
+    if (loading && visibleRows.isNotEmpty) const LinearProgressIndicator(),
+    Expanded(child: loading && visibleRows.isEmpty ? const LoadingView(label: '正在读取客户')
         : error != null ? ErrorView(error: error!, onRetry: load)
-        : RefreshIndicator(onRefresh: load, child: ListView.builder(
+        : RefreshIndicator(onRefresh: () => load(keepRows: true), child: ListView.builder(
             key: const PageStorageKey('crm-customer-list'),
-            itemCount: rows.isEmpty ? 1 : rows.length,
+            physics: const AlwaysScrollableScrollPhysics(),
+            itemCount: visibleRows.isEmpty ? 1 : visibleRows.length,
             itemBuilder: (context, index) {
-              if (rows.isEmpty) return const ListTile(title: Text('暂无可见客户'));
-              final row = rows[index];
-              return ListTile(title: Text(crmText(row['name'])),
-                subtitle: Text([crmText(row['phone']), crmText(row['email'])]
-                    .where((value) => value.isNotEmpty).join(' · ')),
+              if (visibleRows.isEmpty) return const ListTile(title: Text('暂无可见客户'));
+              final row = visibleRows[index];
+              final kind = crmReadableProfileFields(
+                  widget.summary, crmText(row['id']), now).contains('kind')
+                  ? crmText(row['kind'])
+                  : '';
+              final title = kind.isEmpty
+                  ? crmText(row['name'])
+                  : '${crmText(row['name'])} · ${crmKindLabel(kind)}';
+              return ListTile(
+                title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () async { await context.push('/business/customers/${row['id']}');
-                    if (mounted) unawaited(load()); },
+                onTap: () async {
+                  if (!_nameVisible(ref.read(crmCustomerNameScopeProvider), row)) return;
+                  await context.push('/business/customers/${row['id']}');
+                  if (mounted) unawaited(load(keepRows: true));
+                },
               );
             },
           ))),

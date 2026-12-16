@@ -161,12 +161,14 @@ class _FollowUpTimelineState extends ConsumerState<_FollowUpTimeline> {
   }
 }
 
-class _TimelineEntry extends StatelessWidget {
+class _TimelineEntry extends ConsumerWidget {
   const _TimelineEntry({required this.row});
   final Map<String, Object?> row;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final zone = ref.watch(companyTimeZoneProvider);
+    final created = DateTime.tryParse(crmText(row['createdAt']));
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(width: 24, child: Column(children: [
         Container(width: 2, height: 18, color: Theme.of(context).dividerColor),
@@ -177,7 +179,7 @@ class _TimelineEntry extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(crmText(row['authorName']).isEmpty ? '作者' : crmText(row['authorName']),
               style: Theme.of(context).textTheme.labelLarge),
-          Text(crmText(row['createdAt']),
+          Text(created == null ? crmText(row['createdAt']) : zone.formatDateTime(created),
               style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 6),
           Text(crmText(row['body'])),

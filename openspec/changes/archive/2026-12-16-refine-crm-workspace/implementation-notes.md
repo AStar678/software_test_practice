@@ -1,0 +1,50 @@
+# Implementation Notes
+
+- Change: `refine-crm-workspace`
+- Schema: `spec-driven`
+- Store: local
+- Implementation roots: `/Users/watuji/MyGitDev/software_test_practice`, `backend`, `flutter`
+- Updated: 2026-12-16T19:28:35+08:00
+- Implementation revision: `892a6df`; dirty worktree with the files listed below and no unrelated tracked changes
+- Progress: 8/8 tasks complete
+
+## Implementation Map
+
+| Task / requirement / scenario | Code and tests | Decisions / context |
+| --- | --- | --- |
+| 1.1 active customer filter | `backend/src/main/java/cn/pandora/crm/CrmService.java` (`customers`); `backend/scripts/check_apply_refine_crm_workspace.py`; `flutter/test/features/crm_workspace_test.dart` | SQL `EXISTS` uses the customer's company, current applied version, non-deleted task and non-done task. It runs inside the authorized/name-filtered query before Java search, count and paging. It never projects task content, counts or assignees. Fixtures cover cross-company, active vs done/draft/deleted, search, paging, no-task-read and overdue/no-assignee links. |
+| 1.2 profile/time projection and service-need retirement | `CrmPermissions` (`PROFILE_READ_FIELDS`, grant/catalogue filters); `CrmService` (customer/list/source projection); `flutter/lib/features/crm/crm_customer_page.dart`, `crm_source_pages.dart`, `crm_labels.dart`, `crm_profile_dialog.dart`; legacy `business` read/write cleanup in `BusinessService`/`business_pages.dart` | `kind` and `createdAt` are separately grantable; `createdAt` is read-only. `serviceNeed` is absent from create/edit/read/grant and legacy business surfaces, while the historical DB column/value stays intact. Authorized empty keys remain present (`null`/empty) so the UI can render `未设置`. Update metadata is not projected. Source date-times are formatted in company time, date-only values stay as dates. |
+| 1.3 name dependency, atomic grants, revocation and legacy links | `CrmPermissions` (`requireNameCoverage`, `nameCovered`, `putGrants` transaction, `entryVisible`, `summary`); `flutter/lib/features/crm/crm_grants_page.dart`; `crm_providers.dart`; `check_apply_refine_crm_workspace.py`; CRM widget tests | Coverage merges same-customer and company-wide name intervals, rejects gaps, rejects finite coverage of an indefinite dependent, and validates the whole batch before the outer transaction commits. Dependents are rechecked at every read. CRM `/grants` no longer lists/creates/revokes report, service-need or legacy `task_link` rows. `/crm/summary` exposes active legacy task links only as a separate `taskLinkGrants` field so the ordinary task form keeps its existing behavior. The acceptance script also removes the explicit customer-task grant and proves ordinary task detail still shows the customer via legacy task link, then restores the grant. |
+| 1.4 Socrates demo and ordinary upgrade | `DemoSeed` (manifest 8, name + customer-task for 苏格拉底/青禾文创, no report/task-link demo grants); `prepare_demo.py`; `check_apply_crm_chapter5.py`; `check_apply_refine_crm_workspace.py` | Demo fixtures start with manifest 8 and require explicit target/marker. The acceptance script first migrates a normal non-demo database to V51 and then runs the ordinary upgrade to V52, checking that Flyway applies the current migration while no demo customers, grants, employees, administrators or identity are injected. |
+| 2.1 CRM home, tabs, grant form and retries | `flutter/lib/features/crm/crm_workspace_page.dart`, `crm_grants_page.dart`, `crm_providers.dart`; `flutter/test/features/crm_workspace_test.dart` | Home puts founder create in the title bar, authorization/refresh in More, uses one search icon plus clear, two equal-width `SegmentedButton` tabs (`全部`/`活跃中`), single-line name + authorized category rows, no contact details, pull-to-refresh, and sends `active=true` to the server instead of per-customer task calls. Grant form checks existing name coverage, refuses an unchecked missing dependency, auto-includes the name grant when selected, uses a shared operation key across retries and shows load/save retry states. |
+| 2.2 time/field display, service-need UI removal and read-only task reuse | `flutter/lib/features/crm/crm_customer_page.dart`, `crm_task_pages.dart`, `crm_source_pages.dart`, `crm_visibility.dart`; `flutter/lib/features/tasks/presentation/task_display.dart`, `task_detail_page.dart`; CRM/Flutter tests | `createdAt`, follow-ups, task due/schedule times and grants render as `yyyy-MM-dd HH:mm` in company time; date-only values are unchanged. Unauthorized profile, contact and source fields/sections are hidden; authorized empties render `未设置`; source list/detail pages filter locally between permission polls. CRM task detail uses the shared ordinary-task title, status, meta, assignee and description widgets without loading ordinary task controllers, and has no write controls. `crmSourceValue` formats source date-times while preserving dates. |
+| 2.3 background permission revalidation | `flutter/lib/features/crm/crm_providers.dart` (`crmSummaryViewProvider`, grant clock, account markers), `crm_access_view.dart`, `crm_customer_page.dart`, `crm_source_pages.dart`, `crm_grants_page.dart`; tests in `crm_workspace_test.dart` | Polling keeps the current data while a same-account recheck is in flight. A failed permission check clears stale authorization; account changes mask summary/customer data until the new account response arrives. Source pages, edit drafts, contact choice, scroll/state and active grants revalidate on entry/resume. Local field filtering removes revoked values immediately while keeping unaffected content. Tests cover repeated polls, failed recheck with retry, source-page polling/revocation, edit draft retention, account switch, late responses and partial revocation. |
+| 2.4 regressions and 林舟/青禾文创 review | `backend/scripts/check_apply_refine_crm_workspace.py`; `flutter/test/features/crm_workspace_test.dart`; full Flutter unit/widget suite | The live script logs in as founder, 苏格拉底, the demo employee and the no-CRM employee; checks 林舟 and 青禾文创 founder views, the name-only minimum view, active discovery without task rights, and 苏格拉底's two-grant view without edit authority. The full Flutter suite was run after the final UI changes. |
+
+## Checks Run
+
+| Command | Working directory / setup | Result / evidence | Run time or revision |
+| --- | --- | --- | --- |
+| `mvn -o -B -ntp -Dmaven.repo.local=.runtime/m2 test package` | `backend` | **304 tests passed**, 0 failures/errors; packaged JAR built | 2026-12-16 19:26 +08:00, dirty worktree |
+| `python3 scripts/check_apply_crm_chapter5.py` | `backend`; disposable demo database, packed JAR, ports 18245 | **96/96 checks passed**; manifest 8 and retained CRM/PC-import/legacy-retirement checks | 2026-12-16 19:27 +08:00, dirty worktree |
+| `python3 scripts/check_apply_refine_crm_workspace.py` | `backend`; disposable demo and normal databases, packed JAR, ports 18246/18247 | **79/79 checks passed**; report is `audit/refine-crm-workspace/backend-acceptance.json` | 2026-12-16 19:27 +08:00, dirty worktree |
+| `dart analyze` | `flutter` | **No issues found** | 2026-12-16 19:28 +08:00, dirty worktree |
+| `flutter test --no-pub test/features/crm_workspace_test.dart --reporter compact` | `flutter` | **33 tests passed** (32 widget + 1 routing check), including new layout, dependency, polling, retry, source, draft and account-switch tests | 2026-12-16 19:27 +08:00, dirty worktree |
+| `flutter test --no-pub --reporter compact test/core test/features test/widget_test.dart` | `flutter` | **370 tests passed** | 2026-12-16 19:28 +08:00, dirty worktree |
+| `openspec validate "refine-crm-workspace" --strict --json` | repository root | Change valid; 1/1 item passed, no issues | 2026-12-16 19:28 +08:00, dirty worktree |
+| `git diff --check` | repository root | No output; clean | 2026-12-16 19:28 +08:00, dirty worktree |
+
+### Not run / environment notes
+
+- `flutter test test/integration/real_backend_test.dart` was not run. The pre-existing 8080 process was started before this implementation and still holds the old JAR and a manifest-7 demonstration database; it is not a current-backend fixture for this change. The new live backend script covers the affected APIs directly.
+- No interactive Chrome/Android walkthrough of the new Flutter screens was performed in this session. The dedicated and full Flutter widget suites cover the interaction states described in the change.
+- The existing local `pandora_demo` database is still manifest 7. A new manifest-8 demo requires an explicit rebuild (`./scripts/start-demo.sh`) or explicit preparation of a new empty database; do not treat the running manifest-7 database as current demo evidence.
+
+## Verification Reminders
+
+- Rebuild the packaged JAR before rerunning any live check; the running 8080 server is not this tree's new build.
+- The new acceptance script's demo fixtures go beyond the seed data: active/deleted/draft linked tasks, a second company, a historical service-need value, a legacy task-link row and name-coverage intervals. Reuse it rather than pointing at a normal database.
+- CRM `/grants` is the management catalogue and excludes report, service-need and legacy task-link rows. `/crm/summary` intentionally retains `taskLinkGrants` for the ordinary task form; a verifier should check this separation against the ordinary-task compatibility requirement.
+- Local Flutter filtering mirrors backend scope/name coverage and source-field rules. If the summary payload shape changes, review `crm_providers.dart`, `crm_visibility.dart`, and the source/customer page tests together.
+- The retired legacy employee Web/business pages remain in source for historical tests and are not routed; the current Flutter router no longer registers the old record list route (`/business/records`). Service need is removed from those pages and the legacy service API, while the historical DB column is intentionally retained.
+- A future independent `openspec-e13-verify-change` run should refresh the live checks on a clean tree; apply has not written or changed any verification report or verdict.

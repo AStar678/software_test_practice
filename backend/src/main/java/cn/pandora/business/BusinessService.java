@@ -56,7 +56,7 @@ public class BusinessService {
         long total = n(db.one("SELECT COUNT(*) AS c FROM customers c" + where, args.toArray()), "c");
         var pageArgs = new ArrayList<>(args); pageArgs.add(limit); pageArgs.add(offset);
         List<Map<String,Object>> items = new ArrayList<>();
-        for (var row : db.list("SELECT c.id,c.kind,c.name,c.phone,c.email,c.service_need,c.row_version,c.updated_at"
+        for (var row : db.list("SELECT c.id,c.kind,c.name,c.phone,c.email,c.row_version,c.updated_at"
                 + " FROM customers c" + where + " ORDER BY c.name,c.id LIMIT ? OFFSET ?", pageArgs.toArray())) {
             Map<String,Object> item = new LinkedHashMap<>(row);
             boolean profileRead = profile.covers(s(row, "id"));
@@ -64,7 +64,6 @@ public class BusinessService {
             if (!profileRead) {
                 item.put("phone", null);
                 item.put("email", null);
-                item.put("serviceNeed", null);
             }
             items.add(item);
         }
@@ -81,13 +80,13 @@ public class BusinessService {
         // Statistics authority never grants customer detail: only the normal customer or business
         // visibility scope may read a customer, including direct requests outside a list result.
         if (!business.covers(id)) throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在或无权查看");
-        var customer = db.find("SELECT c.id,c.kind,c.name,c.phone,c.email,c.service_need,c.row_version,c.created_at,c.updated_at "
+        var customer = db.find("SELECT c.id,c.kind,c.name,c.phone,c.email,c.row_version,c.created_at,c.updated_at "
                 + "FROM customers c WHERE c.organization_id=? AND c.id=?", actor.organizationId(), id);
         if (customer == null) throw new ApiException(404, "CUSTOMER_NOT_FOUND", "客户不存在或无权查看");
         Map<String,Object> result = new LinkedHashMap<>(customer);
         boolean profileRead = read.covers(id);
         if (!profileRead) {
-            result.remove("phone"); result.remove("email"); result.remove("serviceNeed");
+            result.remove("phone"); result.remove("email");
         }
         result.put("profileReadable", profileRead);
         result.put("contacts", profileRead ? contacts(actor.organizationId(), id) : List.of());
@@ -116,20 +115,20 @@ public class BusinessService {
     }
 
     public Map<String,Object> createCustomer(Actor actor, Map<String,Object> input) {
-        allowed(input, Set.of("kind","name","phone","email","serviceNeed"));
+        allowed(input, Set.of("kind","name","phone","email"));
         permissions.requireCustomerCreate(actor);
         String kind = requiredText(input.get("kind"), "客户类型", 12);
         if (!Set.of("personal","company").contains(kind)) throw invalid("客户类型无效");
         String name = requiredText(input.get("name"), "客户名称", 200);
         String id = Db.id();
-        db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,service_need,created_by) VALUES(?,?,?,?,?,?,?,?)",
+        db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,created_by) VALUES(?,?,?,?,?,?,?)",
                 id, actor.organizationId(), kind, name, optionalText(input.get("phone"),"联系电话",40),
-                optionalText(input.get("email"),"联系邮箱",200), optionalText(input.get("serviceNeed"),"服务需求",4000), actor.id());
+                optionalText(input.get("email"),"联系邮箱",200), actor.id());
         return customer(actor, id);
     }
 
     public Map<String,Object> updateCustomer(Actor actor, String id, String match, Map<String,Object> input) {
-        allowed(input, Set.of("name","phone","email","serviceNeed"));
+        allowed(input, Set.of("name","phone","email"));
         permissions.requireCustomerWrite(actor, id);
         var current = db.one("SELECT row_version FROM customers WHERE organization_id=? AND id=?", actor.organizationId(), id);
         Writes.checkVersion(match, n(current, "rowVersion"));
@@ -138,7 +137,6 @@ public class BusinessService {
         putText(sets, args, "name", input.get("name"), true, 200, "客户名称");
         putText(sets, args, "phone", input.get("phone"), false, 40, "联系电话");
         putText(sets, args, "email", input.get("email"), false, 200, "联系邮箱");
-        putText(sets, args, "service_need", input.get("serviceNeed"), false, 4000, "服务需求");
         if (sets.isEmpty()) throw invalid("请提供需要修改的内容");
         args.add(actor.organizationId()); args.add(id);
         db.update("UPDATE customers SET " + String.join(",", sets) + ",row_version=row_version+1,updated_at=UTC_TIMESTAMP(6)"

@@ -693,7 +693,6 @@ class _BusinessCustomerPageState extends ConsumerState<BusinessCustomerPage> {
                     const SizedBox(height: 10),
                     _detailRow('联系电话', _text(customer['phone'])),
                     _detailRow('联系邮箱', _text(customer['email'])),
-                    _detailRow('服务需求', _text(customer['serviceNeed'])),
                   ] else
                     const Padding(
                       padding: EdgeInsets.only(top: 10),
@@ -2478,7 +2477,6 @@ class _CustomerDialogState extends State<_CustomerDialog> {
   late final TextEditingController _name;
   late final TextEditingController _phone;
   late final TextEditingController _email;
-  late final TextEditingController _need;
   late String _kind;
 
   @override
@@ -2488,7 +2486,6 @@ class _CustomerDialogState extends State<_CustomerDialog> {
     _name = TextEditingController(text: _text(customer?['name']));
     _phone = TextEditingController(text: _text(customer?['phone']));
     _email = TextEditingController(text: _text(customer?['email']));
-    _need = TextEditingController(text: _text(customer?['serviceNeed']));
     _kind = _text(customer?['kind']).isEmpty
         ? 'company'
         : _text(customer?['kind']);
@@ -2499,7 +2496,6 @@ class _CustomerDialogState extends State<_CustomerDialog> {
     _name.dispose();
     _phone.dispose();
     _email.dispose();
-    _need.dispose();
     super.dispose();
   }
 
@@ -2538,12 +2534,6 @@ class _CustomerDialogState extends State<_CustomerDialog> {
                 controller: _email,
                 decoration: const InputDecoration(labelText: '联系邮箱'),
               ),
-              TextField(
-                controller: _need,
-                maxLines: 2,
-                maxLength: 4000,
-                decoration: const InputDecoration(labelText: '服务需求'),
-              ),
             ],
           ),
         ),
@@ -2562,7 +2552,6 @@ class _CustomerDialogState extends State<_CustomerDialog> {
               'name': name,
               'phone': _phone.text.trim(),
               'email': _email.text.trim(),
-              'serviceNeed': _need.text.trim(),
             });
           },
           child: const Text('保存'),

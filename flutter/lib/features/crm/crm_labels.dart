@@ -3,9 +3,9 @@ const crmProfileFieldLabels = <String, String>{
   'name': '客户名称',
   'phone': '联系电话',
   'email': '邮箱',
-  'profileSource': '档案来源',
+  'profileSource': '来源',
   'remarks': '备注',
-  'serviceNeed': '服务需求',
+  'createdAt': '创建时间',
 };
 
 const crmContactFieldLabels = <String, String>{

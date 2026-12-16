@@ -16,6 +16,7 @@ import '../../tags/presentation/tag_badge.dart';
 import '../../home/presentation/home_providers.dart';
 import '../domain/task_record.dart';
 import 'task_providers.dart';
+import 'task_display.dart';
 import 'task_review.dart';
 
 /// 任务详情：有效版/来源/字段资格；上下文在进入时固定，不能靠嵌套跳转升级。
@@ -134,7 +135,7 @@ class _TaskDetailBodyState extends ConsumerState<_TaskDetailBody> {
         : ref.watch(taskCustomerProjectionProvider(task.id));
     final authority = task.customerId == null
         ? null
-        : ref.watch(crmSummaryProvider).value;
+        : ref.watch(crmSummaryViewProvider).value;
     final customer = _visibleCustomer(projection, authority);
     final me = ref.watch(currentUserProvider);
     final isAssignee = me != null && task.assigneeIds.contains(me.id);
@@ -158,11 +159,7 @@ class _TaskDetailBodyState extends ConsumerState<_TaskDetailBody> {
             text: '任务当前处于冻结状态。',
             color: PandoraColors.pending,
           ),
-        Text(
-          task.title,
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w600),
-        ),
+        TaskDisplayTitle(title: task.title),
         if (customer?.customerId != null && customer?.customerName != null)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -172,41 +169,16 @@ class _TaskDetailBodyState extends ConsumerState<_TaskDetailBody> {
             onTap: () => context.push('/business/customers/${customer.customerId}'),
           ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            StatusBadge(
-              label: task.done ? '已完成' : (task.doing ? '进行中' : '待开始'),
-              color: task.done
-                  ? PandoraColors.completed
-                  : (task.doing ? PandoraColors.open : PandoraColors.muted),
-            ),
-            if (task.pending)
-              StatusBadge(
-                label: '待审核',
-                color: PandoraColors.pending,
-                icon: Icons.hourglass_top,
-              ),
-            StatusBadge(
-              label: PandoraColors.priorityLabel(task.priority),
-              color: PandoraColors.priority(task.priority),
-            ),
-            if (task.allDay)
-              const StatusBadge(
-                label: '全天',
-                color: PandoraColors.muted,
-                icon: Icons.wb_sunny_outlined,
-              ),
-            if (task.executionRound > 1)
-              StatusBadge(
-                label: '第 ${task.executionRound} 轮',
-                color: PandoraColors.open,
-              ),
-          ],
+        TaskDisplayStatuses(
+          done: task.done,
+          doing: task.doing,
+          pending: task.pending,
+          priority: task.priority,
+          allDay: task.allDay,
+          executionRound: task.executionRound,
         ),
         const SizedBox(height: 12),
-        _MetaRow(
+        TaskDisplayMetaRow(
           label: '截止',
           child: Text(
             overdue
@@ -217,8 +189,8 @@ class _TaskDetailBodyState extends ConsumerState<_TaskDetailBody> {
                 : null,
           ),
         ),
-        _MetaRow(label: '排期', child: Text(task.scheduleText(zone))),
-        _MetaRow(
+        TaskDisplayMetaRow(label: '排期', child: Text(task.scheduleText(zone))),
+        TaskDisplayMetaRow(
           label: '负责人',
           child: Text(
             task.assigneeIds.isEmpty
@@ -231,7 +203,7 @@ class _TaskDetailBodyState extends ConsumerState<_TaskDetailBody> {
         ),
         // Original creator and current manager are separate facts after a takeover, so both are
         // labelled even when the same person holds them or matches an assignee.
-        _MetaRow(
+        TaskDisplayMetaRow(
           label: '当前管理人',
           child: Text(
             task.businessOwnerId == null
@@ -240,7 +212,7 @@ class _TaskDetailBodyState extends ConsumerState<_TaskDetailBody> {
           ),
         ),
         if (task.tags.isNotEmpty)
-          _MetaRow(
+          TaskDisplayMetaRow(
             label: '标签',
             child: Wrap(
               spacing: 6,
@@ -251,7 +223,7 @@ class _TaskDetailBodyState extends ConsumerState<_TaskDetailBody> {
               ],
             ),
           ),
-        _MetaRow(
+        TaskDisplayMetaRow(
           label: '原创建人',
           child: Text(
             '${participantById[task.originalCreatorId] ?? '未知'}'
@@ -260,7 +232,7 @@ class _TaskDetailBodyState extends ConsumerState<_TaskDetailBody> {
           ),
         ),
         if (task.description.isNotEmpty)
-          _Section(title: '说明', child: Text(task.description)),
+          TaskDisplayDescription(text: task.description),
         if (task.progressNote.isNotEmpty)
           _Section(title: '当前进展', child: Text(task.progressNote)),
         if (task.parentTaskId != null)
@@ -496,34 +468,6 @@ class _TaskDetailBodyState extends ConsumerState<_TaskDetailBody> {
     ref.invalidate(taskDetailProvider(task.id));
     ref.invalidate(homeDataProvider);
     showSnack(context, message);
-  }
-}
-
-class _MetaRow extends StatelessWidget {
-  const _MetaRow({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 56,
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: PandoraColors.muted),
-            ),
-          ),
-          Expanded(child: child),
-        ],
-      ),
-    );
   }
 }
 

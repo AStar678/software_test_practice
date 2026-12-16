@@ -4,6 +4,7 @@ import cn.pandora.auth.Actor;
 import cn.pandora.common.ApiException;
 import cn.pandora.common.Db;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -36,12 +37,24 @@ public class CrmPermissions {
     public static final String UPDATE = "update";
     public static final String DELETE = "delete";
 
-    public static final List<String> PROFILE_FIELDS = List.of("kind", "name", "phone", "email", "profileSource", "remarks", "serviceNeed");
+    /** Profile fields that may be written or read as ordinary customer data. */
+    public static final List<String> PROFILE_FIELDS = List.of("kind", "name", "phone", "email", "profileSource", "remarks");
+    /** Profile fields that may be separately read, including the immutable creation time. */
+    public static final List<String> PROFILE_READ_FIELDS = List.of("kind", "name", "phone", "email", "profileSource", "remarks", "createdAt");
+    public static final List<String> PROFILE_GRANT_FIELDS = PROFILE_READ_FIELDS;
     public static final List<String> CONTACT_FIELDS = List.of("name", "title", "phone", "email");
     private static final Set<String> PROFILE_FIELD_SET = Set.copyOf(PROFILE_FIELDS);
+    private static final Set<String> PROFILE_GRANT_FIELD_SET = Set.copyOf(PROFILE_GRANT_FIELDS);
     private static final Set<String> CONTACT_FIELD_SET = Set.copyOf(CONTACT_FIELDS);
     private static final Set<String> CATEGORIES = Set.of(PROFILE, CONTACT, SOURCE, CUSTOMER_TASK, FOLLOW_UP);
     private static final Set<String> ACTIONS = Set.of(READ, CREATE, UPDATE, DELETE);
+    private static final String CURRENT_NAME_COVERAGE = """
+            EXISTS (SELECT 1 FROM crm_field_grants n
+                WHERE n.organization_id=g.organization_id AND n.employee_id=g.employee_id
+                AND n.category='profile' AND n.action='read' AND (n.field_key='' OR n.field_key='name')
+                AND n.effective_from<=? AND (n.expires_at IS NULL OR n.expires_at>?)
+                AND (n.customer_id IS NULL OR n.customer_id=g.customer_id))
+            """;
 
     public record Scope(boolean all, Set<String> customerIds) {
         public boolean covers(String customerId) {
@@ -87,16 +100,11 @@ public class CrmPermissions {
     public boolean entryVisible(Actor actor) {
         if (founder(actor)) return true;
         if (actor == null || !actor.business()) return false;
-        return db.find("SELECT 1 FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
-                        + "AND category<>'report' AND category<>'task_link' "
-                        + "AND (action='read' OR category='follow_up' AND action='create') "
-                        + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1",
-                actor.organizationId(), actor.id(), Timestamp.from(now()), Timestamp.from(now())) != null;
+        Scope scope = customerReadScope(actor);
+        return scope.all() || !scope.customerIds().isEmpty();
     }
 
     public boolean reportAllowed(Actor actor) {
-        if (founder(actor)) return true;
-        if (actor == null || !actor.business()) return false;
         return false;
     }
 
@@ -131,8 +139,8 @@ public class CrmPermissions {
 
     /**
      * The customer name is the separately granted required field for browsing. A grant on an order
-     * value or a contact field never by itself opens the customer page; the grant UI receives the
-     * NAME_READ_REQUIRED warning when such a grant is issued.
+     * value or a contact field never by itself opens the customer page. Grant submission rejects
+     * missing name coverage, and every read re-checks it for the grant's own scope.
      */
     public boolean nameReadable(Actor actor, String customerId) {
         if (founder(actor)) return true;
@@ -148,12 +156,19 @@ public class CrmPermissions {
     public Set<String> readableFields(Actor actor, String customerId, String category, String sourceKey) {
         if (founder(actor)) return null;
         if (actor == null || !actor.business()) return Set.of();
+        if (!nameReadable(actor, customerId)) return Set.of();
         Timestamp at = Timestamp.from(now());
+        boolean profile = PROFILE.equals(category);
+        String coverage = profile
+                ? " AND (field_key='' OR field_key='name' OR " + CURRENT_NAME_COVERAGE + ")"
+                : " AND " + CURRENT_NAME_COVERAGE;
+        List<Object> args = new ArrayList<>(List.of(actor.organizationId(), actor.id(), category,
+                sourceKey == null ? "" : sourceKey, customerId, at, at, at, at));
         Set<String> fields = new LinkedHashSet<>();
-        for (var row : db.list("SELECT field_key FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
+        for (var row : db.list("SELECT field_key FROM crm_field_grants g WHERE organization_id=? AND employee_id=? "
                         + "AND category=? AND source_key=? AND action='read' AND (customer_id IS NULL OR customer_id=?) "
-                        + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?)",
-                actor.organizationId(), actor.id(), category, sourceKey == null ? "" : sourceKey, customerId, at, at)) {
+                        + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?)" + coverage,
+                args.toArray())) {
             String key = s(row, "fieldKey");
             if (key == null || key.isEmpty()) return null;
             fields.add(key);
@@ -287,14 +302,18 @@ public class CrmPermissions {
         customerScope.put("customerIds", new ArrayList<>(scope.customerIds()));
         result.put("customerScope", customerScope);
         List<Map<String,Object>> grants = new ArrayList<>();
+        List<Map<String,Object>> taskLinkGrants = new ArrayList<>();
         Instant nextExpiry = null;
         if (actor != null && actor.business()) {
             Timestamp at = Timestamp.from(now());
             for (var row : db.list("SELECT * FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
+                            + "AND category<>'report' "
+                            + "AND NOT (category='profile' AND field_key='serviceNeed') "
                             + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) "
                             + "ORDER BY category,source_key,field_key,action",
                     actor.organizationId(), actor.id(), at, at)) {
-                grants.add(serializeGrant(row));
+                if (TASK_LINK.equals(s(row, "category"))) taskLinkGrants.add(serializeGrant(row));
+                else grants.add(serializeGrant(row));
                 if (row.get("expiresAt") != null) {
                     Instant expiry = Instant.parse(s(row, "expiresAt"));
                     if (nextExpiry == null || expiry.isBefore(nextExpiry)) nextExpiry = expiry;
@@ -302,6 +321,9 @@ public class CrmPermissions {
             }
         }
         result.put("grants", grants);
+        // The ordinary task form still consumes this legacy category. It stays out of the CRM
+        // grant catalogue and is served separately so CRM lists cannot add or revoke it.
+        result.put("taskLinkGrants", taskLinkGrants);
         result.put("serverNow", now().toString());
         result.put("nextGrantExpiry", nextExpiry == null ? null : nextExpiry.toString());
         Map<String,Object> categories = new LinkedHashMap<>();
@@ -325,12 +347,16 @@ public class CrmPermissions {
         String customerId = optional(filters.get("customerId"), 36);
         boolean activeOnly = "true".equals(filters.get("activeOnly"));
         StringBuilder sql = new StringBuilder(
-                "SELECT g.*,(g.effective_from<=? AND (g.expires_at IS NULL OR g.expires_at>?)) AS active,"
+                "SELECT g.*,CASE WHEN g.effective_from<=? AND (g.expires_at IS NULL OR g.expires_at>?) "
+                + "AND (g.action='read' OR (g.category='follow_up' AND g.action='create')) "
+                + "AND ((g.category='profile' AND g.action='read' AND (g.field_key='' OR g.field_key='name')) OR "
+                + CURRENT_NAME_COVERAGE + ") THEN 1 ELSE 0 END AS active,"
                 + "u.display_name AS employee_name,c.name AS customer_name FROM crm_field_grants g "
                 + "JOIN users u ON u.organization_id=g.organization_id AND u.id=g.employee_id "
                 + "LEFT JOIN customers c ON c.organization_id=g.organization_id AND c.id=g.customer_id "
-                + "WHERE g.organization_id=?");
-        List<Object> args = new ArrayList<>(List.of(at, at, actor.organizationId()));
+                + "WHERE g.organization_id=? AND g.category NOT IN ('report','task_link') "
+                + "AND NOT (g.category='profile' AND g.field_key='serviceNeed')");
+        List<Object> args = new ArrayList<>(List.of(at, at, at, at, actor.organizationId()));
         if (employeeId != null) { sql.append(" AND g.employee_id=?"); args.add(employeeId); }
         if (customerId != null) { sql.append(" AND (g.customer_id IS NULL OR g.customer_id=?)"); args.add(customerId); }
         if (activeOnly) sql.append(" AND g.effective_from<=? AND (g.expires_at IS NULL OR g.expires_at>?)");
@@ -338,11 +364,14 @@ public class CrmPermissions {
         sql.append(" ORDER BY u.display_name,g.category,g.source_key,g.field_key,g.action");
         List<Map<String,Object>> items = new ArrayList<>();
         for (var row : db.list(sql.toString(), args.toArray())) {
+            Object activeValue = row.get("active");
+            boolean active = Boolean.TRUE.equals(activeValue)
+                    || activeValue instanceof Number number && number.intValue() == 1;
+            if (activeOnly && !active) continue;
             Map<String,Object> item = serializeGrant(row);
             item.put("employeeName", s(row, "employeeName"));
             item.put("customerName", s(row, "customerName"));
-            Object active = row.get("active");
-            item.put("active", Boolean.TRUE.equals(active) || active instanceof Number number && number.intValue() == 1);
+            item.put("active", active);
             items.add(item);
         }
         List<Map<String,Object>> employees = db.list("SELECT u.id,u.display_name,d.name AS department_name,t.name AS team_name,"
@@ -371,29 +400,37 @@ public class CrmPermissions {
         result.put("sources", sources(actor));
         result.put("profileFields", profileFields());
         result.put("contactFields", contactFields());
-        result.put("taskLinkActions", List.of(READ, CREATE, DELETE));
         result.put("items", items);
         result.put("serverNow", at.toInstant().toString());
         result.put("audit", audit);
         return result;
     }
 
+    @Transactional
     public Map<String,Object> putGrants(Actor actor, Map<String,Object> input) {
         requireFounder(actor);
         allowed(input, Set.of("grants"));
         if (!(input.get("grants") instanceof List<?> grants) || grants.isEmpty() || grants.size() > 200)
             throw invalid("请选择授权项");
+        Instant defaultEffectiveFrom = now();
         List<Map<String,Object>> items = new ArrayList<>();
         for (Object item : grants) {
             if (!(item instanceof Map<?,?> values)) throw invalid("授权项格式无效");
             Map<String,Object> grant = new LinkedHashMap<>();
             for (var entry : values.entrySet()) grant.put(String.valueOf(entry.getKey()), entry.getValue());
-            items.add(putGrant(actor, grant));
+            items.add(putGrantInternal(actor, grant, defaultEffectiveFrom, false));
         }
+        for (var item : items) requireNameCoverage(actor, item);
         return Map.of("items", items);
     }
 
+    @Transactional
     public Map<String,Object> putGrant(Actor actor, Map<String,Object> input) {
+        return putGrantInternal(actor, input, now(), true);
+    }
+
+    private Map<String,Object> putGrantInternal(Actor actor, Map<String,Object> input,
+                                                Instant defaultEffectiveFrom, boolean validateCoverage) {
         requireFounder(actor);
         allowed(input, Set.of("employeeId", "customerId", "category", "sourceKey", "fieldKey", "action",
                 "effectiveFrom", "expiresAt"));
@@ -423,13 +460,13 @@ public class CrmPermissions {
         } else {
             if (sourceKey != null) throw invalid("基础资料和联系人权限不绑定信息卡");
             if (fieldKey != null) {
-                Set<String> fields = PROFILE.equals(category) ? PROFILE_FIELD_SET : CONTACT_FIELD_SET;
+                Set<String> fields = PROFILE.equals(category) ? PROFILE_GRANT_FIELD_SET : CONTACT_FIELD_SET;
                 if (!fields.contains(fieldKey)) throw invalid("字段不存在");
             }
         }
         if (fieldKey != null && DELETE.equals(action)) throw invalid("删除权限只能按记录集合授予");
         Instant effectiveFrom = instant(input.get("effectiveFrom"), "生效时间");
-        if (effectiveFrom == null) effectiveFrom = now();
+        if (effectiveFrom == null) effectiveFrom = defaultEffectiveFrom;
         Instant expiresAt = input.containsKey("expiresAt") ? instant(input.get("expiresAt"), "到期时间") : null;
         if (expiresAt != null && !expiresAt.isAfter(effectiveFrom)) throw invalid("到期时间必须晚于生效时间");
         var existing = db.find("SELECT id,row_version FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
@@ -459,19 +496,64 @@ public class CrmPermissions {
         bump(actor);
         Map<String,Object> result = new LinkedHashMap<>(serializeGrant(db.one(
                 "SELECT * FROM crm_field_grants WHERE organization_id=? AND id=?", actor.organizationId(), id)));
-        List<String> warnings = new ArrayList<>();
-        boolean grantsTheName = PROFILE.equals(category) && (fieldKey == null || "name".equals(fieldKey));
-        if (READ.equals(action) && !REPORT.equals(category) && !grantsTheName
-                && !nameReadable(actor.organizationId(), employeeId, customerId)) {
-            warnings.add("NAME_READ_REQUIRED");
-        }
-        if (UPDATE.equals(action) && fieldKey != null
-                && !canReadFieldFor(actor.organizationId(), employeeId, customerId, category,
-                sourceKey == null ? "" : sourceKey, fieldKey)) {
-            warnings.add("READ_REQUIRED_FOR_UPDATE");
-        }
-        result.put("warnings", warnings);
+        if (validateCoverage) requireNameCoverage(actor, result);
         return result;
+    }
+
+    /**
+     * A customer-data grant is only effective while customer-name read authority continuously covers
+     * the same employee, customer scope and whole validity period. Name grants of the same selected
+     * customer and company-wide name grants may be combined; an uncovered gap or a finite name grant
+     * over an indefinite dependent grant is rejected.
+     */
+    private void requireNameCoverage(Actor actor, Map<String,Object> grant) {
+        String category = s(grant, "category");
+        String fieldKey = s(grant, "fieldKey");
+        String action = s(grant, "action");
+        if (!grantNeedsName(category, fieldKey, action)) return;
+        String customerId = s(grant, "customerId");
+        Instant from = Instant.parse(s(grant, "effectiveFrom"));
+        String expiresAt = s(grant, "expiresAt");
+        Instant to = expiresAt == null ? null : Instant.parse(expiresAt);
+        if (!nameCovered(actor.organizationId(), s(grant, "employeeId"), customerId, from, to))
+            throw invalid("请同时授予覆盖同一客户范围和期限的客户名称查看权");
+    }
+
+    private static boolean grantNeedsName(String category, String fieldKey, String action) {
+        if (!PROFILE.equals(category)) return true;
+        boolean grantsName = READ.equals(action)
+                && (fieldKey == null || fieldKey.isEmpty() || "name".equals(fieldKey));
+        return !grantsName;
+    }
+
+    private boolean nameCovered(String organizationId, String employeeId, String customerId,
+                                Instant from, Instant to) {
+        StringBuilder sql = new StringBuilder(
+                "SELECT effective_from,expires_at FROM crm_field_grants WHERE organization_id=? "
+                + "AND employee_id=? AND category='profile' AND source_key='' AND action='read' "
+                + "AND (field_key='' OR field_key='name') AND ");
+        List<Object> args = new ArrayList<>(List.of(organizationId, employeeId));
+        if (customerId == null) {
+            sql.append("customer_id IS NULL");
+        } else {
+            sql.append("(customer_id IS NULL OR customer_id=?)");
+            args.add(customerId);
+        }
+        sql.append(" ORDER BY effective_from,expires_at");
+        Instant cursor = from;
+        for (var row : db.list(sql.toString(), args.toArray())) {
+            Instant start = Instant.parse(s(row, "effectiveFrom"));
+            String expiry = s(row, "expiresAt");
+            Instant end = expiry == null ? null : Instant.parse(expiry);
+            if (end != null && !end.isAfter(cursor)) continue;
+            if (start.isAfter(cursor)) {
+                return to != null && !cursor.isBefore(to);
+            }
+            if (end == null) return true;
+            if (end.isAfter(cursor)) cursor = end;
+            if (to != null && !cursor.isBefore(to)) return true;
+        }
+        return false;
     }
 
     public Map<String,Object> revokeGrant(Actor actor, String grantId) {
@@ -479,6 +561,8 @@ public class CrmPermissions {
         var existing = db.find("SELECT * FROM crm_field_grants WHERE organization_id=? AND id=?",
                 actor.organizationId(), grantId);
         if (existing == null) throw new ApiException(404, "GRANT_NOT_FOUND", "授权不存在或已撤回");
+        if (REPORT.equals(s(existing, "category")) || TASK_LINK.equals(s(existing, "category")))
+            throw new ApiException(404, "GRANT_NOT_FOUND", "授权不存在或已撤回");
         db.update("DELETE FROM crm_field_grants WHERE organization_id=? AND id=?", actor.organizationId(), grantId);
         db.update("INSERT INTO crm_grant_audit(id,organization_id,employee_id,customer_id,category,source_key,field_key,"
                         + "action,effective_from,expires_at,change_action,actor_id) VALUES(?,?,?,?,?,?,?,?,?,?,'revoke',?)",
@@ -496,11 +580,16 @@ public class CrmPermissions {
         if (actor == null || !actor.business()) return null;
         Timestamp at = Timestamp.from(now());
         String keyFilter = collectionFallback ? "AND (field_key='' OR field_key=?)" : "AND field_key=?";
-        return db.find("SELECT * FROM crm_field_grants WHERE organization_id=? AND employee_id=? AND category=? "
+        // The ordinary task link checks the linked customer's name separately.
+        boolean needsCoverage = !TASK_LINK.equals(category) && grantNeedsName(category, fieldKey, action);
+        String coverage = needsCoverage ? " AND " + CURRENT_NAME_COVERAGE : "";
+        List<Object> args = new ArrayList<>(List.of(actor.organizationId(), actor.id(), category,
+                sourceKey == null ? "" : sourceKey, fieldKey == null ? "" : fieldKey, action, customerId, at, at));
+        if (needsCoverage) args.addAll(List.of(at, at));
+        return db.find("SELECT * FROM crm_field_grants g WHERE organization_id=? AND employee_id=? AND category=? "
                         + "AND source_key=? " + keyFilter + " AND action=? AND (customer_id IS NULL OR customer_id=?) "
-                        + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1",
-                actor.organizationId(), actor.id(), category, sourceKey == null ? "" : sourceKey,
-                fieldKey == null ? "" : fieldKey, action, customerId, at, at);
+                        + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?)" + coverage + " LIMIT 1",
+                args.toArray());
     }
 
     private boolean activeGrantExact(Actor actor, String customerId, String category, String sourceKey,
@@ -562,7 +651,7 @@ public class CrmPermissions {
     private List<Map<String,Object>> profileFields() {
         return List.of(field("kind", "客户类型"), field("name", "客户名称"), field("phone", "联系电话"),
                 field("email", "联系邮箱"), field("profileSource", "来源"), field("remarks", "备注"),
-                field("serviceNeed", "服务需求"));
+                field("createdAt", "创建时间"));
     }
 
     private List<Map<String,Object>> contactFields() {

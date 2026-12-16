@@ -37,7 +37,7 @@ final taskTagsProvider = FutureProvider<List<TaskTag>>((ref) async {
 
 final taskCustomerProjectionProvider = FutureProvider.autoDispose
     .family<TaskRecord?, String>((ref, id) async {
-  final summary = ref.watch(crmSummaryProvider);
+  final summary = ref.watch(crmSummaryViewProvider);
   if (summary.isLoading || summary.asData?.value['entryVisible'] != true) return null;
   return ref.watch(tasksApiProvider).detail(id);
 }, retry: (_, _) => null);
