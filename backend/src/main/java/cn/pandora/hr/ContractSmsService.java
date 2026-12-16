@@ -26,13 +26,14 @@ public class ContractSmsService {
     private final TransactionTemplate tx;
     private final boolean enabled;
     private final Set<String> allowed;
+    private final ReminderConfirmation confirmation;
 
     public ContractSmsService(Db db, CompanyTree tree, HrAccessService access, SmsSettings sms,
-                              SmsOutboxRepository outbox, Clock clock, PlatformTransactionManager manager,
+                              SmsOutboxRepository outbox, Clock clock, PlatformTransactionManager manager, ReminderConfirmation confirmation,
                               @Value("${pandora.hr.contract-sms-enabled:false}") boolean enabled,
                               @Value("${pandora.hr.sms-allowed-phones:}") String allowedPhones) {
         this.db=db; this.tree=tree; this.access=access; this.sms=sms; this.outbox=outbox; this.clock=clock;
-        this.tx=new TransactionTemplate(manager); this.enabled=enabled;
+        this.tx=new TransactionTemplate(manager); this.enabled=enabled; this.confirmation=confirmation;
         this.allowed=new HashSet<>();
         for(String phone:allowedPhones.split(",")) if(!phone.isBlank()) allowed.add(phone.trim());
     }
@@ -59,10 +60,19 @@ public class ContractSmsService {
         result.put("recent",recent); return result;
     }
 
-    public Map<String,Object> scan(Actor actor) {
+    public Map<String,Object> manualPreview(Actor actor) {
         access.require(actor);
-        int queued=scanOrganization(actor.organizationId());
-        return Map.of("queued",queued,"enabled",enabled);
+        var result=new LinkedHashMap<>(confirmation.preview(actor,"sms",candidates(actor.organizationId())));
+        result.put("enabled",enabled&&sms.gatewayEnabled());
+        return result;
+    }
+
+    public Map<String,Object> scan(Actor actor,String confirmationId) {
+        access.require(actor);
+        var result=new LinkedHashMap<>(confirmation.confirm(actor,"sms",confirmationId,
+                ()->candidates(actor.organizationId()),()->scanOrganization(actor.organizationId())));
+        result.put("enabled",enabled&&sms.gatewayEnabled());
+        return result;
     }
 
     public void scanAll() {

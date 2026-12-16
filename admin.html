@@ -296,13 +296,20 @@
 
     <section id="tab-hr-expiry">
       <h2>合同到期</h2>
+      <div class="row">
+        <label for="hrExpiryDays">提前天数</label>
+        <input id="hrExpiryDays" type="number" min="0" max="365" value="30">
+        <button class="ghost" id="hrExpiryRefresh">刷新</button>
+      </div>
+      <table><thead><tr><th>员工</th><th>合同</th><th>开始</th><th>截止</th><th>状态</th><th>剩余天数</th><th></th></tr></thead><tbody id="hrExpiryRows"></tbody></table>
+      <details><summary>通知配置及发送记录</summary>
       <p class="muted" id="hrSmsStatus" role="status">正在读取短信通知状态…</p>
       <p class="muted">到期前 30、7、1 天分档提醒员工本人和直属上级，同一合同、截止日期、收件人和档位只入队一次。</p>
-      <div class="row"><button class="ghost" id="hrSmsScan">立即检测短信提醒</button></div>
+      <div class="row"><button class="ghost" id="hrSmsScan">预览并确认短信提醒</button></div>
       <table><thead><tr><th>员工</th><th>接收人</th><th>身份</th><th>手机号</th><th>截止日期</th><th>号码状态</th></tr></thead><tbody id="hrSmsPreview"></tbody></table>
       <h3>飞书通知</h3>
       <p class="muted" id="hrFeishuStatus" role="status">正在读取飞书配置…</p>
-      <div class="row"><button class="ghost" id="hrFeishuScan">立即检测飞书提醒</button><button class="ghost" id="hrFeishuRefresh">刷新飞书状态</button></div>
+      <div class="row"><button class="ghost" id="hrFeishuScan">预览并确认飞书提醒</button><button class="ghost" id="hrFeishuRefresh">刷新飞书状态</button></div>
       <details><summary>绑定员工飞书账号</summary>
         <div class="row"><label for="hrFeishuQuery">员工姓名</label><input id="hrFeishuQuery" placeholder="搜索员工"><button class="ghost" id="hrFeishuSearch">搜索</button></div>
         <label for="hrFeishuEmployee">员工</label><select id="hrFeishuEmployee"><option value="">请先搜索员工</option></select>
@@ -314,12 +321,7 @@
       <table><thead><tr><th>员工</th><th>接收人</th><th>状态</th><th>处理结果</th></tr></thead><tbody id="hrFeishuRecent"></tbody></table>
       <h3>最近短信记录</h3>
       <table><thead><tr><th>员工</th><th>接收人</th><th>手机号</th><th>状态</th><th>处理结果</th></tr></thead><tbody id="hrSmsRecent"></tbody></table>
-      <div class="row">
-        <label for="hrExpiryDays">提前天数</label>
-        <input id="hrExpiryDays" type="number" min="0" max="365" value="30">
-        <button class="ghost" id="hrExpiryRefresh">刷新</button>
-      </div>
-      <table><thead><tr><th>员工</th><th>合同</th><th>开始</th><th>截止</th><th>状态</th><th>剩余天数</th></tr></thead><tbody id="hrExpiryRows"></tbody></table>
+      </details>
     </section>
 
     <section id="tab-hr-notifications">
@@ -701,17 +703,19 @@ function selectTab(id, button) {
   if (id === 'crm-import') crmImportLoad();
 }
 
-async function reloadAll() {
+async function reloadAll({reportErrors=true}={}) {
   try {
     state.structure = (await api('GET', '/api/v1/admin/organization')).body;
     state.allEmployees = (await api('GET', '/api/v1/admin/employees')).body.items || [];
     renderStructure();
-    await loadEmployees();
+    if(!await loadEmployees({reportErrors}))return false;
     if (!state.planDraft) resetPlan();
     await renderCompany();
+    return true;
   } catch (error) {
     if (error.status === 403 || error.status === 401) { logout();$('loginError').textContent=safeAdminMessage(error); }
-    else fail(error);
+    else if(reportErrors)fail(error);
+    return false;
   }
 }
 
@@ -727,7 +731,7 @@ function employeeSearchBody() {
   }
   return body;
 }
-async function loadEmployees() {
+async function loadEmployees({reportErrors=true}={}) {
   const sequence=++employeeLoadSequence,epoch=state.epoch||0;
   try {
     // The body carries any full identity number; the URL, logs and error text never do.
@@ -737,13 +741,15 @@ async function loadEmployees() {
     state.employeeTotal=body.total||0;
     $('employeeHint').className='muted';
     renderEmployees();
+    return true;
   } catch(error) {
     if(sequence!==employeeLoadSequence||epoch!==(state.epoch||0))return;
-    if(error.status===403||error.status===401){logout();$('loginError').textContent=safeAdminMessage(error);return;}
+    if(error.status===403||error.status===401){logout();$('loginError').textContent=safeAdminMessage(error);return false;}
     // A failed search keeps the previous list and offers a retry instead of faking an empty directory.
     $('employeeHint').className='error';
     $('employeeHint').textContent='搜索加载失败，已保留上一次结果。请重试。';
-    fail(error);
+    if(reportErrors)fail(error);
+    return false;
   }
 }
 function scheduleEmployeeLoad() {
@@ -1236,7 +1242,8 @@ async function saveEmployee() {
     if(!Object.keys(body).length){ok('资料未变化');return;}
     await api('PATCH','/api/v1/admin/employees/'+id,body,{key:newKey(),ifMatch:'"'+detail.rowVersion+'"'});
     $('employeeDialog').close();state.editing=null;
-    await reloadAll();ok('员工资料已保存');
+    const refreshed=await reloadAll({reportErrors:false});
+    ok(refreshed?'员工资料已保存并刷新':'员工资料已保存，但刷新失败。请点击“刷新”重试。');
   } catch(error) { $('employeeError').textContent=safeAdminMessage(error); }
   finally { $('employeeSave').disabled=false; }
 }
@@ -1720,10 +1727,56 @@ async function savePlan() {
   const draft=state.planDraft;if(!draft)return;
   draft.reason=$('planReason').value.trim();$('planError').textContent='';$('planSave').disabled=true;
   try {
-    await api('POST','/api/v1/admin/organization-plans',draft,{key:newKey(),ifMatch:'"'+state.planVersion+'"'});
-    state.planDraft=null;await reloadAll();ok('完整组织结果已保存');
+    const snapshot=structuredClone(draft),version=state.planVersion;
+    const summary=planChangeSummary(state.structure,snapshot);
+    if(!summary.length){$('planError').textContent='组织方案没有变化。';return;}
+    if(!await askConfirmation(summary.join('\n'),{title:'核对组织调整',confirmText:'确认生效'}))return;
+    if(state.planDraft!==draft||state.planVersion!==version||JSON.stringify(draft)!==JSON.stringify(snapshot)){
+      $('planError').textContent='方案已变化，请重新核对。';return;
+    }
+    await api('POST','/api/v1/admin/organization-plans',snapshot,{key:newKey(),ifMatch:'"'+version+'"'});
+    state.planDraft=null;
+    const refreshed=await reloadAll({reportErrors:false});
+    ok(refreshed?'组织方案已保存并刷新':'组织方案已保存，但刷新失败。请点击“重新读取”重试。');
   }catch(error){$('planError').textContent=safeAdminMessage(error)+(error.details?.blockers?'：'+error.details.blockers.map(organizationIssueMessage).join('；'):'');}
   finally{$('planSave').disabled=false;}
+}
+function planChangeSummary(source,draft) {
+  const lines=[],names=new Map((state.allEmployees||[]).map(e=>[e.id,e.displayName]));
+  const unitName=(kind,id,scope)=>id?(scope[kind].find(u=>u.id===id)?.name||id):'无';
+  const compareUnits=(kind,label)=>{
+    const old=new Map(source[kind].map(u=>[u.id,u]));const next=new Map(draft[kind].map(u=>[u.id,u]));
+    let count=0;
+    for(const id of new Set([...old.keys(),...next.keys()])){
+      const before=old.get(id),after=next.get(id);
+      if(!before||!after||before.name!==after.name||(kind==='teams'&&before.departmentId!==after.departmentId)){
+        count++;
+        lines.push(`${label}：${before?before.name:'新增'} → ${after?after.name:'删除'}${kind==='teams'&&before&&after&&before.departmentId!==after.departmentId?`（所属部门 ${unitName('departments',before.departmentId,source)} → ${unitName('departments',after.departmentId,draft)}）`:''}`);
+      }
+    }
+    return count;
+  };
+  const departments=compareUnits('departments','部门'),teams=compareUnits('teams','团队');
+  const managerFor=(scope,person)=>{
+    if(!person||person.placementType==='founder')return null;
+    if(person.placementType==='department_head')return scope.organization?.founderEmployeeId||source.organization.founderEmployeeId;
+    const type=person.placementType==='team_head'?'department_head':'team_head';
+    const field=type==='team_head'?'teamId':'departmentId';
+    return scope.placements.find(p=>p.placementType===type&&p[field]===person[field])?.employeeId||null;
+  };
+  const old=new Map(source.placements.map(p=>[p.employeeId,p]));let transfers=0,managers=0;
+  for(const p of draft.placements){
+    const before=old.get(p.employeeId),person=names.get(p.employeeId)||p.employeeId;
+    if(!before||before.departmentId!==p.departmentId||before.teamId!==p.teamId||before.positionId!==p.positionId){
+      transfers++;
+      lines.push(`调动 ${person}：${before?`${unitName('departments',before.departmentId,source)} / ${unitName('teams',before.teamId,source)} / ${unitName('positions',before.positionId,source)}`:'无'} → ${unitName('departments',p.departmentId,draft)} / ${unitName('teams',p.teamId,draft)} / ${unitName('positions',p.positionId,source)}`);
+    }
+    if(!before||before.placementType!==p.placementType)lines.push(`组织身份 ${person}：${before?.placementType?PLACEMENT_LABELS[before.placementType]||before.placementType:'无'} → ${PLACEMENT_LABELS[p.placementType]||p.placementType}`);
+    const oldManager=managerFor(source,before),newManager=managerFor(draft,p);
+    if(oldManager!==newManager){managers++;lines.push(`直属主管 ${person}：${oldManager?names.get(oldManager)||oldManager:'无'} → ${newManager?names.get(newManager)||newManager:'无'}`);}
+  }
+  if(!lines.length)return [];
+  return [`原因：${draft.reason||'未填写'}`,`变更数量：部门 ${departments}，团队 ${teams}，调动 ${transfers}，主管 ${managers}`, ...lines];
 }
 async function loadAdminAccount() {
   if(state.user?.mustChangePassword)return;
@@ -1822,7 +1875,13 @@ $('holidayRefreshForm').onsubmit = async (event) => {
 };
 
 
-let hrLoadTimer=null;
+let hrLoadTimer=null,hrLoadSequence=0;
+function invalidateHrSearch() {
+  hrLoadSequence++;clearTimeout(hrLoadTimer);
+  state.hrEmployees=[];$('hrRows').innerHTML='';
+  $('hrHint').className='muted';$('hrHint').textContent='正在搜索…';
+}
+function scheduleHrLoad() { invalidateHrSearch();hrLoadTimer=setTimeout(loadHrEmployees,300); }
 async function reloadHrPersonnel() {
   try {
     state.structure=(await api('GET','/api/v1/admin/organization-plans')).body;
@@ -1847,18 +1906,24 @@ function hrSearchBody() {
   return body;
 }
 async function loadHrEmployees() {
+  const sequence=++hrLoadSequence,epoch=state.epoch||0,token=state.token;
   try {
     const result=(await api('POST','/api/v1/admin/employees/search',hrSearchBody())).body;
+    if(sequence!==hrLoadSequence||epoch!==(state.epoch||0)||token!==state.token)return false;
     state.hrEmployees=result.items||[];
     $('hrHint').className='muted';
     $('hrHint').textContent='共 '+(result.total||0)+' 位员工';
     renderHrEmployees();
+    return true;
   } catch(error) {
+    if(sequence!==hrLoadSequence||epoch!==(state.epoch||0)||token!==state.token)return false;
     $('hrHint').className='error';
-    $('hrHint').textContent=safeAdminMessage(error);
+    $('hrHint').textContent='搜索失败，请重试。'+safeAdminMessage(error);
+    return false;
   }
 }
 function renderHrEmployees() {
+  const sequence=hrLoadSequence,epoch=state.epoch||0,token=state.token;
   $('hrRows').innerHTML=state.hrEmployees.map(e=>`<tr>
     <td>${esc(e.displayName)}</td>
     <td>${esc([e.departmentName,e.teamName].filter(Boolean).join(' / ')||'未设置')}</td>
@@ -1866,8 +1931,8 @@ function renderHrEmployees() {
     <td>${esc(e.hireDate||'未设置')}</td>
     <td>${e.active?'在任':'已离职'}</td>
     <td><button class="ghost" data-hr-open="${esc(e.id)}">查看档案</button>${e.active?`<button class="ghost" data-hr-offboard="${esc(e.id)}">办理离职</button>`:''}</td></tr>`).join('');
-  document.querySelectorAll('[data-hr-open]').forEach(button=>button.onclick=()=>openHrEmployee(button.dataset.hrOpen));
-  document.querySelectorAll('[data-hr-offboard]').forEach(button=>button.onclick=()=>openOffboarding(button.dataset.hrOffboard));
+  document.querySelectorAll('[data-hr-open]').forEach(button=>button.onclick=()=>{if(sequence===hrLoadSequence&&epoch===(state.epoch||0)&&token===state.token)openHrEmployee(button.dataset.hrOpen);});
+  document.querySelectorAll('[data-hr-offboard]').forEach(button=>button.onclick=()=>{if(sequence===hrLoadSequence&&epoch===(state.epoch||0)&&token===state.token)openOffboarding(button.dataset.hrOffboard);});
 }
 async function openHrEmployee(id,instance) {
   const sequence=++hrDetailSequence,epoch=state.epoch||0;
@@ -2041,7 +2106,9 @@ async function loadHrExpiry() {
     const items=result.items||[];
     $('hrExpiryRows').innerHTML=items.length?items.map(c=>`<tr>
       <td>${esc(c.displayName)}</td><td>${esc(c.contractCode)}</td><td>${esc(c.startDate)}</td><td>${esc(c.endDate)}</td>
-      <td>${c.expiryStatus==='expired'?'已到期':'即将到期'}</td><td>${esc(String(c.daysLeft))}</td></tr>`).join(''):'<tr><td colspan="6" class="muted">暂无到期合同。</td></tr>';
+      <td>${c.expiryStatus==='expired'?'已到期':'即将到期'}</td><td>${c.expiryStatus==='expired'?'已逾期 '+esc(String(Math.abs(c.daysLeft)))+' 天':esc(String(c.daysLeft))+' 天'}</td>
+      <td><button class="ghost" data-hr-expiry-open="${esc(c.employeeId)}">查看档案</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">暂无到期合同。</td></tr>';
+    document.querySelectorAll('[data-hr-expiry-open]').forEach(button=>button.onclick=()=>openHrEmployee(button.dataset.hrExpiryOpen));
   } catch(error){fail(error);}
 }
 async function loadHrSms() {
@@ -2059,7 +2126,15 @@ async function loadHrSms() {
 }
 $('hrSmsScan').onclick=async()=>{
   const button=$('hrSmsScan');button.disabled=true;
-  try{const r=(await api('POST','/api/v1/hr/contracts/sms/scan',{})).body;ok(r.enabled?'检测完成，新增 '+r.queued+' 条短信':'自动提醒尚未开启，请先完成短信配置');await loadHrSms();}
+  try{
+    const p=(await api('POST','/api/v1/hr/contracts/sms/preview',{})).body;
+    if(!p.enabled){ok('短信提醒未开启或手机网关未配置');return;}
+    const epoch=state.epoch,token=state.token;
+    if(!await askConfirmation(`短信提醒：候选 ${p.candidates} 人次，可入队 ${p.ready} 人次。确认后按当前渠道配置和去重规则入队；实际送达请查看发送记录。`,{title:'确认短信提醒范围',confirmText:'确认入队'}))return;
+    if(epoch!==state.epoch||token!==state.token)return;
+    const r=(await api('POST','/api/v1/hr/contracts/sms/scan',{confirmationId:p.confirmationId})).body;
+    ok('已入队 '+r.queued+' 条短信；实际送达请查看发送记录');await loadHrSms();
+  }
   catch(error){fail(error);}finally{button.disabled=false;}
 };
 let hrFeishuBindings=[];
@@ -2078,7 +2153,15 @@ async function loadHrFeishu(){
 $('hrFeishuRefresh').onclick=loadHrFeishu;
 $('hrFeishuScan').onclick=async()=>{
   const b=$('hrFeishuScan');b.disabled=true;
-  try{const r=(await api('POST','/api/v1/hr/contracts/feishu/scan',{})).body;ok(r.enabled?'新增 '+r.queued+' 条飞书提醒':'请先开启飞书自动提醒');await loadHrFeishu();}catch(error){fail(error);}finally{b.disabled=false;}
+  try{
+    const p=(await api('POST','/api/v1/hr/contracts/feishu/preview',{})).body;
+    if(!p.enabled){ok('飞书自动提醒未开启');return;}
+    const epoch=state.epoch,token=state.token;
+    if(!await askConfirmation(`飞书提醒：候选 ${p.candidates} 人次，已绑定 ${p.ready} 人次。确认后按当前渠道配置和去重规则入队；实际送达请查看发送记录。`,{title:'确认飞书提醒范围',confirmText:'确认入队'}))return;
+    if(epoch!==state.epoch||token!==state.token)return;
+    const r=(await api('POST','/api/v1/hr/contracts/feishu/scan',{confirmationId:p.confirmationId})).body;
+    ok('已入队 '+r.queued+' 条飞书提醒；实际送达请查看发送记录');await loadHrFeishu();
+  }catch(error){fail(error);}finally{b.disabled=false;}
 };
 $('hrFeishuSearch').onclick=async()=>{
   const epoch=state.epoch,token=state.token;
@@ -2163,7 +2246,7 @@ async function toggleHrAccess(employeeId,current) {
 function logout() {
   dismissMessages();ok('');
   if(state.token)fetch('/api/v1/auth/sessions/current',{method:'DELETE',headers:{Authorization:'Bearer '+state.token}}).catch(()=>{});
-  state.epoch=(state.epoch||0)+1;hrDetailSequence++;hrDetailInstance++;state.token = null; state.user = null;state.sessionPurpose='app';state.planDraft=null;state.structure=null;state.employees=[];state.allEmployees=[];state.employeeTotal=0;state.offboarding=null;state.hrEmployees=[];state.hrEmployeeId=null;state.hrEmployee=null;state.hrContracts=[];state.hrAccess=null;state.history={offset:0,total:0};state.notifications={offset:0,total:0};
+  state.epoch=(state.epoch||0)+1;hrLoadSequence++;clearTimeout(hrLoadTimer);hrDetailSequence++;hrDetailInstance++;state.token = null; state.user = null;state.sessionPurpose='app';state.planDraft=null;state.structure=null;state.employees=[];state.allEmployees=[];state.employeeTotal=0;state.offboarding=null;state.hrEmployees=[];state.hrEmployeeId=null;state.hrEmployee=null;state.hrContracts=[];state.hrAccess=null;state.history={offset:0,total:0};state.notifications={offset:0,total:0};
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('employeeSecret').textContent='';$('employeeSecret').hidden=true;$('scope').textContent='';$('offboardingBody').textContent='';$('historyDetail').textContent='';$('hrRows').innerHTML='';$('hrEmployeeBody').textContent='';$('hrContracts').textContent='';$('hrExpiryRows').innerHTML='';$('hrAccessRows').innerHTML='';$('hrDuties').value='';$('hrAccountError').textContent='';
   localStorage.removeItem('pandora.admin.token');
   $('console').hidden = true; $('login').hidden = false;
@@ -2177,11 +2260,11 @@ $('hrRefresh').onclick=loadHrEmployees;
 $('hrNew').onclick=openOnboarding;
 $('hrPositionSave').onclick=saveHrPosition;
 $('hrNotificationRefresh').onclick=loadHrNotifications;
-$('hrQuery').addEventListener('keydown',event=>{if(event.key==='Enter')loadHrEmployees();});
-$('hrQuery').oninput=()=>{clearTimeout(hrLoadTimer);hrLoadTimer=setTimeout(loadHrEmployees,300);};
+$('hrQuery').addEventListener('keydown',event=>{if(event.key==='Enter'){invalidateHrSearch();loadHrEmployees();}});
+$('hrQuery').oninput=scheduleHrLoad;
 for(const id of ['hrDepartment','hrTeam','hrPlacement','hrActive','hrPosition'])
-  $(id).onchange=()=>{if(id==='hrDepartment')renderHrFilters();loadHrEmployees();};
-$('hrClear').onclick=()=>{for(const id of ['hrQuery','hrDepartment','hrTeam','hrPlacement','hrActive','hrPosition'])$(id).value='';renderHrFilters();loadHrEmployees();};
+  $(id).onchange=()=>{invalidateHrSearch();if(id==='hrDepartment')renderHrFilters();loadHrEmployees();};
+$('hrClear').onclick=()=>{invalidateHrSearch();for(const id of ['hrQuery','hrDepartment','hrTeam','hrPlacement','hrActive','hrPosition'])$(id).value='';renderHrFilters();loadHrEmployees();};
 for(const id of ['hrAccessQuery','hrAccessDepartment','hrAccessTeam','hrAccessPlacement','hrAccessActive','hrAccessPosition'])
   $(id).oninput=()=>{if(id==='hrAccessDepartment')renderHrFilters();renderHrAccess();};
 $('hrAccessClear').onclick=()=>{for(const id of ['hrAccessQuery','hrAccessDepartment','hrAccessTeam','hrAccessPlacement','hrAccessActive','hrAccessPosition'])$(id).value='';renderHrFilters();renderHrAccess();};
