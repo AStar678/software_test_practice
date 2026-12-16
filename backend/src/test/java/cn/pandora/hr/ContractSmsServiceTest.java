@@ -33,7 +33,7 @@ class ContractSmsServiceTest {
         PlatformTransactionManager manager=mock(PlatformTransactionManager.class);
         when(manager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         return new ContractSmsService(db,tree,mock(HrAccessService.class),new SmsSettings("","secret",20,3),outbox,
-                Clock.fixed(Instant.parse("2026-12-08T16:01:00Z"),ZoneOffset.UTC),manager,enabled,allowed);
+                Clock.fixed(Instant.parse("2026-12-08T16:01:00Z"),ZoneOffset.UTC),manager,mock(ReminderConfirmation.class),enabled,allowed);
     }
     void fixture(){
         db.contracts.add(Map.of("id","contract","employeeId","employee","displayName","测试员工","endDate","2026-12-16"));

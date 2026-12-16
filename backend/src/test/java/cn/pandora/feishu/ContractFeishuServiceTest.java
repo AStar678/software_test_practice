@@ -2,6 +2,7 @@ package cn.pandora.feishu;
 import cn.pandora.auth.*;
 import cn.pandora.common.*;
 import cn.pandora.hr.HrAccessService;
+import cn.pandora.hr.ReminderConfirmation;
 import org.junit.jupiter.api.*;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
@@ -45,7 +46,7 @@ class ContractFeishuServiceTest {
     }
     ContractFeishuService service(boolean enabled){
         var manager=mock(PlatformTransactionManager.class);when(manager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
-        return new ContractFeishuService(db,access,tree,Clock.fixed(Instant.parse("2026-12-08T16:01:00Z"),ZoneOffset.UTC),new FeishuSettings("cli_test","secret","org",enabled),client,manager);
+        return new ContractFeishuService(db,access,tree,Clock.fixed(Instant.parse("2026-12-08T16:01:00Z"),ZoneOffset.UTC),new FeishuSettings("cli_test","secret","org",enabled),client,manager,mock(ReminderConfirmation.class));
     }
     @Test void bothRolesWithoutPhoneAndNoDuplicate(){var s=service(true);assertEquals(2,s.scanOrganization("org"));assertEquals(0,s.scanOrganization("org"));assertTrue(db.rows.getFirst().get("content").toString().contains("剩余：7天"));}
     @Test void unboundEmployeeDoesNotBlockManager(){db.bindings.remove("employee");assertEquals(1,service(true).scanOrganization("org"));assertEquals("manager",db.rows.getFirst().get("recipientEmployeeId"));}

@@ -18,10 +18,11 @@ public class ContractFeishuService {
     private final FeishuClient client;
     private final ContractReminderCandidates candidates;
     private final TransactionTemplate tx;
+    private final ReminderConfirmation confirmation;
     public ContractFeishuService(Db db,HrAccessService access,CompanyTree tree,Clock clock,
-                                  FeishuSettings settings,FeishuClient client,PlatformTransactionManager manager) {
+                                  FeishuSettings settings,FeishuClient client,PlatformTransactionManager manager,ReminderConfirmation confirmation) {
         this.db=db;this.access=access;this.settings=settings;this.client=client;
-        this.candidates=new ContractReminderCandidates(db,tree,clock);this.tx=new TransactionTemplate(manager);
+        this.candidates=new ContractReminderCandidates(db,tree,clock);this.tx=new TransactionTemplate(manager);this.confirmation=confirmation;
     }
     public Map<String,Object> status(Actor actor) {
         access.require(actor);
@@ -56,12 +57,24 @@ public class ContractFeishuService {
     }
     public Map<String,Object> unbind(Actor actor,String employeeId) {
         access.require(actor);
-        db.update("DELETE FROM employee_feishu_bindings WHERE organization_id=? AND employee_id=?",actor.organizationId(),employeeId);
-        return Map.of("employeeId",employeeId,"bound",false);
+        return tx.execute(status->{
+            db.one("SELECT id FROM organizations WHERE id=? FOR UPDATE",actor.organizationId());
+            db.update("DELETE FROM employee_feishu_bindings WHERE organization_id=? AND employee_id=?",actor.organizationId(),employeeId);
+            return Map.of("employeeId",employeeId,"bound",false);
+        });
     }
-    public Map<String,Object> scan(Actor actor) {
+    public Map<String,Object> manualPreview(Actor actor) {
         access.require(actor);
-        return Map.of("queued",scanOrganization(actor.organizationId()),"enabled",settings.enabled(actor.organizationId()));
+        var result=new LinkedHashMap<>(confirmation.preview(actor,"feishu",preview(actor.organizationId())));
+        result.put("enabled",settings.enabled(actor.organizationId()));
+        return result;
+    }
+    public Map<String,Object> scan(Actor actor,String confirmationId) {
+        access.require(actor);
+        var result=new LinkedHashMap<>(confirmation.confirm(actor,"feishu",confirmationId,
+                ()->preview(actor.organizationId()),()->scanOrganization(actor.organizationId())));
+        result.put("enabled",settings.enabled(actor.organizationId()));
+        return result;
     }
     public void scanAll() {
         for(var org:db.list("SELECT id FROM organizations"))if(settings.enabled(s(org,"id")))scanOrganization(s(org,"id"));
