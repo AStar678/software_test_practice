@@ -1,7 +1,6 @@
 package cn.pandora.hr;
 
 import cn.pandora.auth.Actor;
-import cn.pandora.admin.OrganizationPlans;
 import cn.pandora.common.ModuleWrites;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -25,16 +24,14 @@ public class HrController {
     private final HrOnboardingService onboarding;
     private final HrContractPdfService pdf;
     private final ModuleWrites writes;
-    private final OrganizationPlans plans;
 
     public HrController(HrService hr, HrAccessService access, HrOnboardingService onboarding,
-                        HrContractPdfService pdf, ModuleWrites writes, OrganizationPlans plans) {
+                        HrContractPdfService pdf, ModuleWrites writes) {
         this.hr = hr;
         this.access = access;
         this.onboarding = onboarding;
         this.pdf = pdf;
         this.writes = writes;
-        this.plans = plans;
     }
 
     @GetMapping("/employees")
@@ -48,14 +45,10 @@ public class HrController {
     }
 
     @PatchMapping("/employees/{id}/position")
-    public Map<String,Object> position(@RequestAttribute("actor") Actor actor,@PathVariable String id,
-            @RequestHeader(value="Idempotency-Key",required=false) String key,
-            @RequestBody Map<String,Object> input) {
-        if(input.size()!=1 || !(input.get("positionId") instanceof String positionId))
-            throw new cn.pandora.common.ApiException(400,"INVALID_INPUT","请选择展示职位");
-        return writes.run(actor,key,"PATCH /hr/employees/"+id+"/position",input,null,
-                ModuleWrites.Module.HR,()->hr.requireEmployee(actor,id),
-                ()->plans.changePosition(actor,id,positionId));
+    public Map<String,Object> updatePositionRetired(@RequestAttribute("actor") Actor actor) {
+        access.require(actor);
+        throw new cn.pandora.common.ApiException(410, "HR_POSITION_READ_ONLY",
+                "人事档案中的展示职位只读，请由管理员在组织调整中修改");
     }
 
     @PatchMapping("/employees/{id}")

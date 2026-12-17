@@ -8,8 +8,9 @@ import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
-from fixed_model_fixture import Fixture, PASSWORD
+from fixed_model_fixture import Fixture, PASSWORD, quote
 from flyway_migrate import migrate
 from migration_precheck import BASE, DEFAULT_OPTION_FILE, Mysql
 
@@ -67,6 +68,64 @@ def migration_checks(check):
             admin.server_side(f'DROP DATABASE IF EXISTS `{name}`')
 
 
+def check_renewal_coverage(f, hr_token, today, check):
+    employee = f.identities['alpha-one-employee']
+    org, employee_id = employee['organizationId'], employee['id']
+
+    def date(days):
+        return (today + dt.timedelta(days=days)).isoformat()
+
+    def term(contract_id, effective_day, end_day, termination_day=None):
+        end = None if end_day is None else date(end_day)
+        termination = None if termination_day is None else date(termination_day)
+        values = (org, str(uuid.uuid4()), contract_id, employee_id, date(effective_day),
+                  end, int(end is None), termination)
+        f.db.server_side('INSERT INTO hr_contract_terms(organization_id,id,contract_id,employee_id,'
+                         'effective_date,end_date,open_ended,termination_date) VALUES ('
+                         + ','.join(map(quote, values)) + ')')
+
+    def contract(label, start_day, end_day, renewal_of=None):
+        contract_id = str(uuid.uuid4())
+        values = (org, contract_id, employee_id, label, date(start_day),
+                  None if end_day is None else date(end_day), employee_id, renewal_of)
+        f.db.server_side('INSERT INTO hr_contracts(organization_id,id,employee_id,contract_code,'
+                         'start_date,end_date,created_by,renewal_of_contract_id) VALUES ('
+                         + ','.join(map(quote, values)) + ')')
+        term(contract_id, start_day, end_day)
+        return contract_id
+
+    originals = {}
+    cases = [
+        ('early-end', -3, 2, True),
+        ('exact-coverage', 10, 10, False),
+        ('late-start', 11, 20, True),
+        ('open-ended', 10, None, False),
+        ('amended-end', -3, 20, True),
+        ('termination-on-coverage-day', -3, 20, True),
+        ('termination-after-coverage-day', -3, 20, False),
+    ]
+    for label, start, end, should_show in cases:
+        original = contract(label, -30, 15)
+        term(original, -1, 9)
+        originals[label] = should_show
+        renewal = contract(label + '-renewal', start, end, original)
+        if label == 'amended-end':
+            term(renewal, 3, 8)
+            term(renewal, 11, 25)
+        if label == 'termination-on-coverage-day':
+            term(renewal, 10, 20, 10)
+        if label == 'termination-after-coverage-day':
+            term(renewal, 11, 20, 11)
+
+    for path, key, method in (('expiry?days=30', 'items', 'GET'),
+                              ('sms/preview', 'scope', 'POST'), ('feishu/preview', 'scope', 'POST')):
+        status, result = f.call(method, '/hr/contracts/' + path, {} if method == 'POST' else None, hr_token)
+        labels = {row['contractCode'] for row in result.get(key, [])}
+        actual = {label: label in labels for label in originals}
+        check(f'{path} requires effective renewal coverage on the day after expiry',
+              status == 200 and actual == originals, actual)
+
+
 def main() -> int:
     report = {'updated': dt.datetime.now(dt.timezone.utc).isoformat(), 'checks': []}
 
@@ -118,6 +177,9 @@ def main() -> int:
             check('first HR can log in after changing the initial password', hr_login[0] == 200
                   and hr_login[1].get('sessionPurpose') == 'hr', hr_login[1])
             hr_token = hr_login[1]['token']
+            org = f.identities['alpha-one-employee']['organizationId']
+            zone, = f.db.rows('SELECT time_zone FROM organizations WHERE id=' + quote(org))[0]
+            check_renewal_coverage(f, hr_token, dt.datetime.now(ZoneInfo(zone)).date(), check)
 
             daily = {
                 'displayName': '日常入职', 'phone': '13999880002', 'idCardNo': '110101198001010010',

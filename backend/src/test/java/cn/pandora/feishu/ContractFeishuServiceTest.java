@@ -40,7 +40,7 @@ class ContractFeishuServiceTest {
     MemoryDb db;CompanyTree tree;FeishuClient client;HrAccessService access;
     @BeforeEach void setup(){db=new MemoryDb();tree=mock(CompanyTree.class);client=mock(FeishuClient.class);access=mock(HrAccessService.class);
         when(tree.of("org")).thenReturn(new CompanyTree.Tree(Map.of("employee",Map.of("managerId","manager")),List.of(),Set.of(),Set.of(),"manager",true,List.of()));
-        db.contracts.add(Map.of("id","contract","employeeId","employee","displayName","测试员工","endDate","2026-12-16"));
+        db.contracts.add(Map.of("id","contract","employeeId","employee","displayName","测试员工","endDate","2026-12-31","effectiveEndDate","2026-12-16"));
         db.bindings.put("employee","ou_employee");db.bindings.put("manager","ou_manager");
         when(client.send(anyString(),anyString(),anyString())).thenReturn(new FeishuClient.Result(true,false,"om_fake","飞书已接受消息"));
     }
