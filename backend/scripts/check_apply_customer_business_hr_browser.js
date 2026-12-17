@@ -13,7 +13,7 @@ const fixture = JSON.parse(process.env.PANDORA_CUSTOMER_HR_BROWSER || "{}");
   try {
     await waitFor(browser, "typeof login==='function'");
     check("same PC login entry distinguishes administrator and employee HR without fallback",
-      await evaluate(`Array.from(document.getElementById('loginType').options).map(o=>o.value).join(',')==='admin,employee'
+      await evaluate(`Array.from(document.getElementById('loginType').options).map(o=>o.value).join(',')==='admin,founder,employee'
         && document.getElementById('loginType').value==='admin'`));
 
     await evaluate(`document.getElementById('accountName').value=${JSON.stringify(fixture.adminIdentifier)};
@@ -120,14 +120,24 @@ const fixture = JSON.parse(process.env.PANDORA_CUSTOMER_HR_BROWSER || "{}");
       await evaluate(`(async()=>{const r=await api('GET','/api/v1/hr/employees/'+${JSON.stringify(employeeA)});
         return r.body.duties==='浏览器验收职责'})()`));
 
-    await evaluate(`document.getElementById('hrEmployeePosition').value=${JSON.stringify(fixture.secondPositionId)};
-      document.getElementById('hrPositionSave').click();`);
-    check("the position save only targets the displayed second employee",
-      await waitFor(browser, `state.hrEmployeeId===${JSON.stringify(employeeB)}
-        && state.hrEmployee.positionId===${JSON.stringify(fixture.secondPositionId)}`));
-    check("the first employee keeps the original position",
-      await evaluate(`(async()=>{const r=await api('GET','/api/v1/hr/employees/'+${JSON.stringify(employeeA)});
-        return r.body.positionId!==${JSON.stringify(fixture.secondPositionId)}})()`));
+    check("the HR file displays the selected employee's position as read-only",
+      await evaluate(`state.hrEmployeeId===${JSON.stringify(employeeB)}
+        && state.hrEmployee.positionName
+        && document.getElementById('hrEmployeeBody').textContent.includes(state.hrEmployee.positionName)
+        && !document.getElementById('hrEmployeePosition') && !document.getElementById('hrPositionSave')`));
+    check("the retired HR position endpoint rejects writes without modifying either employee",
+      await evaluate(`(async()=>{
+        const paths=[${JSON.stringify(employeeA)},${JSON.stringify(employeeB)}].map(id=>'/api/v1/hr/employees/'+id);
+        const before=await Promise.all(paths.map(path=>api('GET',path)));
+        try {
+          await api('PATCH',paths[1]+'/position',{positionId:${JSON.stringify(fixture.secondPositionId)}},{key:newKey()});
+          return false;
+        } catch(error) {
+          if(error.status!==410 || error.code!=='HR_POSITION_READ_ONLY')return false;
+        }
+        const after=await Promise.all(paths.map(path=>api('GET',path)));
+        return after.every((result,i)=>result.body.positionId===before[i].body.positionId);
+      })()`));
 
     await evaluate(`document.getElementById('hrContractCode').value='乙员工追加合同';
       document.getElementById('hrContractStart').value=${JSON.stringify(fixture.start)};

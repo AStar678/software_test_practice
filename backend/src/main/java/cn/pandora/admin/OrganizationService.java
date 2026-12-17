@@ -98,6 +98,10 @@ public class OrganizationService {
         String placementType=filterText(filters,"placementType","组织身份");
         if (placementType!=null && !PLACEMENT_TYPES.contains(placementType)) throw bad("组织身份筛选无效");
         Boolean active=filterBoolean(filters,"active");
+        if(!actor.administrator()) {
+            if(input.get("idCardNo")!=null) throw bad("人事目录仅支持姓名和组织条件搜索");
+            return directory(actor,query,null,false,department,team,position,placementType,active);
+        }
         if(input.get("idCardNo")!=null) {
             if(!(input.get("idCardNo") instanceof String raw)) throw bad("身份证号须为文字");
             String normalized=normalizedIdentity(actor,raw);
@@ -142,11 +146,13 @@ public class OrganizationService {
             return Map.of("items",List.of(),"total",0);
         var phones=new HashMap<String,Object>();
         var hireDates=new HashMap<String,Object>();
-        for (var row:db.list("SELECT id,login_phone,hire_date FROM users WHERE organization_id=?",actor.organizationId())) {
-            phones.put(s(row,"id"),row.get("loginPhone"));
+        boolean administrator=actor.administrator();
+        String fields=administrator?"id,login_phone,hire_date":"id,hire_date";
+        for (var row:db.list("SELECT "+fields+" FROM users WHERE organization_id=?",actor.organizationId())) {
+            if(administrator) phones.put(s(row,"id"),row.get("loginPhone"));
             hireDates.put(s(row,"id"),row.get("hireDate"));
         }
-        var masked=identity.maskedByEmployee(actor);
+        var masked=administrator?identity.maskedByEmployee(actor):Map.<String,String>of();
         String identityMatch=identityEmployee;
         var rows=access.employeeDirectory(actor,true).stream().filter(row -> {
                     if(department!=null && !department.equals(s(row,"departmentId"))) return false;
@@ -159,14 +165,16 @@ public class OrganizationService {
                     String phone=Objects.toString(phones.get(s(row,"id")),"");
                     return Objects.toString(row.get("displayName"),"").toLowerCase(Locale.ROOT).contains(needle)
                             || Objects.toString(row.get("departmentName"),"").toLowerCase(Locale.ROOT).contains(needle)
-                            || phone.toLowerCase(Locale.ROOT).contains(needle);
+                            || (administrator && phone.toLowerCase(Locale.ROOT).contains(needle));
                 })
                 .map(row -> {
                     var item=new LinkedHashMap<>(row);
-                    item.put("loginPhone",phones.get(s(row,"id")));
                     item.put("hireDate",hireDates.get(s(row,"id")));
-                    item.put("idCardNoMasked",masked.get(s(row,"id")));
-                    item.put("idCardRecorded",masked.containsKey(s(row,"id")));
+                    if(administrator) {
+                        item.put("loginPhone",phones.get(s(row,"id")));
+                        item.put("idCardNoMasked",masked.get(s(row,"id")));
+                        item.put("idCardRecorded",masked.containsKey(s(row,"id")));
+                    }
                     return item;
                 }).toList();
         return Map.of("items",rows,"total",rows.size());

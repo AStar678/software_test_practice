@@ -72,7 +72,7 @@ public class ContractFeishuService {
     public Map<String,Object> scan(Actor actor,String confirmationId) {
         access.require(actor);
         var result=new LinkedHashMap<>(confirmation.confirm(actor,"feishu",confirmationId,
-                ()->preview(actor.organizationId()),()->scanOrganization(actor.organizationId())));
+                ()->preview(actor.organizationId()),items->enqueue(actor.organizationId(),items)));
         result.put("enabled",settings.enabled(actor.organizationId()));
         return result;
     }
@@ -83,21 +83,25 @@ public class ContractFeishuService {
         if(!settings.enabled(org))return 0;
         return Objects.requireNonNull(tx.execute(status->{
             db.one("SELECT id FROM organizations WHERE id=? FOR UPDATE",org);
-            int count=0;
-            for(var c:preview(org)) {
-                if(!"ready".equals(c.get("feishuStatus")))continue;
-                var existing=db.find("SELECT id,status FROM feishu_contract_outbox WHERE organization_id=? AND contract_id=? "
-                        +"AND recipient_employee_id=? AND end_date=? AND band=?",org,s(c,"contractId"),s(c,"recipientId"),s(c,"endDate"),c.get("band"));
-                if(existing!=null)continue;
-                String content="【潘多拉·劳动合同到期提醒】\n员工："+s(c,"displayName")+"\n合同到期日："+s(c,"endDate")
-                        +"\n剩余："+c.get("daysLeft")+"天\n接收身份："+s(c,"relationship")+"\n请及时联系人事办理续签。";
-                db.update("INSERT INTO feishu_contract_outbox(id,organization_id,contract_id,subject_employee_id,recipient_employee_id,"
-                        +"recipient_open_id,end_date,band,content) VALUES(?,?,?,?,?,?,?,?,?)",Db.id(),org,s(c,"contractId"),s(c,"subjectEmployeeId"),
-                        s(c,"recipientId"),s(c,"openId"),s(c,"endDate"),c.get("band"),content);
-                count++;
-            }
-            return count;
+            return enqueue(org,preview(org));
         }));
+    }
+    private int enqueue(String org,List<Map<String,Object>> items) {
+        if(!settings.enabled(org))return 0;
+        int count=0;
+        for(var c:items) {
+            if(!"ready".equals(c.get("feishuStatus")))continue;
+            var existing=db.find("SELECT id,status FROM feishu_contract_outbox WHERE organization_id=? AND contract_id=? "
+                    +"AND recipient_employee_id=? AND end_date=? AND band=?",org,s(c,"contractId"),s(c,"recipientId"),s(c,"endDate"),c.get("band"));
+            if(existing!=null)continue;
+            String content="【潘多拉·劳动合同到期提醒】\n员工："+s(c,"displayName")+"\n合同到期日："+s(c,"endDate")
+                    +"\n剩余："+c.get("daysLeft")+"天\n接收身份："+s(c,"relationship")+"\n请及时联系人事办理续签。";
+            db.update("INSERT INTO feishu_contract_outbox(id,organization_id,contract_id,subject_employee_id,recipient_employee_id,"
+                    +"recipient_open_id,end_date,band,content) VALUES(?,?,?,?,?,?,?,?,?)",Db.id(),org,s(c,"contractId"),s(c,"subjectEmployeeId"),
+                    s(c,"recipientId"),s(c,"openId"),s(c,"endDate"),c.get("band"),content);
+            count++;
+        }
+        return count;
     }
     public List<Map<String,Object>> preview(String org) {
         var result=candidates.candidates(org);

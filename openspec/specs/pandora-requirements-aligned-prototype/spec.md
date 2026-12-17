@@ -2640,3 +2640,17 @@ CRM 客户详情、关联任务列表及任务只读详情 SHALL 按当前客户
 #### Scenario: Preserve omitted fields and validate explicit changes
 - **WHEN** 普通客户端修改已关联任务的常规字段且省略客户，随后有权申请人提交关联变更并在审批前失权
 - **THEN** 早先更新保留关联，待审批变更不生效且不发布部分更新
+
+### Requirement: Review organization changes before submission
+管理端 SHALL 在生效前列出部门、团队、调动、主管变化的数量、变更前后及原因，仅确认当前摘要对应的方案才提交。
+
+#### Scenario: Cancel or revise
+- **WHEN** 管理员取消或修改草稿
+- **THEN** 取消保留草稿且不写入，修改后须重新核对，版本过期拒绝生效
+
+### Requirement: Separate save and refresh results
+员工资料与组织方案 SHALL 区分写入失败、保存并刷新成功、已保存但刷新失败。
+
+#### Scenario: Refresh fails after save
+- **WHEN** 服务端确认写入后目录加载失败
+- **THEN** 统一提示已保存但刷新失败，重试只读数据，不重复提交

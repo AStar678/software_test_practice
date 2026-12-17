@@ -60,34 +60,6 @@ public class OrganizationPlans {
         return save(actor,ifMatch,input);
     }
 
-    /** Narrow personnel command: only one active employee's display position may change. */
-    @SuppressWarnings("unchecked")
-    public Map<String,Object> changePosition(Actor actor,String employeeId,String positionId) {
-        access.requirePersonnel(actor);
-        var draft=draft(actor);
-        boolean validPosition=((List<Map<String,Object>>)draft.get("positions")).stream()
-                .anyMatch(row->positionId.equals(s(row,"id")));
-        if(!validPosition) throw bad("请选择本公司的展示职位");
-        boolean active=((List<Map<String,Object>>)draft.get("employees")).stream()
-                .anyMatch(row->employeeId.equals(s(row,"id")) && Access.enabled(row));
-        if(!active) throw ApiException.notFound();
-        var placements=new ArrayList<Map<String,Object>>();
-        boolean found=false;
-        for(var row:(List<Map<String,Object>>)draft.get("placements")) {
-            var copy=new LinkedHashMap<>(row);
-            if(employeeId.equals(s(row,"employeeId"))) {copy.put("positionId",positionId);found=true;}
-            placements.add(copy);
-        }
-        if(!found) throw ApiException.notFound();
-        var plan=new LinkedHashMap<String,Object>();
-        plan.put("reason","人事修改员工职位");
-        plan.put("departments",draft.get("departments"));
-        plan.put("teams",draft.get("teams"));
-        plan.put("placements",placements);
-        plan.put("expectedEmployees",draft.get("expectedEmployees"));
-        return save(actor,"\""+draft.get("rowVersion")+"\"",plan).replayable();
-    }
-
     /** Shared internal final-state writer. Callers own the dedicated command contract around it. */
     public Writes.Outcome save(Actor actor,String ifMatch,Map<String,Object> input) {
         access.requirePersonnel(actor);

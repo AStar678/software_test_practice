@@ -36,7 +36,7 @@ class ContractSmsServiceTest {
                 Clock.fixed(Instant.parse("2026-12-08T16:01:00Z"),ZoneOffset.UTC),manager,mock(ReminderConfirmation.class),enabled,allowed);
     }
     void fixture(){
-        db.contracts.add(Map.of("id","contract","employeeId","employee","displayName","测试员工","endDate","2026-12-16"));
+        db.contracts.add(Map.of("id","contract","employeeId","employee","displayName","测试员工","endDate","2026-12-31","effectiveEndDate","2026-12-16"));
         db.people.put("employee",Map.of("displayName","测试员工","phone","13800000001"));
         db.people.put("manager",Map.of("displayName","测试上级","phone","13800000002"));
     }
@@ -68,7 +68,7 @@ class ContractSmsServiceTest {
         when(outbox.countToday("org")).thenReturn(19);assertEquals(1,service.scanOrganization("org"));
     }
     @Test void changedEndDateGetsNewReminder(){fixture();var service=service(true,"");assertEquals(2,service.scanOrganization("org"));
-        db.contracts.set(0,Map.of("id","contract","employeeId","employee","displayName","员工","endDate","2026-12-15"));
+        db.contracts.set(0,Map.of("id","contract","employeeId","employee","displayName","测试员工","endDate","2026-12-31","effectiveEndDate","2026-12-15"));
         assertEquals(2,service.scanOrganization("org"));}
     @Test void invalidOrganizationDoesNotSend(){fixture();var service=service(true,"");
         when(tree.of("org")).thenReturn(new CompanyTree.Tree(Map.of(),List.of(),Set.of(),Set.of(),null,false,List.of("invalid")));

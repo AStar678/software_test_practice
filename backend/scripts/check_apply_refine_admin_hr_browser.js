@@ -3,7 +3,7 @@ const {openBrowser,waitFor,sleep}=require('./browser_fixture');
 const assert=require('assert/strict');
 
 async function main(){
-  const browser=await openBrowser('http://127.0.0.1:8765/admin.html',{width:1280,height:900,mobile:false});
+  const browser=await openBrowser(process.env.HR_BROWSER_URL||'http://127.0.0.1:8765/admin.html',{width:1280,height:900,mobile:false});
   const ev=browser.evaluate;
   try{
     assert(await waitFor(browser,"!!document.getElementById('hrSmsScan')"));
@@ -12,16 +12,22 @@ async function main(){
       state.structure={departments:[],teams:[],positions:[],placements:[],expectedEmployees:[],employees:[],organization:{name:'测试公司',founderEmployeeId:null}};
       document.getElementById('login').hidden=true;document.getElementById('console').hidden=false;
       state.tabs=HR_TABS;renderTabs();
-      window.__calls=[];window.__pending=[];window.__detail=0;
+      window.__calls=[];window.__pending=[];window.__detail=0;window.__readStatus=500;
+      window.__reviewName='王一';
       window.fetch=(url,opts={})=>{
         const path=String(url);window.__calls.push({path,body:opts.body||''});
         const respond=(body,status=200)=>Promise.resolve(new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}}));
-        if(path.includes('/employees/search'))return new Promise(resolve=>window.__pending.push({resolve,respond}));
-        if(path.includes('/contracts/sms/preview'))return respond({confirmationId:'sms-review',enabled:true,candidates:2,ready:1});
-        if(path.includes('/contracts/feishu/preview'))return respond({confirmationId:'feishu-review',enabled:true,candidates:2,ready:1});
+        if(path.includes('/employees/search')&&state.sessionPurpose==='hr')return new Promise(resolve=>window.__pending.push({resolve,respond}));
+        if(path.includes('/contracts/')&&path.endsWith('/preview'))return respond({confirmationId:'review',enabled:true,candidates:1,ready:1,
+          scope:[{displayName:window.__reviewName,recipientName:window.__reviewName,contractCode:'合同-01',endDate:'2026-12-22',relationship:'员工本人',ready:true}]});
         if(path.includes('/contracts/sms/scan')||path.includes('/contracts/feishu/scan'))return respond({queued:1,enabled:true});
+        if(path.includes('/contracts/expiry'))return respond({warningDays:path.includes('days=0')?0:17,
+          items:[{employeeId:'emp',displayName:'合同员工',contractCode:'合同-01',startDate:'2026-01-01',
+            endDate:'2027-01-11',effectiveEndDate:'2026-12-22',daysLeft:5,expiryStatus:'expiring'}]});
         if(path.includes('/organization-plans')&&opts.method==='POST')return window.__planMode==='conflict'?respond({code:'VERSION_CONFLICT',message:'版本已变化'},412):respond({saved:true});
-        if(path.includes('/admin/organization')&&opts.method==='GET')return respond({code:'TEMPORARY_ERROR',message:'读取失败'},500);
+        if(path.endsWith('/admin/organization')&&opts.method==='GET')return window.__readStatus===200?
+          respond({...state.structure,rowVersion:4,constraints:{formalWritesReady:true}}):respond({code:'TEMPORARY_ERROR',message:'读取失败'},window.__readStatus);
+        if(path.endsWith('/admin/company'))return respond({items:[],limit:20});
         if(path.includes('/admin/employees/emp')&&opts.method==='GET')return respond({displayName:'原姓名',loginPhone:'13800000001',idCardNo:'',hireDate:'2024-01-01',rowVersion:1});
         if(path.includes('/admin/employees/emp')&&opts.method==='PATCH')return respond({saved:true});
         if(path.includes('/hr/employees/')){window.__detail++;return respond({items:[]});}
@@ -50,21 +56,29 @@ async function main(){
     await ev(`state.epoch++;state.token='token-two';window.__pending[4].resolve(window.__pending[4].respond({items:[{id:'other',displayName:'旧账号',active:true}],total:1}));true`);
     await sleep(100);
     assert(await ev("!document.getElementById('hrRows').textContent.includes('旧账号')"));
-    await ev(`document.querySelector('[data-tab="hr-expiry"]').click();document.getElementById('hrSmsScan').click();true`);
-    assert(await waitFor(browser,"document.getElementById('messageDialog').open"));
-    await ev("document.getElementById('messageCancel').click();true");
-    await sleep(100);
-    assert.equal(await ev("window.__calls.filter(c=>c.path.includes('/contracts/sms/scan')).length"),0);
-    await ev("document.getElementById('hrFeishuScan').click();true");
-    assert(await waitFor(browser,"document.getElementById('messageDialog').open"));
-    await ev("document.getElementById('messageCancel').click();true");
-    await sleep(100);
-    assert.equal(await ev("window.__calls.filter(c=>c.path.includes('/contracts/feishu/scan')).length"),0);
+    await ev(`document.querySelector('[data-tab="hr-expiry"]').click();true`);
+    assert(await waitFor(browser,"$('hrExpiryRows').textContent.includes('合同员工')"));
+    assert.equal(await ev("window.__calls.find(c=>c.path.includes('/contracts/expiry')).path"),'/api/v1/hr/contracts/expiry');
+    assert.equal(await ev("$('hrExpiryDays').value"),'17');
+    assert(await ev("$('hrExpiryRows').textContent.includes('2026-12-22')&&$('hrExpiryRows').textContent.includes('5 天')&&!$('hrExpiryRows').textContent.includes('2027-01-11')"));
+    await ev("$('hrExpiryDays').value='0';$('hrExpiryRefresh').click();true");
+    assert(await waitFor(browser,"window.__calls.some(c=>c.path.endsWith('/contracts/expiry?days=0'))"));
+    for(const [id,channel] of [['hrSmsScan','sms'],['hrFeishuScan','feishu']]){
+      for(const name of ['王一','王二']){
+        await ev(`window.__reviewName='${name}';$('${id}').click();true`);
+        assert(await waitFor(browser,`$('messageDialog').open&&$('messageText').textContent.includes('${name}')`));
+        assert(await ev("$('messageText').textContent.includes('候选 1 人次')&&$('messageText').textContent.includes('合同-01')"));
+        await ev("$('messageCancel').click();true");
+        assert(await waitFor(browser,`!$('${id}').disabled`));
+      }
+      assert.equal(await ev(`window.__calls.filter(c=>c.path.includes('/contracts/${channel}/scan')).length`),0);
+    }
     await ev(`(()=>{
       state.sessionPurpose='app';state.token='admin-token';state.epoch++;
       state.structure={departments:[],teams:[],positions:[],placements:[],expectedEmployees:[],employees:[],organization:{name:'测试公司',founderEmployeeId:null}};
       state.planDraft={reason:'',departments:[{id:'dept',name:'销售部'}],teams:[],placements:[],expectedEmployees:[]};
       state.planVersion=3;state.allEmployees=[];document.getElementById('planReason').value='组织调整';
+      state.tabs=ADMIN_TABS;renderTabs();document.querySelector('[data-tab="organization"]').click();
       return true;
     })()`);
     await ev('(savePlan(),true)');
@@ -89,10 +103,12 @@ async function main(){
     await ev("document.getElementById('messageAccept').click();true");
     assert(await waitFor(browser,"document.getElementById('consoleOk').textContent.includes('已保存，但刷新失败')"));
     const writes=await ev("window.__calls.filter(c=>c.path.includes('/organization-plans')&&c.body).length");
-    await ev("reloadAll({reportErrors:false});true");
-    await sleep(100);
+    assert(await ev("$('planReadAgain').getClientRects().length>0"));
+    await ev("window.__readStatus=200;$('planReadAgain').click();true");
+    assert(await waitFor(browser,"$('consoleOk').textContent.includes('组织方案已保存并刷新')"));
     assert.equal(await ev("window.__calls.filter(c=>c.path.includes('/organization-plans')&&c.body).length"),writes);
-    await ev(`(()=>{
+    const employeeEdit=`(()=>{
+      document.querySelector('[data-tab="employees"]').click();
       document.getElementById('employeeId').value='emp';
       document.getElementById('fDisplayName').value='新姓名';
       document.getElementById('fPhone').value='13800000001';
@@ -100,14 +116,28 @@ async function main(){
       document.getElementById('fHireDate').value='2024-01-01';
       document.getElementById('employeeDialog').showModal();
       saveEmployee();return true;
-    })()`);
+    })()`;
+    await ev('window.__readStatus=500;true');
+    await ev(employeeEdit);
     assert(await waitFor(browser,"document.getElementById('consoleOk').textContent.includes('员工资料已保存，但刷新失败')"));
     const employeeWrites=await ev("window.__calls.filter(c=>c.path.includes('/admin/employees/emp')&&c.body).length");
-    await ev("reloadAll({reportErrors:false});true");
-    await sleep(100);
+    assert(await ev("$('employeeRefresh').getClientRects().length>0"));
+    await ev("window.__readStatus=200;$('employeeRefresh').click();true");
+    assert(await waitFor(browser,"$('consoleOk').textContent.includes('员工资料已保存并刷新')"));
     assert.equal(await ev("window.__calls.filter(c=>c.path.includes('/admin/employees/emp')&&c.body).length"),employeeWrites);
+    await ev('window.__readStatus=401;true');
+    await ev(employeeEdit);
+    assert(await waitFor(browser,"!state.token&&!$('login').hidden&&$('loginError').textContent&&$('loginSaveStatus').textContent.includes('员工资料已保存，但刷新失败')"));
+    await ev(`state.token='new-admin';state.epoch++;state.sessionPurpose='app';
+      $('login').hidden=true;$('console').hidden=false;
+      state.structure={departments:[],teams:[],positions:[],placements:[],expectedEmployees:[],employees:[],organization:{name:'测试公司',founderEmployeeId:null}};
+      state.planDraft={reason:'',departments:[{id:'dept',name:'销售部'}],teams:[],placements:[],expectedEmployees:[]};
+      state.planVersion=4;$('planReason').value='组织调整';savePlan();true`);
+    assert(await waitFor(browser,"$('messageDialog').open"));
+    await ev("$('messageAccept').click();true");
+    assert(await waitFor(browser,"!state.token&&!$('login').hidden&&$('loginError').textContent&&$('loginSaveStatus').textContent.includes('组织方案已保存，但刷新失败')"));
     assert.equal(browser.errors.length,0,JSON.stringify(browser.errors));
-    console.log('PASS browser: search ordering, account switch, reminder cancellation, plan review and refresh failure');
+    console.log('PASS browser: search ordering, reminder scope and cancellation, effective expiry, plan review, and save recovery');
   }finally{browser.kill();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

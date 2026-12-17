@@ -416,24 +416,9 @@ public class HrService {
         int days = intValue(filters.get("days"), defaultWarningDays, 0, 365, "预警天数");
         int limit = limit(filters.get("limit")), offset = offset(filters.get("offset"));
         LocalDate today = today(actor);
-        LocalDate cutoff = today.plusDays(days);
-        var rows = db.list("SELECT c.id,c.employee_id,c.contract_code,c.start_date,c.end_date,c.renewal_of_contract_id,"
-                + "c.row_version,u.display_name,d.name AS department_name,t.name AS team_name,"
-                + "term.effective_date,term.end_date AS effective_end_date,term.open_ended,term.termination_date "
-                + "FROM hr_contracts c JOIN users u ON u.organization_id=c.organization_id AND u.id=c.employee_id "
-                + "JOIN hr_contract_terms term ON term.organization_id=c.organization_id AND term.contract_id=c.id "
-                + "AND term.effective_date=(SELECT MAX(t2.effective_date) FROM hr_contract_terms t2 "
-                + "WHERE t2.organization_id=c.organization_id AND t2.contract_id=c.id AND t2.effective_date<=?) "
-                + "LEFT JOIN employee_placements ep ON ep.organization_id=u.organization_id AND ep.employee_id=u.id "
-                + "LEFT JOIN departments d ON d.organization_id=ep.organization_id AND d.id=ep.department_id "
-                + "LEFT JOIN teams t ON t.organization_id=ep.organization_id AND t.id=ep.team_id "
-                + "WHERE c.organization_id=? AND u.active=1 AND term.termination_date IS NULL "
-                + "AND term.open_ended=0 AND term.end_date IS NOT NULL AND term.effective_date<=? AND term.end_date<=? "
-                + "ORDER BY term.end_date,c.id", Date.valueOf(today), actor.organizationId(), Date.valueOf(today), Date.valueOf(cutoff));
+        var rows = ContractExpiry.eligible(db, actor.organizationId(), today, null, today.plusDays(days));
         List<Map<String,Object>> eligible = new ArrayList<>();
         for (var row : rows) {
-            if (coveredByLaterContract(actor.organizationId(), s(row, "id"), s(row, "employeeId"),
-                    LocalDate.parse(s(row, "effectiveEndDate")))) continue;
             Map<String,Object> item = new LinkedHashMap<>(row);
             LocalDate end = LocalDate.parse(s(row, "effectiveEndDate"));
             long left = ChronoUnit.DAYS.between(today, end);
@@ -448,14 +433,6 @@ public class HrService {
         result.put("warningDays", days); result.put("limit", limit); result.put("offset", offset);
         result.put("nextOffset", to < total ? to : null);
         return result;
-    }
-
-    private boolean coveredByLaterContract(String organizationId, String contractId, String employeeId,
-                                           LocalDate end) {
-        var later = db.find("SELECT id FROM hr_contracts WHERE organization_id=? AND employee_id=? "
-                + "AND renewal_of_contract_id=? AND start_date<=? ORDER BY start_date LIMIT 1",
-                organizationId, employeeId, contractId, Date.valueOf(end.plusDays(1)));
-        return later != null;
     }
 
     private boolean references(String organizationId, String contractId, String target, Set<String> seen) {

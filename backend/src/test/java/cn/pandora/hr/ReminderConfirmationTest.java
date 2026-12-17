@@ -3,6 +3,7 @@ package cn.pandora.hr;
 import cn.pandora.auth.Actor;
 import cn.pandora.common.ApiException;
 import cn.pandora.common.Db;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
@@ -18,7 +19,7 @@ import static org.mockito.Mockito.*;
 class ReminderConfirmationTest {
     static class MemoryDb extends Db {
         final Map<String,Map<String,Object>> confirmations=new HashMap<>();
-        MemoryDb(){super(null,null);}
+        MemoryDb(){super(null,new ObjectMapper());}
         @Override public int update(String sql,Object...a){
             if(sql.startsWith("INSERT INTO hr_reminder_confirmations")){
                 var row=new HashMap<String,Object>();
@@ -49,32 +50,32 @@ class ReminderConfirmationTest {
     @Test void changedTargetNeedsNewReview(){
         var service=service();String id=(String)service.preview(actor,"sms",candidates("13800000001")).get("confirmationId");
         AtomicInteger writes=new AtomicInteger();
-        var error=assertThrows(ApiException.class,()->service.confirm(actor,"sms",id,()->candidates("13800000002"),writes::incrementAndGet));
+        var error=assertThrows(ApiException.class,()->service.confirm(actor,"sms",id,()->candidates("13800000002"),items->writes.incrementAndGet()));
         assertEquals("REMINDER_REVIEW_REQUIRED",error.code);assertEquals(0,writes.get());
     }
     @Test void retryReturnsOriginalCountWithoutSecondEnqueue(){
         var service=service();String id=(String)service.preview(actor,"sms",candidates("13800000001")).get("confirmationId");
         AtomicInteger writes=new AtomicInteger();
-        assertEquals(1,service.confirm(actor,"sms",id,()->candidates("13800000001"),writes::incrementAndGet).get("queued"));
-        assertEquals(true,service.confirm(actor,"sms",id,()->candidates("13800000001"),writes::incrementAndGet).get("replayed"));
+        assertEquals(1,service.confirm(actor,"sms",id,()->candidates("13800000001"),items->writes.incrementAndGet()).get("queued"));
+        assertEquals(true,service.confirm(actor,"sms",id,()->candidates("13800000001"),items->writes.incrementAndGet()).get("replayed"));
         assertEquals(1,writes.get());
     }
     @Test void missingOrCrossAccountTokenCannotEnqueue(){
         var service=service();String id=(String)service.preview(actor,"sms",candidates("13800000001")).get("confirmationId");
-        assertThrows(ApiException.class,()->service.confirm(actor,"sms",null,()->candidates("13800000001"),()->1));
+        assertThrows(ApiException.class,()->service.confirm(actor,"sms",null,()->candidates("13800000001"),items->1));
         var other=new Actor("other","org","employee",null,null,4);
-        assertThrows(ApiException.class,()->service.confirm(other,"sms",id,()->candidates("13800000001"),()->1));
+        assertThrows(ApiException.class,()->service.confirm(other,"sms",id,()->candidates("13800000001"),items->1));
     }
     @Test void schedulerRaceReportsZeroQueued(){
         var service=service();String id=(String)service.preview(actor,"sms",candidates("13800000001")).get("confirmationId");
-        assertEquals(0,service.confirm(actor,"sms",id,()->candidates("13800000001"),()->0).get("queued"));
+        assertEquals(0,service.confirm(actor,"sms",id,()->candidates("13800000001"),items->0).get("queued"));
     }
     @Test void channelAndExpiryAreBoundToReview(){
         var service=service();String id=(String)service.preview(actor,"sms",candidates("13800000001")).get("confirmationId");
-        assertThrows(ApiException.class,()->service.confirm(actor,"feishu",id,()->candidates("13800000001"),()->1));
+        assertThrows(ApiException.class,()->service.confirm(actor,"feishu",id,()->candidates("13800000001"),items->1));
         var manager=mock(PlatformTransactionManager.class);
         when(manager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         var later=new ReminderConfirmation(db,Clock.offset(clock,Duration.ofMinutes(6)),manager);
-        assertThrows(ApiException.class,()->later.confirm(actor,"sms",id,()->candidates("13800000001"),()->1));
+        assertThrows(ApiException.class,()->later.confirm(actor,"sms",id,()->candidates("13800000001"),items->1));
     }
 }

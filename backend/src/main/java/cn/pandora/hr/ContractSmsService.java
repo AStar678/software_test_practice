@@ -70,7 +70,7 @@ public class ContractSmsService {
     public Map<String,Object> scan(Actor actor,String confirmationId) {
         access.require(actor);
         var result=new LinkedHashMap<>(confirmation.confirm(actor,"sms",confirmationId,
-                ()->candidates(actor.organizationId()),()->scanOrganization(actor.organizationId())));
+                ()->candidates(actor.organizationId()),items->enqueue(actor.organizationId(),items)));
         result.put("enabled",enabled&&sms.gatewayEnabled());
         return result;
     }
@@ -85,26 +85,31 @@ public class ContractSmsService {
         return Objects.requireNonNull(tx.execute(status -> {
             // Serializes scheduled/manual scans and quota accounting for this organization.
             db.one("SELECT id FROM organizations WHERE id=? FOR UPDATE",org);
-            int remaining=Math.max(0,sms.dailyLimit()-outbox.countToday(org));
-            int queued=0;
-            for(var candidate:candidates(org)) {
-                if(queued>=remaining) break;
-                if(!"ready".equals(candidate.get("reason"))) continue;
-                String contract=s(candidate,"contractId"), recipientId=s(candidate,"recipientId");
-                int band=((Number)candidate.get("band")).intValue();
-                Date end=Date.valueOf(s(candidate,"endDate"));
-                if(db.find("SELECT 1 AS ok FROM hr_contract_alerts WHERE organization_id=? AND contract_id=? "
-                        +"AND employee_id=? AND band=? AND end_date=?",org,contract,recipientId,band,end)!=null) continue;
-                String id=Db.id();
-                String content="【潘多拉】"+s(candidate,"displayName")+"的劳动合同将于"+end
-                        +"到期（剩余"+candidate.get("daysLeft")+"天），请及时联系人事办理续签。";
-                outbox.enqueue(id,org,s(candidate,"phone"),content,"hr-contract:"+id,null);
-                db.update("INSERT INTO hr_contract_alerts(organization_id,contract_id,employee_id,band,end_date,outbox_id) "
-                        +"VALUES(?,?,?,?,?,?)",org,contract,recipientId,band,end,id);
-                queued++;
-            }
-            return queued;
+            return enqueue(org,candidates(org));
         }));
+    }
+
+    private int enqueue(String org,List<Map<String,Object>> candidates) {
+        if(!enabled || !sms.gatewayEnabled()) return 0;
+        int remaining=Math.max(0,sms.dailyLimit()-outbox.countToday(org));
+        int queued=0;
+        for(var candidate:candidates) {
+            if(queued>=remaining) break;
+            if(!"ready".equals(candidate.get("reason"))) continue;
+            String contract=s(candidate,"contractId"), recipientId=s(candidate,"recipientId");
+            int band=((Number)candidate.get("band")).intValue();
+            Date end=Date.valueOf(s(candidate,"endDate"));
+            if(db.find("SELECT 1 AS ok FROM hr_contract_alerts WHERE organization_id=? AND contract_id=? "
+                    +"AND employee_id=? AND band=? AND end_date=?",org,contract,recipientId,band,end)!=null) continue;
+            String id=Db.id();
+            String content="【潘多拉】"+s(candidate,"displayName")+"的劳动合同将于"+end
+                    +"到期（剩余"+candidate.get("daysLeft")+"天），请及时联系人事办理续签。";
+            outbox.enqueue(id,org,s(candidate,"phone"),content,"hr-contract:"+id,null);
+            db.update("INSERT INTO hr_contract_alerts(organization_id,contract_id,employee_id,band,end_date,outbox_id) "
+                    +"VALUES(?,?,?,?,?,?)",org,contract,recipientId,band,end,id);
+            queued++;
+        }
+        return queued;
     }
 
     public void cancelObsoleteQueued() {

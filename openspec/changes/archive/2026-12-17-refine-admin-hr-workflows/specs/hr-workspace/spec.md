@@ -8,11 +8,23 @@ HR 搜索 SHALL 仅展示当前账号和最新筛选的结果。条件改变时�
 
 #### Scenario: Read updated organization information without expanding identity access
 - **WHEN** 管理员完成员工调岗，人事刷新、修改工作职责说明并尝试提交对该员工登录号或职位的修改
-- **THEN** 档案显示最新组织和职位，职责更新留痕，敏感字段不返回，修改正式字段被拒绝且不部分保存
+- **THEN** 档案显示最新组织和职位，职责更新留痕，敏感字段不返回。人事档案仅展示职位，旧的职位写入接口也拒绝请求。修改正式字段被拒绝且不部分保存
 
 #### Scenario: 搜索乱序
 - **WHEN** 先搜索张，再搜索张三，旧请求最后完成
 - **THEN** 仅可操作张三的最新结果，旧错误也不覆盖当前状态
+
+### Requirement: HR actions follow the displayed employee
+
+人事档案 SHALL 始终将姓名、展示职位、工作职责、合同及对应操作绑定到同一员工。切换员工时，旧档案的迟到响应 SHALL 不覆盖新选择或恢复已离开的档案。保存工作职责和新建合同 SHALL 以提交时显示的员工为目标。保存完成后的刷新 SHALL 仅更新仍打开的同一份档案。
+
+#### Scenario: Keep the selected employee when responses complete out of order
+- **WHEN** 人事先打开甲再打开乙，乙的档案及合同先返回，甲的响应随后到达，然后人事保存职责或新建合同
+- **THEN** 页面持续显示乙的资料与合同，每次操作只提交给乙
+
+#### Scenario: Ignore a response after leaving the employee file
+- **WHEN** 人事打开档案后返回列表、切换到其他人事页或退出，原请求才完成
+- **THEN** 人事继续停留在当前页，旧档案及合同不会重新显示
 
 ### Requirement: PC contract expiry reminders
 
