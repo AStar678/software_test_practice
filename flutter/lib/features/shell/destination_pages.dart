@@ -106,7 +106,7 @@ class _MePageState extends ConsumerState<MePage> with WidgetsBindingObserver {
           children: [
             const SelfProfileCard(),
             const SizedBox(height: 12),
-            if (!crm.isLoading && crm.asData?.value['entryVisible'] == true) ...[
+            if (crm.value?['entryVisible'] == true) ...[
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.storefront_outlined),

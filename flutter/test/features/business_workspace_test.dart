@@ -77,12 +77,17 @@ void main() {
   testWidgets(
     'Me shows the single customer workspace entry only when authorized',
     (tester) async {
+      final refresh = Completer<FakeResponse>();
+      var requests = 0;
       Future<void> pumpWith(bool visible) async {
         final backend = FakeBackend();
         backend.on(
           'GET',
           '/crm/summary',
-          (_) => FakeResponse(_permissions(entryVisible: visible)),
+          (_) {
+            if (++requests > 1) return refresh.future;
+            return FakeResponse(_permissions(entryVisible: visible));
+          },
         );
         backend.on(
           'GET',
@@ -110,6 +115,15 @@ void main() {
       expect(find.text('客户管理'), findsOneWidget);
       expect(find.text('公司标签'), findsNothing);
       expect(find.text('通知中心'), findsOneWidget);
+      final position = tester.getTopLeft(find.text('通知中心'));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+      expect(requests, greaterThan(1));
+      expect(find.text('客户管理'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('通知中心')), position);
+      refresh.complete(FakeResponse(_permissions(entryVisible: false)));
+      await tester.pumpAndSettle();
+      expect(find.text('客户管理'), findsNothing);
     },
   );
 
