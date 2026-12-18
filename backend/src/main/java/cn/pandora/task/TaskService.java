@@ -2943,8 +2943,10 @@ public class TaskService {
         String unit="department_head".equals(actor.role())?"department_id":"team_head".equals(actor.role())?"team_id":null;
         String unitId="department_id".equals(unit)?actor.departmentId():actor.teamId();
         if(unit!=null && unitId!=null && tree.valid()) {
-            visibility+=" OR EXISTS (SELECT 1 FROM task_version_assignees a JOIN employee_placements ep ON ep.organization_id=a.organization_id AND ep.employee_id=a.user_id "
-                    +"JOIN users u ON u.organization_id=ep.organization_id AND u.id=ep.employee_id JOIN principals pr ON pr.organization_id=u.organization_id AND pr.id=u.id "
+            // Start at this task version's assignees. Reordering this correlated subquery to
+            // scan every department member per task grows quadratically for large teams.
+            visibility+=" OR EXISTS (SELECT 1 FROM task_version_assignees a FORCE INDEX (PRIMARY) STRAIGHT_JOIN employee_placements ep ON ep.organization_id=a.organization_id AND ep.employee_id=a.user_id "
+                    +"STRAIGHT_JOIN users u ON u.organization_id=ep.organization_id AND u.id=ep.employee_id STRAIGHT_JOIN principals pr ON pr.organization_id=u.organization_id AND pr.id=u.id "
                     +"WHERE a.organization_id=t.organization_id AND a.version_id=t.current_version_id AND u.active=1 AND pr.active=1 AND pr.account_type='employee' AND ep."+unit+"=?)";
             args.add(unitId);
         }

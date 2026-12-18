@@ -39,6 +39,26 @@ public class Writes {
     }
 
     /**
+     * Only private daily items and creation of a fresh, server-generated task identity are
+     * independent of other actors' writes. The shared company fence blocks authority changes;
+     * a separate actor mutex preserves idempotency without locking assignee user FK rows.
+     * Existing task edits, reparenting and organization commands must use run()/runOutcome().
+     */
+    public Map<String,Object> runIndependent(Actor actor,String key,String scope,Object body,String ifMatch,
+                                             Supplier<Map<String,Object>> work) {
+        return runIndependent(actor,key,scope,body,ifMatch,null,work);
+    }
+
+    public Map<String,Object> runIndependent(Actor actor,String key,String scope,Object body,String ifMatch,
+                                             Predicate<Map<String,Object>> checkCustomerLinkReplay,
+                                             Supplier<Map<String,Object>> work) {
+        if (!("POST:/tasks".equals(scope) || "POST /daily-items".equals(scope)
+                || scope.matches("(?:PATCH|DELETE) /daily-items/[^/]+")))
+            throw new IllegalArgumentException("This command requires the exclusive company write boundary");
+        return runOutcome(actor,key,scope,body,ifMatch,checkCustomerLinkReplay,()->Outcome.of(work.get()),true);
+    }
+
+    /**
      * Return a previously committed response for the same idempotency key without running the
      * command. Used by commands that must fetch an external resource before entering their short
      * write transaction: a retry of a successful request must replay the result without another
@@ -70,11 +90,23 @@ public class Writes {
     private Map<String,Object> runOutcome(Actor actor, String key, String scope, Object body, String ifMatch,
                                          Predicate<Map<String,Object>> checkCustomerLinkReplay,
                                          Supplier<Outcome> work) {
+        return runOutcome(actor,key,scope,body,ifMatch,checkCustomerLinkReplay,work,false);
+    }
+
+    private Map<String,Object> runOutcome(Actor actor, String key, String scope, Object body, String ifMatch,
+                                         Predicate<Map<String,Object>> checkCustomerLinkReplay,
+                                         Supplier<Outcome> work, boolean independent) {
         if(key==null || !key.matches("[A-Za-z0-9._:-]{8,80}")) throw new ApiException(400,"IDEMPOTENCY_KEY_REQUIRED","请提供有效的操作凭证后再提交");
         String digest=AuthService.hash(scope+"\n"+canonical(mapper.valueToTree(body))+"\n"+Objects.toString(ifMatch,""));
         return tx.execute(status->{
-            // Local single-company commands deliberately serialize here; this also fixes parent-cycle races.
-            var org=db.one("SELECT * FROM organizations WHERE id=? FOR UPDATE",actor.organizationId());
+            // Cross-object mutations retain the exclusive lock (including parent-cycle protection).
+            var org=db.one("SELECT * FROM organizations WHERE id=?"+(independent?" FOR SHARE":" FOR UPDATE"),actor.organizationId());
+            if (independent) {
+                // Acquire X directly even when the guard exists; INSERT IGNORE followed by
+                // a lock upgrade can deadlock two retries of the same actor.
+                db.update("INSERT INTO actor_write_guards(organization_id,actor_id) VALUES(?,?) "
+                        + "ON DUPLICATE KEY UPDATE actor_id=actor_id",actor.organizationId(),actor.id());
+            }
             var user=auth.account(actor);
             if(!actor.withSessionPurpose("app").equals(auth.actor(user))) throw new ApiException(409,"AUTHORIZATION_CHANGED","权限已更新，请重新读取后操作");
             // A reviewed V4 mapping must be complete before formal business writes start. Administration

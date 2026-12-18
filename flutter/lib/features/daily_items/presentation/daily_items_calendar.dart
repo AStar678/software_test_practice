@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -507,36 +508,65 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
                 },
                 child: Stack(
                   children: [
-                    SingleChildScrollView(
-                      key: const ValueKey('daily-calendar-scroll'),
-                      controller: _scroll,
-                      physics: moving == null
-                          ? const ClampingScrollPhysics()
-                          : const NeverScrollableScrollPhysics(),
-                      child: Column(
-                        children: [
-                          for (final month in _months)
-                            DailyItemsMonthBlock(
-                              key: ValueKey(month.iso),
-                              month: month,
-                              businessDate: widget.businessDate,
-                              onDaySelected: widget.onDaySelected,
-                              showWeekdays: false,
-                              moving: moving != null && delta != null
-                                  ? moving.shifted(delta)
-                                  : null,
-                              onDragStart: _beginDrag,
-                              onDragUpdate: _updateDrag,
-                              onDragEnd: _endDrag,
-                              onDragCancel: _cancelDrag,
-                              onBarTap: (bar, point) {
-                                final day = _hitDate(point);
-                                if (day != null && moving == null) {
-                                  widget.onDaySelected(day);
-                                }
-                              },
-                            ),
-                        ],
+                    ListenableBuilder(
+                      listenable: _scroll,
+                      builder: (context, _) => ListView.builder(
+                        key: const ValueKey('daily-calendar-scroll'),
+                        controller: _scroll,
+                        physics: moving == null
+                            ? const ClampingScrollPhysics()
+                            : const NeverScrollableScrollPhysics(),
+                        padding: EdgeInsets.zero,
+                        // Month extents are known, so offscreen cells need no build.
+                        scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+                        itemCount: _months.length,
+                        itemExtentBuilder: (index, _) =>
+                            CalendarMetrics.monthHeight(_months[index]),
+                        findChildIndexCallback: (key) {
+                          final index = _months.indexWhere(
+                            (month) => key == ValueKey(month.iso),
+                          );
+                          return index < 0 ? null : index;
+                        },
+                        itemBuilder: (context, index) {
+                          final month = _months[index];
+                          final visibleTop =
+                              (_scroll.hasClients ? _scroll.offset : 0.0) -
+                              _monthTop(index);
+                          final viewportHeight =
+                              _scroll.hasClients &&
+                                  _scroll.position.hasViewportDimension
+                              ? _scroll.position.viewportDimension
+                              : CalendarMetrics.viewportHeight -
+                                    CalendarMetrics.weekdayRowHeight;
+                          return DailyItemsMonthBlock(
+                            key: ValueKey(month.iso),
+                            month: month,
+                            businessDate: widget.businessDate,
+                            onDaySelected: widget.onDaySelected,
+                            showWeekdays: false,
+                            keepDragAlive: moving != null,
+                            visibleRange: moving != null
+                                ? null
+                                : (
+                                    top: visibleTop,
+                                    bottom: visibleTop + viewportHeight,
+                                  ),
+                            moving: moving != null && delta != null
+                                ? moving.shifted(delta)
+                                : null,
+                            onDragStart: _beginDrag,
+                            onDragUpdate: _updateDrag,
+                            onDragEnd: _endDrag,
+                            onDragCancel: _cancelDrag,
+                            onBarTap: (bar, point) {
+                              final day = _hitDate(point);
+                              if (day != null && moving == null) {
+                                widget.onDaySelected(day);
+                              }
+                            },
+                          );
+                        },
                       ),
                     ),
                     if (moving != null)
@@ -580,6 +610,8 @@ class DailyItemsMonthBlock extends ConsumerStatefulWidget {
     required this.businessDate,
     required this.onDaySelected,
     this.showWeekdays = true,
+    this.keepDragAlive = false,
+    this.visibleRange,
     this.moving,
     this.onDragStart,
     this.onDragUpdate,
@@ -591,6 +623,8 @@ class DailyItemsMonthBlock extends ConsumerStatefulWidget {
   final CompanyDate businessDate;
   final ValueChanged<CompanyDate> onDaySelected;
   final bool showWeekdays;
+  final bool keepDragAlive;
+  final ({double top, double bottom})? visibleRange;
   final DailyItem? moving;
   final void Function(BarLayout bar, Offset point)? onDragStart;
   final ValueChanged<Offset>? onDragUpdate;
@@ -603,7 +637,18 @@ class DailyItemsMonthBlock extends ConsumerStatefulWidget {
       _DailyItemsMonthBlockState();
 }
 
-class _DailyItemsMonthBlockState extends ConsumerState<DailyItemsMonthBlock> {
+class _DailyItemsMonthBlockState extends ConsumerState<DailyItemsMonthBlock>
+    with AutomaticKeepAliveClientMixin {
+  // Keep the gesture owner alive while dragging across a month boundary.
+  @override
+  bool get wantKeepAlive => widget.keepDragAlive;
+
+  @override
+  void didUpdateWidget(covariant DailyItemsMonthBlock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.keepDragAlive != wantKeepAlive) updateKeepAlive();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -618,20 +663,31 @@ class _DailyItemsMonthBlockState extends ConsumerState<DailyItemsMonthBlock> {
     );
   }
 
+  bool _weekVisible(int index) {
+    final range = widget.visibleRange;
+    if (range == null) return true;
+    final top =
+        CalendarMetrics.monthHeaderHeight +
+        (widget.showWeekdays ? CalendarMetrics.weekdayRowHeight : 0) +
+        index * CalendarMetrics.weekHeight;
+    return top < range.bottom && top + CalendarMetrics.weekHeight > range.top;
+  }
+
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final state = ref.watch(dailyItemsProvider);
     final window = state.windowFor(widget.month);
-    final layout = MonthLayoutCalculator.compute(
-      month: widget.month,
-      items: state.items.values,
-      fixedWeeks: false,
-    );
-    final preview = MonthLayoutCalculator.compute(
-      month: widget.month,
-      items: [if (widget.moving != null) widget.moving!],
-      fixedWeeks: false,
-    );
+    final layout = ref
+        .read(dailyItemsProvider.notifier)
+        .monthLayout(widget.month);
+    final preview = widget.moving == null
+        ? null
+        : MonthLayoutCalculator.compute(
+            month: widget.month,
+            items: [if (widget.moving != null) widget.moving!],
+            fixedWeeks: false,
+          );
     if (window == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _requestIfNeeded());
     }
@@ -674,17 +730,24 @@ class _DailyItemsMonthBlockState extends ConsumerState<DailyItemsMonthBlock> {
           ),
           if (widget.showWeekdays) const _WeekdayHeader(),
           for (var i = 0; i < layout.weeks.length; i++)
-            _WeekRow(
-              week: layout.weeks[i],
-              previewBars: preview.weeks[i].bars,
-              businessDate: widget.businessDate,
-              onDaySelected: widget.onDaySelected,
-              movingId: widget.moving?.id,
-              onDragStart: widget.onDragStart,
-              onDragUpdate: widget.onDragUpdate,
-              onDragEnd: widget.onDragEnd,
-              onDragCancel: widget.onDragCancel,
-              onBarTap: widget.onBarTap,
+            SizedBox(
+              key: ValueKey(layout.weeks[i].weekStart.iso),
+              height: CalendarMetrics.weekHeight,
+              child: _weekVisible(i)
+                  ? _WeekRow(
+                      week: layout.weeks[i],
+                      previewBars:
+                          preview?.weeks[i].bars ?? const <BarLayout>[],
+                      businessDate: widget.businessDate,
+                      onDaySelected: widget.onDaySelected,
+                      movingId: widget.moving?.id,
+                      onDragStart: widget.onDragStart,
+                      onDragUpdate: widget.onDragUpdate,
+                      onDragEnd: widget.onDragEnd,
+                      onDragCancel: widget.onDragCancel,
+                      onBarTap: widget.onBarTap,
+                    )
+                  : null,
             ),
         ],
       ),

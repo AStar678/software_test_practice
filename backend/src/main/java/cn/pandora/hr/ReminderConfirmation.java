@@ -36,7 +36,7 @@ public class ReminderConfirmation {
             Map<String,Object> row=new LinkedHashMap<>();
             for(String field:List.of("contractCode","displayName","recipientName","relationship","endDate"))
                 row.put(field,candidate.get(field));
-            row.put("ready","ready".equals(candidate.get("sms".equals(channel)?"reason":"feishuStatus")));
+            row.put("ready","ready".equals(candidate.get("reason")));
             return row;
         }).toList();
         long ready=scope.stream().filter(row->Boolean.TRUE.equals(row.get("ready"))).count();
@@ -73,7 +73,7 @@ public class ReminderConfirmation {
         for(var c:candidates){
             List<Object> row=new ArrayList<>();
             for(String key:List.of("contractId","subjectEmployeeId","recipientId","band","endDate","phone","reason",
-                    "openId","feishuStatus","contractCode","displayName","recipientName","relationship"))
+                    "contractCode","displayName","recipientName","relationship"))
                 row.add(c.get(key));
             rows.add(db.json(row));
         }

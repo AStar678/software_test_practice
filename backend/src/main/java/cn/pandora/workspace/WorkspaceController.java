@@ -55,13 +55,13 @@ public class WorkspaceController {
         var result=dailyItems.detail(a,id);return ResponseEntity.ok().eTag("\""+result.get("rowVersion")+"\"").body(result);
     }
     @PostMapping("/daily-items") public Map<String,Object> createDailyItem(@RequestAttribute("actor") Actor a,@RequestHeader(value="Idempotency-Key",required=false) String key,@RequestBody Map<String,Object> body) {
-        return writes.run(a,key,"POST /daily-items",body,null,()->dailyItems.create(a,body));
+        return writes.runIndependent(a,key,"POST /daily-items",body,null,()->dailyItems.create(a,body));
     }
     @PatchMapping("/daily-items/{id}") public Map<String,Object> changeDailyItem(@RequestAttribute("actor") Actor a,@PathVariable String id,@RequestHeader(value="Idempotency-Key",required=false) String key,@RequestHeader(value="If-Match",required=false) String match,@RequestBody Map<String,Object> body) {
-        return writes.run(a,key,"PATCH /daily-items/"+id,body,match,()->dailyItems.change(a,id,match,body));
+        return writes.runIndependent(a,key,"PATCH /daily-items/"+id,body,match,()->dailyItems.change(a,id,match,body));
     }
     @DeleteMapping("/daily-items/{id}") public Map<String,Object> deleteDailyItem(@RequestAttribute("actor") Actor a,@PathVariable String id,@RequestHeader(value="Idempotency-Key",required=false) String key,@RequestHeader(value="If-Match",required=false) String match) {
-        return writes.run(a,key,"DELETE /daily-items/"+id,Map.of(),match,()->dailyItems.delete(a,id,match));
+        return writes.runIndependent(a,key,"DELETE /daily-items/"+id,Map.of(),match,()->dailyItems.delete(a,id,match));
     }
     @GetMapping("/work-logs") public Map<String,Object> logs(@RequestAttribute("actor") Actor a,@RequestParam Map<String,String> filters) {return workspace.logs(a,filters);}
     /** Read-only complete name source for one log business date; never a log write. */

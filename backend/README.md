@@ -88,6 +88,12 @@ python3 backend/scripts/check_web_resources.py --repo . --jar backend/target/pan
 
 修改根目录 HTML/JS/CSS 后需重新构建 JAR；资源白名单和实际响应一致性由 `check_web_resources.py` 检查。历史 `database/pandora.sql` 是 V4 快照，不能当作本轮最终结构。
 
+合同提醒保留短信渠道，飞书通知已移除。并发采样、瓶颈及优化顺序见 [2026-12-17 并发评估](docs/concurrency-assessment-2026-12-17.md)；复现脚本为 `scripts/benchmark_concurrency.py`，使用独立临时数据库。
+
+按课程课件执行的 JMeter 核心接口负载、压力、稳定性及资源监控测试见 [Week13 性能测试说明](tests/performance/README.md)。该套测试恢复相同基线数据后分别测试 1–256 个虚拟用户，输出原始 JTL、HTML 仪表盘和 PDF 报告。
+
+每日事项长尾与高并发排队的实现调整、正确性验证及升级说明见 [性能优化与同方案复测](docs/performance-optimization-2026-12-17.md)。
+
 ## Android 接入影响
 
 共用后端的登录载荷、四层身份、只读姓名/手机号、审核路由与接管来源均已改变，旧 username 登录不兼容。现行员工 App 的接口接入、构建与验收见 [Flutter 员工端说明](../flutter/README.md)。

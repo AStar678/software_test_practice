@@ -141,7 +141,7 @@ void main() {
       );
       final dateScroll = find.byKey(const ValueKey('daily-calendar-scroll'));
       final innerPosition = tester
-          .widget<SingleChildScrollView>(dateScroll)
+          .widget<ScrollView>(dateScroll)
           .controller!
           .position;
       final title = find.text('每日事项');
@@ -236,7 +236,8 @@ void main() {
       expect(
         dateLabel.hitTestable(),
         findsOneWidget,
-        reason: '日期 ${tester.getRect(dateLabel)}；日历 ${tester.getRect(dateScroll)}；'
+        reason:
+            '日期 ${tester.getRect(dateLabel)}；日历 ${tester.getRect(dateScroll)}；'
             '首页 ${outerPosition.pixels} / ${outerPosition.maxScrollExtent}；'
             '日历偏移 ${innerPosition.pixels}，锚点 ${calendar.anchorDate}',
       );

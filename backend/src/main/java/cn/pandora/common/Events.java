@@ -86,13 +86,16 @@ public class Events {
         if (recipients != null) for (String recipient : recipients) if (recipient != null && !recipient.isBlank()) unique.add(recipient);
         Map<String, Object> payload = details == null ? new LinkedHashMap<>() : new LinkedHashMap<>(details);
         String eventId = id();
+        // Private changes still retain their audit/event history, but have no delivery work.
+        // Complete them in the originating transaction instead of occupying the worker batch.
+        boolean noDelivery = unique.isEmpty();
         db.update("INSERT INTO domain_events(id,organization_id,task_id,event_type,recipients_json,details_json,status,"
-                        + "request_id,task_version_id,initiator_id,title,change_summary,occurred_at,expires_at,object_type,object_id) "
-                        + "VALUES(?,?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,?)",
+                        + "request_id,task_version_id,initiator_id,title,change_summary,occurred_at,expires_at,object_type,object_id,delivered_at) "
+                        + "VALUES(?,?,?,?,?,?,'"+(noDelivery?"delivered":"pending")+"',?,?,?,?,?,?,?,?,?,?)",
                 eventId, organizationId, taskId, type, db.json(unique), db.json(payload),
                 requestId, versionId, initiatorId, truncate(title, 200), truncate(summary, SUMMARY_LIMIT),
                 Timestamp.from(occurredAt), Timestamp.from(retentionEndsAt(organizationId, occurredAt)),
-                objectType, objectId);
+                objectType, objectId, noDelivery ? Timestamp.from(occurredAt) : null);
         return eventId;
     }
 

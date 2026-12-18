@@ -204,10 +204,24 @@ void main() {
     await tester.pumpAndSettle();
     key.currentState!.goToDate(const CompanyDate(2027, 1, 11));
     await tester.pumpAndSettle();
+    // Offscreen months retain their measured extent without building their cells.
+    expect(
+      find.byType(DailyItemsMonthBlock).evaluate().length,
+      lessThanOrEqualTo(2),
+    );
+    expect(
+      find
+          .byWidgetPredicate(
+            (widget) =>
+                widget.key is ValueKey<String> &&
+                (widget.key as ValueKey<String>).value.startsWith('daily-day-'),
+          )
+          .evaluate()
+          .length,
+      lessThanOrEqualTo(28),
+    );
     final scroll = tester
-        .widget<SingleChildScrollView>(
-          find.byKey(const ValueKey('daily-calendar-scroll')),
-        )
+        .widget<ScrollView>(find.byKey(const ValueKey('daily-calendar-scroll')))
         .controller!;
     scroll.jumpTo(10);
     await tester.pumpAndSettle();
@@ -300,9 +314,7 @@ void main() {
       await tester.pumpAndSettle();
       final anchor = key.currentState!.anchorDate;
       final scrollFinder = find.byKey(const ValueKey('daily-calendar-scroll'));
-      final scroll = tester
-          .widget<SingleChildScrollView>(scrollFinder)
-          .controller!;
+      final scroll = tester.widget<ScrollView>(scrollFinder).controller!;
       final before = scroll.offset;
       final source = find
           .byKey(const ValueKey('daily-bar-range-2026-12-28'))

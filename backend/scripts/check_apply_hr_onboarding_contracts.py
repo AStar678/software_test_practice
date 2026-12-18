@@ -118,7 +118,7 @@ def check_renewal_coverage(f, hr_token, today, check):
             term(renewal, 11, 20, 11)
 
     for path, key, method in (('expiry?days=30', 'items', 'GET'),
-                              ('sms/preview', 'scope', 'POST'), ('feishu/preview', 'scope', 'POST')):
+                              ('sms/preview', 'scope', 'POST')):
         status, result = f.call(method, '/hr/contracts/' + path, {} if method == 'POST' else None, hr_token)
         labels = {row['contractCode'] for row in result.get(key, [])}
         actual = {label: label in labels for label in originals}

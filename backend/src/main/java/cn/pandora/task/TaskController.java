@@ -154,7 +154,7 @@ public class TaskController {
     @PostMapping("/tasks")
     public ResponseEntity<Map<String, Object>> create(@RequestAttribute("actor") Actor actor,
             @RequestHeader(value = "Idempotency-Key", required = false) String key, @RequestBody Map<String, Object> input) {
-        Map<String, Object> result = writes.run(actor, key, "POST:/tasks", input, null,
+        Map<String, Object> result = writes.runIndependent(actor, key, "POST:/tasks", input, null,
                 cached -> tasks.checkCustomerLinkReplay(actor, cached), () -> tasks.create(actor, input));
         return ResponseEntity.created(URI.create("/api/v1/tasks/" + result.get("taskId"))).eTag("\"" + result.get("rowVersion") + "\"").body(result);
     }

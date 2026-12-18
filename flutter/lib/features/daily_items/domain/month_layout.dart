@@ -138,7 +138,14 @@ class MonthLayoutCalculator {
     int maxLanes,
     Set<String> leadingIds,
   ) {
-    final itemList = items.toList();
+    final itemList = items
+        .where(
+          (item) =>
+              !item.endDate.isBefore(item.startDate) &&
+              !item.endDate.isBefore(monthStart) &&
+              !item.startDate.isAfter(monthEnd),
+        )
+        .toList();
 
     final coveredByDay = <CompanyDate, List<DailyItem>>{};
     for (final item in itemList) {
@@ -152,9 +159,21 @@ class MonthLayoutCalculator {
       }
     }
 
+    // Each week uses this same order. Preserve input order above for day hit lists,
+    // and sort once instead of sorting every overlapping subset again.
+    final orderedItems = List<DailyItem>.of(itemList)
+      ..sort((a, b) {
+        final aLeading = leadingIds.contains(a.id);
+        final bLeading = leadingIds.contains(b.id);
+        if (aLeading != bLeading) return aLeading ? -1 : 1;
+        final startCompare = a.startDate.compareTo(b.startDate);
+        return startCompare != 0 ? startCompare : a.id.compareTo(b.id);
+      });
     final weeks = <WeekLayout>[];
     for (var weekIndex = 0; weekIndex < weekCount; weekIndex++) {
       final weekStart = gridStart.addDays(weekIndex * 7);
+      final from = _maxDate(monthStart, weekStart);
+      final to = _minDate(monthEnd, weekStart.addDays(6));
       final lanes = List<List<bool>>.generate(
         maxLanes,
         (_) => List<bool>.filled(7, false),
@@ -163,34 +182,16 @@ class MonthLayoutCalculator {
       final overflow = <CompanyDate, int>{};
 
       // 同一周内按起点、ID 排序，命中分配到首个可用车道。
-      final weekItems =
-          itemList.where((item) {
-            final from = _maxDate(
-              item.startDate,
-              _maxDate(monthStart, weekStart),
+      final weekItems = to.isBefore(from)
+          ? const <DailyItem>[]
+          : orderedItems.where(
+              (item) =>
+                  !item.endDate.isBefore(from) && !item.startDate.isAfter(to),
             );
-            final to = _minDate(
-              item.endDate,
-              _minDate(monthEnd, weekStart.addDays(6)),
-            );
-            return !to.isBefore(from);
-          }).toList()..sort((a, b) {
-            final aLeading = leadingIds.contains(a.id);
-            final bLeading = leadingIds.contains(b.id);
-            if (aLeading != bLeading) return aLeading ? -1 : 1;
-            final startCompare = a.startDate.compareTo(b.startDate);
-            return startCompare != 0 ? startCompare : a.id.compareTo(b.id);
-          });
 
       for (final item in weekItems) {
-        final segmentStart = _maxDate(
-          item.startDate,
-          _maxDate(monthStart, weekStart),
-        );
-        final segmentEnd = _minDate(
-          item.endDate,
-          _minDate(monthEnd, weekStart.addDays(6)),
-        );
+        final segmentStart = _maxDate(item.startDate, from);
+        final segmentEnd = _minDate(item.endDate, to);
         final startColumn = segmentStart.differenceInDays(weekStart);
         final endColumn = segmentEnd.differenceInDays(weekStart);
         var lane = -1;

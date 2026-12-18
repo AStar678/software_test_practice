@@ -20,7 +20,7 @@ async function main(){
         if(path.includes('/employees/search')&&state.sessionPurpose==='hr')return new Promise(resolve=>window.__pending.push({resolve,respond}));
         if(path.includes('/contracts/')&&path.endsWith('/preview'))return respond({confirmationId:'review',enabled:true,candidates:1,ready:1,
           scope:[{displayName:window.__reviewName,recipientName:window.__reviewName,contractCode:'合同-01',endDate:'2026-12-22',relationship:'员工本人',ready:true}]});
-        if(path.includes('/contracts/sms/scan')||path.includes('/contracts/feishu/scan'))return respond({queued:1,enabled:true});
+        if(path.includes('/contracts/sms/scan'))return respond({queued:1,enabled:true});
         if(path.includes('/contracts/expiry'))return respond({warningDays:path.includes('days=0')?0:17,
           items:[{employeeId:'emp',displayName:'合同员工',contractCode:'合同-01',startDate:'2026-01-01',
             endDate:'2027-01-11',effectiveEndDate:'2026-12-22',daysLeft:5,expiryStatus:'expiring'}]});
@@ -57,13 +57,14 @@ async function main(){
     await sleep(100);
     assert(await ev("!document.getElementById('hrRows').textContent.includes('旧账号')"));
     await ev(`document.querySelector('[data-tab="hr-expiry"]').click();true`);
+    assert(await ev("!document.querySelector('[id^=hrFeishu]')"));
     assert(await waitFor(browser,"$('hrExpiryRows').textContent.includes('合同员工')"));
     assert.equal(await ev("window.__calls.find(c=>c.path.includes('/contracts/expiry')).path"),'/api/v1/hr/contracts/expiry');
     assert.equal(await ev("$('hrExpiryDays').value"),'17');
     assert(await ev("$('hrExpiryRows').textContent.includes('2026-12-22')&&$('hrExpiryRows').textContent.includes('5 天')&&!$('hrExpiryRows').textContent.includes('2027-01-11')"));
     await ev("$('hrExpiryDays').value='0';$('hrExpiryRefresh').click();true");
     assert(await waitFor(browser,"window.__calls.some(c=>c.path.endsWith('/contracts/expiry?days=0'))"));
-    for(const [id,channel] of [['hrSmsScan','sms'],['hrFeishuScan','feishu']]){
+    for(const [id,channel] of [['hrSmsScan','sms']]){
       for(const name of ['王一','王二']){
         await ev(`window.__reviewName='${name}';$('${id}').click();true`);
         assert(await waitFor(browser,`$('messageDialog').open&&$('messageText').textContent.includes('${name}')`));
@@ -73,6 +74,7 @@ async function main(){
       }
       assert.equal(await ev(`window.__calls.filter(c=>c.path.includes('/contracts/${channel}/scan')).length`),0);
     }
+    assert(await ev("!window.__calls.some(c=>c.path.includes('/contracts/feishu'))"));
     await ev(`(()=>{
       state.sessionPurpose='app';state.token='admin-token';state.epoch++;
       state.structure={departments:[],teams:[],positions:[],placements:[],expectedEmployees:[],employees:[],organization:{name:'测试公司',founderEmployeeId:null}};

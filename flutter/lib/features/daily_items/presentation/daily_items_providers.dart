@@ -4,6 +4,7 @@ import '../../../core/company/company_date.dart';
 import '../../../core/providers.dart';
 import '../data/daily_items_api.dart';
 import '../domain/daily_item.dart';
+import '../domain/month_layout.dart';
 
 final dailyItemsApiProvider = Provider<DailyItemsApi>((ref) {
   return DailyItemsApi(
@@ -97,11 +98,33 @@ final dailyItemsProvider =
 
 class DailyItemsController extends Notifier<DailyItemsState> {
   static const int _pageSize = 50;
+  static const int _maxCachedLayouts = 12;
+  final _monthLayouts = <CompanyDate, MonthLayout>{};
 
   @override
   DailyItemsState build() {
     ref.watch(accountEpochProvider);
+    _monthLayouts.clear();
     return DailyItemsState();
+  }
+
+  /// Reuse pure layouts across route rebuilds. Every data revision and account
+  /// change clears the cache; the bounded LRU cannot retain an unbounded history.
+  MonthLayout monthLayout(CompanyDate date) {
+    final month = date.firstDayOfMonth;
+    final existing = _monthLayouts.remove(month);
+    final layout =
+        existing ??
+        MonthLayoutCalculator.compute(
+          month: month,
+          items: state.items.values,
+          fixedWeeks: false,
+        );
+    _monthLayouts[month] = layout;
+    if (_monthLayouts.length > _maxCachedLayouts) {
+      _monthLayouts.remove(_monthLayouts.keys.first);
+    }
+    return layout;
   }
 
   DailyItemsApi get _api => ref.read(dailyItemsApiProvider);
@@ -387,6 +410,7 @@ class DailyItemsController extends Notifier<DailyItemsState> {
   }
 
   void _bump() {
+    _monthLayouts.clear();
     state = DailyItemsState(
       items: state.items,
       months: state.months,

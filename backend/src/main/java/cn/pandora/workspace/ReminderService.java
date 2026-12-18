@@ -64,6 +64,10 @@ public class ReminderService {
         Instant start = instant(task.get("startAt"));
         Instant due = instant(task.get("dueAt"));
         if (start == null || due == null) return 0;
+        // Most tasks are far from a reminder node. Decide once before any recipient SQL;
+        // otherwise an idle scan issues thousands of queries while holding the company lock.
+        Node chosen = chooseNode(start, due, now);
+        if (chosen == null) return 0;
         String title = s(task, "title");
         long scheduleVersion = task.get("scheduleVersion") == null ? 1 : n(task, "scheduleVersion");
         long round = task.get("executionRound") == null ? 1 : n(task, "executionRound");
@@ -79,8 +83,6 @@ public class ReminderService {
 
         int created = 0;
         for (String recipient : recipients) {
-            Node chosen = chooseNode(start, due, now);
-            if (chosen == null) continue;
             List<Integer> stale = chosen.stale();
             for (Integer node : stale) record(organizationId, taskId, recipient, round, scheduleVersion, String.valueOf(node),
                     "skipped", null, "晚扫描：该节点已过，记录为跳过");

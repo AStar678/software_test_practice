@@ -72,7 +72,7 @@ class ReminderConfirmationTest {
     }
     @Test void channelAndExpiryAreBoundToReview(){
         var service=service();String id=(String)service.preview(actor,"sms",candidates("13800000001")).get("confirmationId");
-        assertThrows(ApiException.class,()->service.confirm(actor,"feishu",id,()->candidates("13800000001"),items->1));
+        assertThrows(ApiException.class,()->service.confirm(actor,"other",id,()->candidates("13800000001"),items->1));
         var manager=mock(PlatformTransactionManager.class);
         when(manager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         var later=new ReminderConfirmation(db,Clock.offset(clock,Duration.ofMinutes(6)),manager);

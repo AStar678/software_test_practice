@@ -57,14 +57,17 @@ public class EventsWorker {
             for (var organization:db.list("SELECT id FROM organizations ORDER BY id")) {
                 String org=s(organization,"id");
                 try {
-                    transaction.executeWithoutResult(status->{
+                    transaction.execute(status->{
                         var locked=db.one("SELECT * FROM organizations WHERE id=? FOR UPDATE",org);
                         Instant now=clock.instant();
                         ZoneId zone=ZoneId.of(s(locked,"timeZone"));
-                        expiry.expirePending(org,now);
-                        reminders.createReminders(org,now);
-                        deliver(org,zone,now);
-                        workspace.cleanupNotifications(org,now);
+                        return access.readScope(org, () -> {
+                            expiry.expirePending(org,now);
+                            reminders.createReminders(org,now);
+                            deliver(org,zone,now);
+                            workspace.cleanupNotifications(org,now);
+                            return null;
+                        });
                     });
                 } catch(Exception ex) {
                     log.warn("Local event worker transaction failed for organization {}: {}",org,ex.getClass().getSimpleName());
@@ -82,6 +85,8 @@ public class EventsWorker {
      * historical entry (DEV-030, DEV-033).
      */
     private void deliver(String org,ZoneId zone,Instant now) {
+        // Current authority is stable under the company lock; share it only for this batch.
+        Map<String,Actor> actors = new HashMap<>();
         for(var event:db.list("SELECT * FROM domain_events WHERE organization_id=? AND status='pending' ORDER BY created_at,id LIMIT 100 FOR UPDATE",org)) {
             List<String> recipients;
             try {recipients=mapper.readValue(s(event,"recipientsJson"),new TypeReference<List<String>>(){});}
@@ -97,7 +102,8 @@ public class EventsWorker {
             String summary=s(event,"changeSummary")==null?s(event,"eventType"):s(event,"changeSummary");
             String title=s(event,"title");
             for(String recipient:new LinkedHashSet<>(recipients)) {
-                Actor actor=activeActor(org,recipient);
+                if (!actors.containsKey(recipient)) actors.put(recipient,activeActor(org,recipient));
+                Actor actor=actors.get(recipient);
                 if(actor==null) continue;
                 // Non-task objects (a log comment) are re-verified at delivery through their own
                 // authority; a deleted comment must not deliver an excerpt (chapter 8.5).
