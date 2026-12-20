@@ -1,0 +1,916 @@
+{
+  "updated": "2026-12-20T04:38:09.414545+00:00",
+  "checks": [
+    {
+      "check": "seeded V54 database upgrades through V55/V56",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "migrated store keeps its fixed active import fields",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "HR access grantees remain available for the HR import denial",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "administrator, founder, employee, HR employee and HR head can sign in",
+      "pass": true,
+      "evidence": {
+        "admin": 200,
+        "founder": 200,
+        "employee": 200,
+        "other": 200,
+        "hr": 200,
+        "hrHead": 200
+      }
+    },
+    {
+      "check": "administrator session purpose is app and HR session is restricted to hr",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "administrator identity is the real seeded administrator",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "founder has no CRM import authority (list and upload)",
+      "pass": true,
+      "evidence": {
+        "list": 403,
+        "code": "FORBIDDEN",
+        "upload": 403,
+        "uploadCode": "FORBIDDEN"
+      }
+    },
+    {
+      "check": "ordinary employee has no CRM import authority (list and upload)",
+      "pass": true,
+      "evidence": {
+        "list": 403,
+        "code": "FORBIDDEN",
+        "upload": 403,
+        "uploadCode": "FORBIDDEN"
+      }
+    },
+    {
+      "check": "HR employee has no CRM import authority (list and upload)",
+      "pass": true,
+      "evidence": {
+        "list": 403,
+        "code": "HR_SESSION_SCOPE_LIMITED",
+        "upload": 403,
+        "uploadCode": "HR_SESSION_SCOPE_LIMITED"
+      }
+    },
+    {
+      "check": "HR head has no CRM import authority (list and upload)",
+      "pass": true,
+      "evidence": {
+        "list": 403,
+        "code": "HR_SESSION_SCOPE_LIMITED",
+        "upload": 403,
+        "uploadCode": "HR_SESSION_SCOPE_LIMITED"
+      }
+    },
+    {
+      "check": "create same-name candidate 1 as founder",
+      "pass": true,
+      "evidence": {
+        "rowVersion": 1,
+        "updated": true,
+        "id": "4d08ec36-8ec3-47dd-832b-68be1f61325b"
+      }
+    },
+    {
+      "check": "create same-name candidate 2 as founder",
+      "pass": true,
+      "evidence": {
+        "rowVersion": 1,
+        "updated": true,
+        "id": "d3a4123a-005a-4386-b13a-9c76c4ccf057"
+      }
+    },
+    {
+      "check": "the two matching candidates are distinct customers of this company",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: PC login offers only the independent administrator and authorized HR identities",
+      "pass": true,
+      "evidence": [
+        {
+          "value": "admin",
+          "text": "独立管理员"
+        },
+        {
+          "value": "employee",
+          "text": "员工人事"
+        }
+      ]
+    },
+    {
+      "check": "browser: the founder import login mode and its wording are removed",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: administrator logs into the full administrator console with the import tab",
+      "pass": true,
+      "evidence": {
+        "who": "系统管理员（admin）",
+        "tabs": [
+          [
+            "employees",
+            "员工"
+          ],
+          [
+            "hr-access",
+            "人事访问"
+          ],
+          [
+            "organization",
+            "组织调整"
+          ],
+          [
+            "positions",
+            "展示职位"
+          ],
+          [
+            "account",
+            "管理员账号"
+          ],
+          [
+            "company",
+            "公司信息"
+          ],
+          [
+            "history",
+            "任务历史"
+          ],
+          [
+            "notifications",
+            "通知管理"
+          ],
+          [
+            "crm-import",
+            "客户数据导入"
+          ]
+        ],
+        "purpose": "app"
+      }
+    },
+    {
+      "check": "browser: the import tab opens and reads the batch endpoint",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: generic source and mapping controls are removed from the import UI",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: the fixed-store import page is localized and starts with an empty batch list",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: choosing a workbook reads its sheets and preselects the detectable store order sheet",
+      "pass": true,
+      "evidence": {
+        "sheets": [
+          "说明",
+          "订单"
+        ],
+        "options": [
+          "",
+          "说明",
+          "订单"
+        ],
+        "value": "订单"
+      }
+    },
+    {
+      "check": "browser: admin preview recognizes reordered fixed headers without mapping configuration",
+      "pass": true,
+      "evidence": {
+        "error": "",
+        "status": "preview",
+        "preview": {
+          "rows": 1,
+          "errors": 0,
+          "details": 1,
+          "conflicts": 0,
+          "customers": 1,
+          "newDetails": 1,
+          "newCustomers": 1,
+          "updatedDetails": 0,
+          "restoredDetails": 0,
+          "unchangedDetails": 0,
+          "updatedCustomers": 0,
+          "conflictCustomers": 0,
+          "unchangedCustomers": 0
+        }
+      }
+    },
+    {
+      "check": "browser: preview shows the real operator, source batch and localized summary and row labels",
+      "pass": true,
+      "evidence": "商城 · browser-store-valid.xlsx · 待确认工作表：订单 · 操作人：系统管理员 · 时间：2026/12/20 12:38确认截止：2026/12/21 12:38客户 1 · 新增 1 · 更新 0 · 无变化 0 · 待处理 0 · 订单 1提示（8）缺少可选列：序号缺少可选列：收货人缺少可选列：手机号缺少可选列：收货地址缺少可选列：交易单号缺少可选列：快递公司缺少可选列：快递单号缺少可选列：订单金额浏览器新客户 · 新增 · 原行 2会员及累计会员到期日：未设置 → 2027-06-30会员备注：未设置 → 浏览器导入会员权益已省金额：未设置 → 66.00活动参与次数：未设置 → 2未中奖次数：未设置 → 1订单 BROWSER-NEW-001 · 新增 · 原行 2订单编号：未设置 → BROWSER-NEW-001商品信息：未设置 → 浏览器验收礼盒实付金额：未设置 → 199.00订单状态：未设置 → 待发货下单时间：未设置 → 2026-12-01T10:00支付状态：未设置 → 已支付个人企业确认客户类型逐行状态第 2 行 · 浏览器新客户 · 新增"
+    },
+    {
+      "check": "browser: a conflict-free preview enables the browser confirm action",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: the recent batch list shows the preview with the real operator and source",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: administrator confirms the valid batch through the browser and sees the real confirmer",
+      "pass": true,
+      "evidence": {
+        "error": "",
+        "status": "confirmed",
+        "result": {
+          "details": 1,
+          "customers": 1,
+          "createdDetails": 1,
+          "updatedDetails": 0,
+          "restoredDetails": 0,
+          "createdCustomers": 1,
+          "unchangedDetails": 0,
+          "updatedCustomers": 0
+        }
+      }
+    },
+    {
+      "check": "browser: the confirmed batch appears in recent batches with its real operator and time",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: the recent batch button reloads the confirmed batch detail",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: choosing another file clears the previous preview and reads the conflict workbook",
+      "pass": true,
+      "evidence": {
+        "status": null,
+        "sheets": [
+          "订单"
+        ],
+        "options": [
+          "",
+          "订单"
+        ],
+        "value": "订单",
+        "files": 1,
+        "error": "",
+        "result": ""
+      }
+    },
+    {
+      "check": "browser: an ambiguous same-name preview blocks confirmation and shows both readable candidates",
+      "pass": true,
+      "evidence": {
+        "error": "",
+        "status": "preview",
+        "confirmable": false
+      }
+    },
+    {
+      "check": "browser: candidate projection keeps only id, name, kind, phone and email and renders no internal IDs",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: selecting the matching candidate in the browser resolves the conflict",
+      "pass": true,
+      "evidence": {
+        "error": "",
+        "confirmable": true
+      }
+    },
+    {
+      "check": "browser: the resolved conflict batch confirms and records the real confirmer",
+      "pass": true,
+      "evidence": {
+        "error": "",
+        "status": "confirmed"
+      }
+    },
+    {
+      "check": "browser: recent batches list both confirmed imports with real operator and source",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: choosing the invalid workbook refreshes its sheet list",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: invalid workbook preview reports the missing required column and disables confirmation",
+      "pass": true,
+      "evidence": {
+        "error": "",
+        "status": "failed",
+        "issues": [
+          {
+            "cell": "A1",
+            "code": "MISSING_COLUMN",
+            "field": "order_no",
+            "header": "订单编号",
+            "message": "缺少必需列：订单编号"
+          }
+        ]
+      }
+    },
+    {
+      "check": "browser: the failed batch is listed as unable to preview",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: a page refresh restores the administrator session and the administrator console",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: after refresh the saved batches load again with the real operator",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: logout returns to the login screen and clears the saved administrator token",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: a founder application session cannot restore the PC console or its import tab",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: an authorized HR employee enters only the HR workspace with no import tab",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: a refreshed HR session stays in the HR workspace without import access",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: an ordinary employee application session cannot restore the PC console",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser: after the rejected session restore the login screen still offers only admin and HR",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser run completed all chapter-two checks",
+      "pass": true,
+      "evidence": {
+        "checks": 31
+      }
+    },
+    {
+      "check": "browser-imported new customer persisted with one store card and one order",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "browser-imported store summary keeps fixed cumulative values",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "the chosen same-name candidate owns the conflict order, not the other candidate",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "administrator can list only the store batches of this import session",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "confirmed batch shows real operator, source and result: browser-store-valid.xlsx",
+      "pass": true,
+      "evidence": {
+        "status": "confirmed",
+        "createdBy": "f4548ebe-442e-3dbb-b013-e673708d90ed",
+        "creatorName": "系统管理员",
+        "confirmerName": "系统管理员",
+        "sourceName": "商城",
+        "createdAt": "2026-12-20T04:38:19.673836Z",
+        "confirmedAt": "2026-12-20T04:38:19.874346Z"
+      }
+    },
+    {
+      "check": "confirmed batch shows real operator, source and result: browser-store-conflict.xlsx",
+      "pass": true,
+      "evidence": {
+        "status": "confirmed",
+        "createdBy": "f4548ebe-442e-3dbb-b013-e673708d90ed",
+        "creatorName": "系统管理员",
+        "confirmerName": "系统管理员",
+        "sourceName": "商城",
+        "createdAt": "2026-12-20T04:38:20.350192Z",
+        "confirmedAt": "2026-12-20T04:38:20.683263Z"
+      }
+    },
+    {
+      "check": "failed preview is recorded as a batch with its real operator and source",
+      "pass": true,
+      "evidence": "failed"
+    },
+    {
+      "check": "batch list projection omits preview rows, plans and mapping",
+      "pass": true,
+      "evidence": []
+    },
+    {
+      "check": "batch detail keeps the fixed store mapping and real confirmer",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "confirmation audit records the real administrator and the store source",
+      "pass": true,
+      "evidence": {
+        "actor": "f4548ebe-442e-3dbb-b013-e673708d90ed",
+        "source": "store"
+      }
+    },
+    {
+      "check": "same-name preview exposes only the minimal candidate projection",
+      "pass": true,
+      "evidence": [
+        {
+          "id": "4d08ec36-8ec3-47dd-832b-68be1f61325b",
+          "kind": "personal",
+          "name": "浏览器同名客户",
+          "email": "browser-same-personal@example.test",
+          "phone": "13900001111"
+        },
+        {
+          "id": "d3a4123a-005a-4386-b13a-9c76c4ccf057",
+          "kind": "company",
+          "name": "浏览器同名客户",
+          "email": "browser-same-company@example.test",
+          "phone": "13900002222"
+        }
+      ]
+    },
+    {
+      "check": "preview customer projection excludes profile, task, follow-up and grant data",
+      "pass": true,
+      "evidence": [
+        "action",
+        "customerId",
+        "details",
+        "issues",
+        "kind",
+        "newCustomer",
+        "rows",
+        "summary",
+        "userName"
+      ]
+    },
+    {
+      "check": "administrator cannot resolve a preview to a customer outside the offered candidates",
+      "pass": true,
+      "evidence": {
+        "status": 409,
+        "code": "IMPORT_PREVIEW_STALE"
+      }
+    },
+    {
+      "check": "rejected out-of-candidate resolution leaves the batch non-confirmable",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "administrator is refused CRM customer list",
+      "pass": true,
+      "evidence": {
+        "status": 403,
+        "code": "BUSINESS_ROLE_REQUIRED"
+      }
+    },
+    {
+      "check": "administrator is refused CRM customer detail",
+      "pass": true,
+      "evidence": {
+        "status": 403,
+        "code": "BUSINESS_ROLE_REQUIRED"
+      }
+    },
+    {
+      "check": "administrator is refused CRM customer summary",
+      "pass": true,
+      "evidence": {
+        "status": 403,
+        "code": "BUSINESS_ROLE_REQUIRED"
+      }
+    },
+    {
+      "check": "administrator is refused CRM grant catalogue",
+      "pass": true,
+      "evidence": {
+        "status": 403,
+        "code": "BUSINESS_ROLE_REQUIRED"
+      }
+    },
+    {
+      "check": "administrator is refused CRM grant write",
+      "pass": true,
+      "evidence": {
+        "status": 403,
+        "code": "BUSINESS_ROLE_REQUIRED"
+      }
+    },
+    {
+      "check": "administrator is refused CRM grant revoke",
+      "pass": true,
+      "evidence": {
+        "status": 403,
+        "code": "BUSINESS_ROLE_REQUIRED"
+      }
+    },
+    {
+      "check": "administrator is refused CRM follow-up list",
+      "pass": true,
+      "evidence": {
+        "status": 403,
+        "code": "BUSINESS_ROLE_REQUIRED"
+      }
+    },
+    {
+      "check": "administrator is refused CRM follow-up create",
+      "pass": true,
+      "evidence": {
+        "status": 403,
+        "code": "BUSINESS_ROLE_REQUIRED"
+      }
+    },
+    {
+      "check": "administrator is refused CRM customer task list",
+      "pass": true,
+      "evidence": {
+        "status": 403,
+        "code": "BUSINESS_ROLE_REQUIRED"
+      }
+    },
+    {
+      "check": "administrator is refused CRM customer task detail",
+      "pass": true,
+      "evidence": {
+        "status": 403,
+        "code": "BUSINESS_ROLE_REQUIRED"
+      }
+    },
+    {
+      "check": "administrator is refused CRM customer contact create",
+      "pass": true,
+      "evidence": {
+        "status": 403,
+        "code": "BUSINESS_ROLE_REQUIRED"
+      }
+    },
+    {
+      "check": "administrator is refused CRM customer create",
+      "pass": true,
+      "evidence": {
+        "status": 403,
+        "code": "BUSINESS_ROLE_REQUIRED"
+      }
+    },
+    {
+      "check": "administrator boundary calls leave follow-up and customer data unchanged",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "administrator keeps the dedicated import flow after boundary checks",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "all chapter-two checks passed",
+      "pass": true,
+      "evidence": {
+        "count": 73
+      }
+    }
+  ],
+  "browser": {
+    "updated": "2026-12-20T04:38:18.154Z",
+    "checks": [
+      {
+        "check": "PC login offers only the independent administrator and authorized HR identities",
+        "pass": true,
+        "evidence": [
+          {
+            "value": "admin",
+            "text": "独立管理员"
+          },
+          {
+            "value": "employee",
+            "text": "员工人事"
+          }
+        ]
+      },
+      {
+        "check": "the founder import login mode and its wording are removed",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "administrator logs into the full administrator console with the import tab",
+        "pass": true,
+        "evidence": {
+          "who": "系统管理员（admin）",
+          "tabs": [
+            [
+              "employees",
+              "员工"
+            ],
+            [
+              "hr-access",
+              "人事访问"
+            ],
+            [
+              "organization",
+              "组织调整"
+            ],
+            [
+              "positions",
+              "展示职位"
+            ],
+            [
+              "account",
+              "管理员账号"
+            ],
+            [
+              "company",
+              "公司信息"
+            ],
+            [
+              "history",
+              "任务历史"
+            ],
+            [
+              "notifications",
+              "通知管理"
+            ],
+            [
+              "crm-import",
+              "客户数据导入"
+            ]
+          ],
+          "purpose": "app"
+        }
+      },
+      {
+        "check": "the import tab opens and reads the batch endpoint",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "generic source and mapping controls are removed from the import UI",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "the fixed-store import page is localized and starts with an empty batch list",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "choosing a workbook reads its sheets and preselects the detectable store order sheet",
+        "pass": true,
+        "evidence": {
+          "sheets": [
+            "说明",
+            "订单"
+          ],
+          "options": [
+            "",
+            "说明",
+            "订单"
+          ],
+          "value": "订单"
+        }
+      },
+      {
+        "check": "admin preview recognizes reordered fixed headers without mapping configuration",
+        "pass": true,
+        "evidence": {
+          "error": "",
+          "status": "preview",
+          "preview": {
+            "rows": 1,
+            "errors": 0,
+            "details": 1,
+            "conflicts": 0,
+            "customers": 1,
+            "newDetails": 1,
+            "newCustomers": 1,
+            "updatedDetails": 0,
+            "restoredDetails": 0,
+            "unchangedDetails": 0,
+            "updatedCustomers": 0,
+            "conflictCustomers": 0,
+            "unchangedCustomers": 0
+          }
+        }
+      },
+      {
+        "check": "preview shows the real operator, source batch and localized summary and row labels",
+        "pass": true,
+        "evidence": "商城 · browser-store-valid.xlsx · 待确认工作表：订单 · 操作人：系统管理员 · 时间：2026/12/20 12:38确认截止：2026/12/21 12:38客户 1 · 新增 1 · 更新 0 · 无变化 0 · 待处理 0 · 订单 1提示（8）缺少可选列：序号缺少可选列：收货人缺少可选列：手机号缺少可选列：收货地址缺少可选列：交易单号缺少可选列：快递公司缺少可选列：快递单号缺少可选列：订单金额浏览器新客户 · 新增 · 原行 2会员及累计会员到期日：未设置 → 2027-06-30会员备注：未设置 → 浏览器导入会员权益已省金额：未设置 → 66.00活动参与次数：未设置 → 2未中奖次数：未设置 → 1订单 BROWSER-NEW-001 · 新增 · 原行 2订单编号：未设置 → BROWSER-NEW-001商品信息：未设置 → 浏览器验收礼盒实付金额：未设置 → 199.00订单状态：未设置 → 待发货下单时间：未设置 → 2026-12-01T10:00支付状态：未设置 → 已支付个人企业确认客户类型逐行状态第 2 行 · 浏览器新客户 · 新增"
+      },
+      {
+        "check": "a conflict-free preview enables the browser confirm action",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "the recent batch list shows the preview with the real operator and source",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "administrator confirms the valid batch through the browser and sees the real confirmer",
+        "pass": true,
+        "evidence": {
+          "error": "",
+          "status": "confirmed",
+          "result": {
+            "details": 1,
+            "customers": 1,
+            "createdDetails": 1,
+            "updatedDetails": 0,
+            "restoredDetails": 0,
+            "createdCustomers": 1,
+            "unchangedDetails": 0,
+            "updatedCustomers": 0
+          }
+        }
+      },
+      {
+        "check": "the confirmed batch appears in recent batches with its real operator and time",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "the recent batch button reloads the confirmed batch detail",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "choosing another file clears the previous preview and reads the conflict workbook",
+        "pass": true,
+        "evidence": {
+          "status": null,
+          "sheets": [
+            "订单"
+          ],
+          "options": [
+            "",
+            "订单"
+          ],
+          "value": "订单",
+          "files": 1,
+          "error": "",
+          "result": ""
+        }
+      },
+      {
+        "check": "an ambiguous same-name preview blocks confirmation and shows both readable candidates",
+        "pass": true,
+        "evidence": {
+          "error": "",
+          "status": "preview",
+          "confirmable": false
+        }
+      },
+      {
+        "check": "candidate projection keeps only id, name, kind, phone and email and renders no internal IDs",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "selecting the matching candidate in the browser resolves the conflict",
+        "pass": true,
+        "evidence": {
+          "error": "",
+          "confirmable": true
+        }
+      },
+      {
+        "check": "the resolved conflict batch confirms and records the real confirmer",
+        "pass": true,
+        "evidence": {
+          "error": "",
+          "status": "confirmed"
+        }
+      },
+      {
+        "check": "recent batches list both confirmed imports with real operator and source",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "choosing the invalid workbook refreshes its sheet list",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "invalid workbook preview reports the missing required column and disables confirmation",
+        "pass": true,
+        "evidence": {
+          "error": "",
+          "status": "failed",
+          "issues": [
+            {
+              "cell": "A1",
+              "code": "MISSING_COLUMN",
+              "field": "order_no",
+              "header": "订单编号",
+              "message": "缺少必需列：订单编号"
+            }
+          ]
+        }
+      },
+      {
+        "check": "the failed batch is listed as unable to preview",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "a page refresh restores the administrator session and the administrator console",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "after refresh the saved batches load again with the real operator",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "logout returns to the login screen and clears the saved administrator token",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "a founder application session cannot restore the PC console or its import tab",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "an authorized HR employee enters only the HR workspace with no import tab",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "a refreshed HR session stays in the HR workspace without import access",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "an ordinary employee application session cannot restore the PC console",
+        "pass": true,
+        "evidence": null
+      },
+      {
+        "check": "after the rejected session restore the login screen still offers only admin and HR",
+        "pass": true,
+        "evidence": null
+      }
+    ],
+    "screenshots": [
+      "chapter2-browser-preview.png",
+      "chapter2-browser-conflict.png"
+    ],
+    "passed": 31
+  }
+}
