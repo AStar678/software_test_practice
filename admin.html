@@ -120,7 +120,6 @@
     <div class="row">
       <select id="loginType" aria-label="登录身份">
         <option value="admin">独立管理员</option>
-        <option value="founder">创始人 · 客户导入</option>
         <option value="employee">员工人事</option>
       </select>
       <input id="accountName" placeholder="管理员账号" autocomplete="username">
@@ -240,18 +239,9 @@
     </section>
 
     <section id="tab-crm-import">
-      <h2>客户数据导入</h2>
-      <div class="grid2">
-        <div><label for="crmImportSource">已有来源</label><select id="crmImportSource"><option value="">新建来源</option></select></div>
-        <div><label for="crmImportSourceName">新来源名称</label><input id="crmImportSourceName" maxlength="80" placeholder="例如：商城"></div>
-      </div>
-      <div class="row"><label for="crmImportFile">Excel 文件</label><input id="crmImportFile" type="file" accept=".xlsx,.xls"><button type="button" class="ghost" id="crmImportInspect">读取工作表</button></div>
-      <div class="grid2">
-        <div><label for="crmImportSheet">工作表</label><select id="crmImportSheet"></select></div>
-        <div><label for="crmImportName">客户名称列</label><select id="crmImportName"></select></div>
-        <div><label for="crmImportRecord">记录标识列（可选）</label><select id="crmImportRecord"><option value="">不选择</option></select></div>
-      </div>
-      <div id="crmImportLabels"></div>
+      <h2>商城客户导入</h2>
+      <div class="row"><label for="crmImportFile">商城 Excel</label><input id="crmImportFile" type="file" accept=".xlsx,.xls"><button type="button" class="ghost" id="crmImportInspect">读取工作表</button></div>
+      <div><label for="crmImportSheet">工作表</label><select id="crmImportSheet"><option value="">自动识别商城订单表</option></select></div>
       <div class="row"><button type="button" class="primary" id="crmImportPreview">预览导入</button><button type="button" class="ghost" id="crmImportConfirm" disabled>确认导入</button></div>
       <div id="crmImportError" class="error" role="alert"></div>
       <div id="crmImportResult" aria-live="polite"></div>
@@ -614,9 +604,7 @@ function login() {
   const identifier = $('accountName').value.trim();
   const body = type === 'employee'
     ? { accountType: 'employee', phone: identifier, password: $('password').value, purpose: 'hr' }
-    : type === 'founder'
-      ? { accountType: 'employee', phone: identifier, password: $('password').value, purpose: 'app' }
-      : { accountType: 'admin', accountName: identifier, password: $('password').value };
+    : { accountType: 'admin', accountName: identifier, password: $('password').value };
   fetch('/api/v1/auth/sessions', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
@@ -636,15 +624,8 @@ function enterConsole() {
   $('login').hidden = true;
   $('console').hidden = false;
   if (state.sessionPurpose === 'hr') enterHrConsole();
-  else if (state.user.role === 'founder') enterFounderImportConsole();
-  else if (state.user.role === 'admin') enterAdminConsole();
-  else { logout(); $('loginError').textContent = '此入口仅供固定创始人使用'; }
-}
-
-function enterFounderImportConsole() {
-  state.tabs = [['crm-import','客户数据导入']];
-  $('who').textContent = (state.user.displayName || '创始人') + '（创始人）';
-  renderTabs();
+  else if (state.user.accountType === 'admin' && state.user.role === 'admin') enterAdminConsole();
+  else { logout(); $('loginError').textContent = '此入口仅供独立管理员或授权人事使用'; }
 }
 
 function enterAdminConsole() {
@@ -2230,6 +2211,7 @@ function logout() {
   if(state.token)fetch('/api/v1/auth/sessions/current',{method:'DELETE',headers:{Authorization:'Bearer '+state.token}}).catch(()=>{});
   state.epoch=(state.epoch||0)+1;hrLoadSequence++;clearTimeout(hrLoadTimer);hrDetailSequence++;hrDetailInstance++;state.token = null; state.user = null;state.sessionPurpose='app';state.planDraft=null;state.structure=null;state.employees=[];state.allEmployees=[];state.employeeTotal=0;state.offboarding=null;state.hrEmployees=[];state.hrEmployeeId=null;state.hrEmployee=null;state.hrContracts=[];state.hrAccess=null;state.history={offset:0,total:0};state.notifications={offset:0,total:0};
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('employeeSecret').textContent='';$('employeeSecret').hidden=true;$('scope').textContent='';$('offboardingBody').textContent='';$('historyDetail').textContent='';$('hrRows').innerHTML='';$('hrEmployeeBody').textContent='';$('hrContracts').textContent='';$('hrExpiryRows').innerHTML='';$('hrAccessRows').innerHTML='';$('hrDuties').value='';$('hrAccountError').textContent='';
+  if (typeof crmImportReset === 'function') crmImportReset();
   localStorage.removeItem('pandora.admin.token');
   $('console').hidden = true; $('login').hidden = false;
   $('password').value = '';
@@ -2277,9 +2259,16 @@ $('hrPasswordSave').onclick=async()=>{
     state.token = saved;
     state.user = { displayName: me.displayName, accountType: me.accountType, role: me.role, mustChangePassword: me.mustChangePassword };
     state.sessionPurpose = me.sessionPurpose === 'hr' ? 'hr' : 'app';
-    if (state.sessionPurpose !== 'hr' && me.accountType !== 'admin' && me.role !== 'founder') { localStorage.removeItem('pandora.admin.token'); return; }
+    const allowed = state.sessionPurpose === 'hr' ? me.accountType === 'employee' : me.accountType === 'admin';
+    if (!allowed) {
+      state.token = null;state.user = null;state.sessionPurpose = 'app';
+      localStorage.removeItem('pandora.admin.token'); return;
+    }
     enterConsole();
-  } catch (error) { localStorage.removeItem('pandora.admin.token'); }
+  } catch (error) {
+    state.token = null;state.user = null;state.sessionPurpose = 'app';
+    localStorage.removeItem('pandora.admin.token');
+  }
 })();
 
 // Adapt all current management tables without changing their data or actions.

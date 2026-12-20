@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-/** Customer-management backend: field grants, profile, source cards and membership fulfillment. */
+/** Store-only customer workspace: grants, profile, contacts, tasks and follow-up logs. */
 @RestController
 @RequestMapping("/api/v1/crm")
 public class CrmController {
@@ -67,11 +67,6 @@ public class CrmController {
     @GetMapping("/customers/{id}")
     public Map<String,Object> customer(@RequestAttribute("actor") Actor actor, @PathVariable String id) {
         return crm.customer(actor, id);
-    }
-
-    @GetMapping("/customers/{id}/audit")
-    public Map<String,Object> audit(@RequestAttribute("actor") Actor actor, @PathVariable String id) {
-        return crm.audit(actor, id);
     }
 
     @GetMapping("/customers/{id}/tasks")
@@ -153,110 +148,5 @@ public class CrmController {
                 ModuleWrites.Module.CUSTOMER_BUSINESS,
                 () -> crm.requireContactAuthority(actor, contactId),
                 () -> crm.deleteContact(actor, contactId));
-    }
-
-    @PutMapping("/customers/{customerId}/sources/{sourceKey}")
-    public Map<String,Object> putSourceCard(@RequestAttribute("actor") Actor actor, @PathVariable String customerId,
-                                            @PathVariable String sourceKey,
-                                            @RequestHeader(value="Idempotency-Key", required=false) String key,
-                                            @RequestHeader(value="If-Match", required=false) String match,
-                                            @RequestBody Map<String,Object> input) {
-        return writes.run(actor, key, "PUT /crm/customers/" + customerId + "/sources/" + sourceKey, input, match,
-                ModuleWrites.Module.CUSTOMER_BUSINESS,
-                () -> crm.requireAnyCustomerAuthority(actor, customerId),
-                () -> crm.putSourceCard(actor, customerId, sourceKey, match, input));
-    }
-
-    @PostMapping("/customers/{customerId}/sources/{sourceKey}/details")
-    public Map<String,Object> createDetail(@RequestAttribute("actor") Actor actor, @PathVariable String customerId,
-                                           @PathVariable String sourceKey,
-                                           @RequestHeader(value="Idempotency-Key", required=false) String key,
-                                           @RequestBody Map<String,Object> input) {
-        return writes.run(actor, key, "POST /crm/customers/" + customerId + "/sources/" + sourceKey + "/details",
-                input, null, ModuleWrites.Module.CUSTOMER_BUSINESS,
-                () -> crm.requireAnyCustomerAuthority(actor, customerId),
-                () -> crm.createDetail(actor, customerId, sourceKey, input));
-    }
-
-    @PatchMapping("/source-details/{detailId}")
-    public Map<String,Object> updateDetail(@RequestAttribute("actor") Actor actor, @PathVariable String detailId,
-                                           @RequestHeader(value="Idempotency-Key", required=false) String key,
-                                           @RequestHeader(value="If-Match", required=false) String match,
-                                           @RequestBody Map<String,Object> input) {
-        return writes.run(actor, key, "PATCH /crm/source-details/" + detailId, input, match,
-                ModuleWrites.Module.CUSTOMER_BUSINESS,
-                () -> crm.requireDetailAuthority(actor, detailId),
-                () -> crm.updateDetail(actor, detailId, match, input));
-    }
-
-    @DeleteMapping("/source-details/{detailId}")
-    public Map<String,Object> deleteDetail(@RequestAttribute("actor") Actor actor, @PathVariable String detailId,
-                                           @RequestHeader(value="Idempotency-Key", required=false) String key) {
-        Map<String,Object> body = Map.of("detailId", detailId);
-        return writes.run(actor, key, "DELETE /crm/source-details/" + detailId, body, null,
-                ModuleWrites.Module.CUSTOMER_BUSINESS,
-                () -> crm.requireDetailAuthority(actor, detailId),
-                () -> crm.deleteDetail(actor, detailId));
-    }
-
-    @PostMapping("/customers/{customerId}/memberships")
-    public Map<String,Object> createMembership(@RequestAttribute("actor") Actor actor, @PathVariable String customerId,
-                                               @RequestHeader(value="Idempotency-Key", required=false) String key,
-                                               @RequestBody Map<String,Object> input) {
-        return writes.run(actor, key, "POST /crm/customers/" + customerId + "/memberships", input, null,
-                ModuleWrites.Module.CUSTOMER_BUSINESS,
-                () -> crm.requireAnyCustomerAuthority(actor, customerId),
-                () -> crm.createMembership(actor, customerId, input));
-    }
-
-    @PatchMapping("/memberships/{id}")
-    public Map<String,Object> updateMembership(@RequestAttribute("actor") Actor actor, @PathVariable String id,
-                                               @RequestHeader(value="Idempotency-Key", required=false) String key,
-                                               @RequestHeader(value="If-Match", required=false) String match,
-                                               @RequestBody Map<String,Object> input) {
-        return writes.run(actor, key, "PATCH /crm/memberships/" + id, input, match,
-                ModuleWrites.Module.CUSTOMER_BUSINESS,
-                () -> crm.requireMembershipAuthority(actor, id),
-                () -> crm.updateMembership(actor, id, match, input));
-    }
-
-    @DeleteMapping("/memberships/{id}")
-    public Map<String,Object> deleteMembership(@RequestAttribute("actor") Actor actor, @PathVariable String id,
-                                               @RequestHeader(value="Idempotency-Key", required=false) String key) {
-        Map<String,Object> body = Map.of("membershipId", id);
-        return writes.run(actor, key, "DELETE /crm/memberships/" + id, body, null,
-                ModuleWrites.Module.CUSTOMER_BUSINESS,
-                () -> crm.requireMembershipAuthority(actor, id),
-                () -> crm.deleteMembership(actor, id));
-    }
-
-    @PostMapping("/memberships/{id}/benefits")
-    public Map<String,Object> addBenefit(@RequestAttribute("actor") Actor actor, @PathVariable String id,
-                                         @RequestHeader(value="Idempotency-Key", required=false) String key,
-                                         @RequestBody Map<String,Object> input) {
-        return writes.run(actor, key, "POST /crm/memberships/" + id + "/benefits", input, null,
-                ModuleWrites.Module.CUSTOMER_BUSINESS,
-                () -> crm.requireMembershipAuthority(actor, id),
-                () -> crm.addBenefit(actor, id, input));
-    }
-
-    @DeleteMapping("/benefits/{id}")
-    public Map<String,Object> deleteBenefit(@RequestAttribute("actor") Actor actor, @PathVariable String id,
-                                            @RequestHeader(value="Idempotency-Key", required=false) String key) {
-        Map<String,Object> body = Map.of("benefitId", id);
-        return writes.run(actor, key, "DELETE /crm/benefits/" + id, body, null,
-                ModuleWrites.Module.CUSTOMER_BUSINESS,
-                () -> crm.requireBenefitAuthority(actor, id),
-                () -> crm.deleteBenefit(actor, id));
-    }
-
-    @PostMapping("/benefits/{id}/fulfillments")
-    public Map<String,Object> fulfill(@RequestAttribute("actor") Actor actor, @PathVariable String id,
-                                      @RequestHeader(value="Idempotency-Key", required=false) String key,
-                                      @RequestBody Map<String,Object> input) {
-        return writes.run(actor, key, "POST /crm/benefits/" + id + "/fulfillments", input, null,
-                ModuleWrites.Module.CUSTOMER_BUSINESS,
-                () -> crm.requireBenefitAuthority(actor, id),
-                () -> crm.fulfillBenefit(actor, id, input));
     }
 }

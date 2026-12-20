@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static cn.pandora.common.Db.s;
 
@@ -14,6 +15,13 @@ import static cn.pandora.common.Db.s;
  */
 @Component
 public class CrmCatalog {
+    public static final String STORE = "store";
+    /** Store data exposed on the customer page or required to calculate an exposed aggregate. */
+    public static final List<String> GRANTABLE_STORE_FIELDS = List.of(
+            "member_expiry", "member_note", "member_saved", "activity_count", "no_win_count",
+            "order_no", "goods_info", "paid_amount", "order_status", "ordered_at", "pay_status");
+    public static final Set<String> GRANTABLE_STORE_FIELD_SET = Set.copyOf(GRANTABLE_STORE_FIELDS);
+
     public record Source(String key, String name, String defaultCustomerKind, boolean active, long rowVersion,
                          int displayOrder) {}
 
@@ -39,49 +47,31 @@ public class CrmCatalog {
 
     public List<Source> sources() {
         return db.list("SELECT " + SOURCE_COLUMNS + " FROM customer_sources "
-                        + "WHERE active=1 ORDER BY display_order,source_key")
-                .stream().map(this::sourceRow).toList();
-    }
-
-    /** Founder template maintenance sees retired sources as well. */
-    public List<Source> allSources() {
-        return db.list("SELECT " + SOURCE_COLUMNS + " FROM customer_sources "
-                        + "ORDER BY display_order,source_key")
+                        + "WHERE active=1 AND source_key='store' ORDER BY display_order,source_key")
                 .stream().map(this::sourceRow).toList();
     }
 
     public Source source(String sourceKey) {
-        if (sourceKey == null || sourceKey.isBlank()) return null;
+        if (!STORE.equals(sourceKey)) return null;
         var row = db.find("SELECT " + SOURCE_COLUMNS + " FROM customer_sources "
                 + "WHERE source_key=? AND active=1", sourceKey);
         return row == null ? null : sourceRow(row);
     }
 
-    /** Template maintenance resolves retired sources so a founder can reactivate or edit them. */
-    public Source sourceAny(String sourceKey) {
-        if (sourceKey == null || sourceKey.isBlank()) return null;
-        var row = db.find("SELECT " + SOURCE_COLUMNS + " FROM customer_sources WHERE source_key=?", sourceKey);
-        return row == null ? null : sourceRow(row);
-    }
-
     public List<Field> fields(String sourceKey) {
-        return fieldRows(sourceKey, true);
+        return STORE.equals(sourceKey) ? fieldRows(true) : List.of();
     }
 
-    public List<Field> fieldsAny(String sourceKey) {
-        return fieldRows(sourceKey, false);
-    }
-
-    private List<Field> fieldRows(String sourceKey, boolean activeOnly) {
+    private List<Field> fieldRows(boolean activeOnly) {
         return db.list("SELECT field_key,header_name,value_type,section,read_only,matching_key,detail_key,"
                                 + "display_label,required,import_column,active,display_order FROM customer_source_fields "
-                                + "WHERE source_key=?" + (activeOnly ? " AND active=1" : "")
-                                + " ORDER BY section DESC,display_order,field_key", sourceKey)
+                                + "WHERE source_key='store'" + (activeOnly ? " AND active=1" : "")
+                                + " ORDER BY section DESC,display_order,field_key")
                 .stream().map(CrmCatalog::fieldRow).toList();
     }
 
     public Field field(String sourceKey, String fieldKey) {
-        if (fieldKey == null || fieldKey.isBlank()) return null;
+        if (!STORE.equals(sourceKey) || fieldKey == null || fieldKey.isBlank()) return null;
         var row = db.find("SELECT field_key,header_name,value_type,section,read_only,matching_key,detail_key,"
                         + "display_label,required,import_column,active,display_order FROM customer_source_fields "
                         + "WHERE source_key=? AND field_key=? AND active=1",

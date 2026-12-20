@@ -3,8 +3,6 @@ package cn.pandora.crm;
 import cn.pandora.auth.Actor;
 import cn.pandora.common.ApiException;
 import cn.pandora.common.ModuleWrites;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -12,27 +10,21 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
-/** The same batch workflow, reached through role-specific PC routes. */
+/** The independent administrator's fixed store import workflow. */
 @RestController
-@RequestMapping({"/api/v1/admin/crm/imports", "/api/v1/crm/pc-imports"})
+@RequestMapping("/api/v1/admin/crm/imports")
 public class CrmImportController {
     private final CrmImportService imports;
     private final CrmPermissions permissions;
     private final ModuleWrites writes;
-    private final ObjectMapper mapper;
 
     public CrmImportController(CrmImportService imports, CrmPermissions permissions,
-                               ModuleWrites writes, ObjectMapper mapper) {
+                               ModuleWrites writes) {
         this.imports = imports;
         this.permissions = permissions;
         this.writes = writes;
-        this.mapper = mapper;
-    }
-
-    @GetMapping("/sources")
-    public Map<String,Object> sources(@RequestAttribute("actor") Actor actor) {
-        return imports.sources(actor);
     }
 
     @PostMapping(value="/workbook", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -44,29 +36,22 @@ public class CrmImportController {
     @PostMapping(consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String,Object> preview(@RequestAttribute("actor") Actor actor,
                                       @RequestHeader(value="Idempotency-Key", required=false) String key,
-                                      @RequestParam(value="sourceKey", required=false) String sourceKey,
-                                      @RequestParam(value="sourceName", required=false) String sourceName,
-                                      @RequestParam("sheet") String sheet,
-                                      @RequestParam("nameColumn") String nameColumn,
-                                      @RequestParam(value="recordColumn", required=false) String recordColumn,
-                                      @RequestParam(value="labels", required=false) String labelsJson,
-                                      @RequestPart("file") MultipartFile file) {
+                                      @RequestParam(value="sheet", required=false) String sheet,
+                                      @RequestPart("file") MultipartFile file,
+                                      @RequestParam Map<String,String> params) {
+        if (params.keySet().stream().anyMatch(Set.of("sourceKey", "sourceName", "nameColumn",
+                "recordColumn", "labels", "labelsJson")::contains))
+            throw new ApiException(400, "FIXED_STORE_IMPORT_REQUIRED",
+                    "请上传固定商城 Excel，无需选择来源或配置列");
         byte[] content = bytes(file);
-        Map<String,String> labels = labels(labelsJson);
         Map<String,Object> body = new LinkedHashMap<>();
-        body.put("sourceKey", sourceKey);
-        body.put("sourceName", sourceName);
         body.put("sheet", sheet);
-        body.put("nameColumn", nameColumn);
-        body.put("recordColumn", recordColumn);
-        body.put("labels", labels);
         body.put("fileName", file.getOriginalFilename());
         body.put("sha256", CrmImportService.sha256(content));
-        return writes.run(actor, key, "POST /pc-crm-imports", body, null,
+        return writes.run(actor, key, "POST /admin/crm/imports", body, null,
                 ModuleWrites.Module.CUSTOMER_BUSINESS,
                 () -> permissions.requireImportOperator(actor),
-                () -> imports.preview(actor, sourceKey, sourceName, sheet, nameColumn, recordColumn,
-                        labels, file.getOriginalFilename(), content));
+                () -> imports.preview(actor, sheet, file.getOriginalFilename(), content));
     }
 
     @GetMapping
@@ -85,7 +70,7 @@ public class CrmImportController {
                                       @RequestHeader(value="Idempotency-Key", required=false) String key,
                                       @RequestHeader(value="If-Match", required=false) String match,
                                       @RequestBody Map<String,Object> input) {
-        return writes.run(actor, key, "PUT /pc-crm-imports/" + id + "/resolutions", input, match,
+        return writes.run(actor, key, "PUT /admin/crm/imports/" + id + "/resolutions", input, match,
                 ModuleWrites.Module.CUSTOMER_BUSINESS,
                 () -> permissions.requireImportOperator(actor),
                 () -> imports.resolve(actor, id, match, input));
@@ -95,16 +80,10 @@ public class CrmImportController {
     public Map<String,Object> confirm(@RequestAttribute("actor") Actor actor, @PathVariable String id,
                                       @RequestHeader(value="Idempotency-Key", required=false) String key,
                                       @RequestHeader(value="If-Match", required=false) String match) {
-        return writes.run(actor, key, "POST /pc-crm-imports/" + id + "/confirm", Map.of("batchId", id), match,
+        return writes.run(actor, key, "POST /admin/crm/imports/" + id + "/confirm", Map.of("batchId", id), match,
                 ModuleWrites.Module.CUSTOMER_BUSINESS,
                 () -> permissions.requireImportOperator(actor),
                 () -> imports.confirm(actor, id, match));
-    }
-
-    private Map<String,String> labels(String json) {
-        if (json == null || json.isBlank()) return Map.of();
-        try { return mapper.readValue(json, new TypeReference<>() {}); }
-        catch (IOException error) { throw new ApiException(400, "INVALID_INPUT", "字段标签格式不正确"); }
     }
 
     private static byte[] bytes(MultipartFile file) {

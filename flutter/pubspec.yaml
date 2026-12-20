@@ -23,6 +23,7 @@ dependencies:
   intl: ^0.20.3
   flutter_svg: ^2.2.3
   file_picker: ^13.6.1
+  pinyin: ^3.3.0
 
 dev_dependencies:
   flutter_test:

@@ -88,7 +88,7 @@ public class CrmPermissions {
 
     /** PC import is the administrator's only CRM authority. */
     public void requireImportOperator(Actor actor) {
-        if (actor == null || !(actor.administrator() && actor.sessionPurpose().equals("app") || founder(actor)))
+        if (actor == null || !actor.administrator())
             throw new ApiException(403, "FORBIDDEN", "当前账号无权导入客户数据");
     }
 
@@ -132,6 +132,7 @@ public class CrmPermissions {
         Timestamp at = Timestamp.from(now());
         return db.find("SELECT 1 FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
                         + "AND (category IN ('profile','contact','source') AND action='read' OR category='follow_up' AND action='create') "
+                        + "AND (category<>'source' OR source_key='store') "
                         + "AND (customer_id IS NULL OR customer_id=?) "
                         + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1",
                 actor.organizationId(), actor.id(), customerId, at, at) != null;
@@ -156,6 +157,7 @@ public class CrmPermissions {
     public Set<String> readableFields(Actor actor, String customerId, String category, String sourceKey) {
         if (founder(actor)) return null;
         if (actor == null || !actor.business()) return Set.of();
+        if (SOURCE.equals(category) && !CrmCatalog.STORE.equals(sourceKey)) return Set.of();
         if (!nameReadable(actor, customerId)) return Set.of();
         Timestamp at = Timestamp.from(now());
         boolean profile = PROFILE.equals(category);
@@ -171,6 +173,7 @@ public class CrmPermissions {
                 args.toArray())) {
             String key = s(row, "fieldKey");
             if (key == null || key.isEmpty()) return null;
+            if (SOURCE.equals(category) && !CrmCatalog.GRANTABLE_STORE_FIELD_SET.contains(key)) continue;
             fields.add(key);
         }
         return Collections.unmodifiableSet(fields);
@@ -178,6 +181,8 @@ public class CrmPermissions {
 
     public boolean canReadField(Actor actor, String customerId, String category, String sourceKey, String fieldKey) {
         if (founder(actor)) return true;
+        if (SOURCE.equals(category) && (!CrmCatalog.STORE.equals(sourceKey)
+                || !CrmCatalog.GRANTABLE_STORE_FIELD_SET.contains(fieldKey))) return false;
         return activeGrant(actor, customerId, category, sourceKey, fieldKey, READ, true) != null;
     }
 
@@ -185,6 +190,7 @@ public class CrmPermissions {
         if (founder(actor)) return true;
         if (!READ.equals(action) && !(FOLLOW_UP.equals(category) && CREATE.equals(action))) return false;
         if (REPORT.equals(category) || TASK_LINK.equals(category)) return false;
+        if (SOURCE.equals(category) && !CrmCatalog.STORE.equals(sourceKey)) return false;
         return activeGrant(actor, customerId, category, sourceKey, "", action, false) != null;
     }
 
@@ -312,6 +318,7 @@ public class CrmPermissions {
                             + "AND effective_from<=? AND (expires_at IS NULL OR expires_at>?) "
                             + "ORDER BY category,source_key,field_key,action",
                     actor.organizationId(), actor.id(), at, at)) {
+                if (!usableGrant(row)) continue;
                 if (TASK_LINK.equals(s(row, "category"))) taskLinkGrants.add(serializeGrant(row));
                 else grants.add(serializeGrant(row));
                 if (row.get("expiresAt") != null) {
@@ -368,6 +375,7 @@ public class CrmPermissions {
             boolean active = Boolean.TRUE.equals(activeValue)
                     || activeValue instanceof Number number && number.intValue() == 1;
             if (activeOnly && !active) continue;
+            if (!usableGrant(row)) continue;
             Map<String,Object> item = serializeGrant(row);
             item.put("employeeName", s(row, "employeeName"));
             item.put("customerName", s(row, "customerName"));
@@ -452,11 +460,9 @@ public class CrmPermissions {
             if (CUSTOMER_TASK.equals(category) && !READ.equals(action)) throw invalid("客户任务仅可查看");
             if (sourceKey != null || fieldKey != null) throw invalid("该权限不绑定信息卡或字段");
         } else if (SOURCE.equals(category)) {
-            if (sourceKey == null) throw invalid("请选择信息卡");
-            var source = catalog.source(sourceKey);
-            if (source == null) throw invalid("信息卡不存在");
-            if (fieldKey != null && catalog.field(sourceKey, fieldKey) == null)
-                throw invalid("信息卡字段不存在");
+            if (!CrmCatalog.STORE.equals(sourceKey)) throw invalid("仅支持商城来源");
+            if (fieldKey != null && !CrmCatalog.GRANTABLE_STORE_FIELD_SET.contains(fieldKey))
+                throw invalid("商城字段不存在或不可授权");
         } else {
             if (sourceKey != null) throw invalid("基础资料和联系人权限不绑定信息卡");
             if (fieldKey != null) {
@@ -641,11 +647,38 @@ public class CrmPermissions {
         List<Map<String,Object>> result = new ArrayList<>();
         if (actor == null) return result;
         for (var source : catalog.sources()) {
+            if (!CrmCatalog.STORE.equals(source.key())) continue;
+            List<CrmCatalog.Field> fields = catalog.fields(source.key()).stream()
+                    .filter(field -> CrmCatalog.GRANTABLE_STORE_FIELD_SET.contains(field.key())).toList();
             Map<String,Object> serialized = new LinkedHashMap<>(catalog.serialize(source,
-                    catalog.fields(source.key())));
+                    fields));
             result.add(serialized);
         }
         return result;
+    }
+
+    /** Defensive re-check for historical rows; migrations retire the same set. */
+    private static boolean usableGrant(Map<String,Object> row) {
+        String category = s(row, "category"), sourceKey = s(row, "sourceKey"), fieldKey = s(row, "fieldKey");
+        String action = s(row, "action");
+        if (REPORT.equals(category) || category == null) return false;
+        if (TASK_LINK.equals(category))
+            return READ.equals(action) && "".equals(sourceKey) && "".equals(fieldKey);
+        if (SOURCE.equals(category))
+            return READ.equals(action) && CrmCatalog.STORE.equals(sourceKey)
+                    && (fieldKey == null || fieldKey.isEmpty()
+                    || CrmCatalog.GRANTABLE_STORE_FIELD_SET.contains(fieldKey));
+        if (CUSTOMER_TASK.equals(category))
+            return READ.equals(action) && "".equals(sourceKey) && "".equals(fieldKey);
+        if (FOLLOW_UP.equals(category))
+            return (READ.equals(action) || CREATE.equals(action)) && "".equals(sourceKey) && "".equals(fieldKey);
+        if (PROFILE.equals(category))
+            return READ.equals(action) && "".equals(sourceKey)
+                    && (fieldKey == null || fieldKey.isEmpty() || PROFILE_GRANT_FIELD_SET.contains(fieldKey));
+        if (CONTACT.equals(category))
+            return READ.equals(action) && "".equals(sourceKey)
+                    && (fieldKey == null || fieldKey.isEmpty() || CONTACT_FIELD_SET.contains(fieldKey));
+        return false;
     }
 
     private List<Map<String,Object>> profileFields() {

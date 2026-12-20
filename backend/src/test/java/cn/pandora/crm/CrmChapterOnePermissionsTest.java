@@ -54,4 +54,14 @@ class CrmChapterOnePermissionsTest {
         assertTrue(permissions.canCollection(employee, "customer", CrmPermissions.FOLLOW_UP, "", CrmPermissions.CREATE));
         assertFalse(permissions.canCollection(employee, "customer", CrmPermissions.FOLLOW_UP, "", CrmPermissions.READ));
     }
+
+    @Test
+    void ordinaryEmployeeCannotCreateCompanyContacts() {
+        assertFalse(permissions.canCollection(employee, "customer", CrmPermissions.CONTACT, "", CrmPermissions.CREATE));
+        assertFalse(permissions.canCollection(employee, "customer", CrmPermissions.PROFILE, "", CrmPermissions.CREATE));
+        assertFalse(permissions.canCollection(employee, "customer", CrmPermissions.SOURCE, "store",
+                CrmPermissions.CREATE));
+        assertThrows(ApiException.class, () -> permissions.requireCollection(employee, "customer",
+                CrmPermissions.CONTACT, "", CrmPermissions.CREATE));
+    }
 }

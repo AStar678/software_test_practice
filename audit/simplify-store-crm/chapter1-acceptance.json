@@ -1,0 +1,885 @@
+{
+  "updated": "2026-12-20T04:25:43.051545+00:00",
+  "checks": [
+    {
+      "check": "V55/V56 migrate successfully",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "only the store source is active",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "store import columns remain available while grantable fields stay fixed",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "legacy same-name store card is merged into the customer identity",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "legacy duplicate order is deduplicated and canonical keys are restored",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "legal store field grants are normalized and other-source/report grants retired",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "customer, contact, follow-up and task identities are preserved",
+      "pass": true,
+      "evidence": {
+        "taskLinks": 1,
+        "customers": 3
+      }
+    },
+    {
+      "check": "founder, employee and administrator can sign in",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "CRM catalogue exposes only store and fixed grantable fields",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "CRM categories no longer include reports",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "grant page lists one store source with 11 fixed fields",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "grant rejects non-grantable store column",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "商城字段不存在或不可授权"
+      }
+    },
+    {
+      "check": "grant rejects non-store source",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "仅支持商城来源"
+      }
+    },
+    {
+      "check": "grant rejects retired report",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_INPUT",
+        "message": "资料类别无效"
+      }
+    },
+    {
+      "check": "customer detail is a flat store summary without source/record arrays",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "founder sees normalized cumulative and paid-order totals",
+      "pass": true,
+      "evidence": {
+        "memberExpiry": "2027-06-18",
+        "membershipStatus": "active",
+        "memberNote": "合成演示会员摘要",
+        "memberSaved": "80.00",
+        "activityCount": 2,
+        "noWinCount": null,
+        "paidOrderCount": 3,
+        "paidTotal": "384.00",
+        "latestOrderAt": "2026-12-19T09:00:00",
+        "latestOrder": {
+          "goodsInfo": "联名礼盒",
+          "paidAmount": "200.00",
+          "orderStatus": "待发货"
+        }
+      }
+    },
+    {
+      "check": "employee starts with only the explicitly granted store field",
+      "pass": true,
+      "evidence": {
+        "memberSaved": "80.00"
+      }
+    },
+    {
+      "check": "grant store field member_expiry",
+      "pass": true,
+      "evidence": {
+        "id": "df382a4b-ba34-4c69-b7bd-02ff91bfdb0a",
+        "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "allCustomers": false,
+        "category": "source",
+        "sourceKey": "store",
+        "fieldKey": "member_expiry",
+        "collection": false,
+        "action": "read",
+        "effectiveFrom": "2026-12-20T04:25:51.566409Z",
+        "expiresAt": null,
+        "updatedAt": "2026-12-20T04:25:51.567335Z"
+      }
+    },
+    {
+      "check": "grant store field pay_status",
+      "pass": true,
+      "evidence": {
+        "id": "37ad8ec4-f8ef-4414-aba3-d743c1bf52d6",
+        "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "allCustomers": false,
+        "category": "source",
+        "sourceKey": "store",
+        "fieldKey": "pay_status",
+        "collection": false,
+        "action": "read",
+        "effectiveFrom": "2026-12-20T04:25:51.573279Z",
+        "expiresAt": null,
+        "updatedAt": "2026-12-20T04:25:51.573890Z"
+      }
+    },
+    {
+      "check": "grant store field ordered_at",
+      "pass": true,
+      "evidence": {
+        "id": "9abb9f97-fd19-4541-9827-321b9bb8be0b",
+        "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "allCustomers": false,
+        "category": "source",
+        "sourceKey": "store",
+        "fieldKey": "ordered_at",
+        "collection": false,
+        "action": "read",
+        "effectiveFrom": "2026-12-20T04:25:51.579255Z",
+        "expiresAt": null,
+        "updatedAt": "2026-12-20T04:25:51.579925Z"
+      }
+    },
+    {
+      "check": "grant store field goods_info",
+      "pass": true,
+      "evidence": {
+        "id": "1c2cc247-62d6-4340-8ac7-afea3c3dd31e",
+        "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "allCustomers": false,
+        "category": "source",
+        "sourceKey": "store",
+        "fieldKey": "goods_info",
+        "collection": false,
+        "action": "read",
+        "effectiveFrom": "2026-12-20T04:25:51.585147Z",
+        "expiresAt": null,
+        "updatedAt": "2026-12-20T04:25:51.585762Z"
+      }
+    },
+    {
+      "check": "grant store field order_status",
+      "pass": true,
+      "evidence": {
+        "id": "d2d1083b-3927-48f1-9968-64858783ac5a",
+        "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "customerId": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+        "allCustomers": false,
+        "category": "source",
+        "sourceKey": "store",
+        "fieldKey": "order_status",
+        "collection": false,
+        "action": "read",
+        "effectiveFrom": "2026-12-20T04:25:51.591320Z",
+        "expiresAt": null,
+        "updatedAt": "2026-12-20T04:25:51.591894Z"
+      }
+    },
+    {
+      "check": "summary appears only after every calculation dependency is readable",
+      "pass": true,
+      "evidence": {
+        "memberExpiry": "2027-06-18",
+        "membershipStatus": "active",
+        "memberSaved": "80.00",
+        "paidOrderCount": 3,
+        "paidTotal": "384.00",
+        "latestOrderAt": "2026-12-19T09:00:00",
+        "latestOrder": {
+          "goodsInfo": "联名礼盒",
+          "paidAmount": "200.00",
+          "orderStatus": "待发货"
+        }
+      }
+    },
+    {
+      "check": "retired CRM route has no handler: membership",
+      "pass": true,
+      "evidence": {
+        "code": "NOT_FOUND",
+        "message": "请求的接口不存在"
+      }
+    },
+    {
+      "check": "retired CRM route has no handler: source card",
+      "pass": true,
+      "evidence": {
+        "code": "NOT_FOUND",
+        "message": "请求的接口不存在"
+      }
+    },
+    {
+      "check": "retired CRM route has no handler: customer audit",
+      "pass": true,
+      "evidence": {
+        "code": "NOT_FOUND",
+        "message": "请求的接口不存在"
+      }
+    },
+    {
+      "check": "administrator cannot read the CRM customer API",
+      "pass": true,
+      "evidence": {
+        "code": "BUSINESS_ROLE_REQUIRED",
+        "message": "管理员请使用独立管理端"
+      }
+    },
+    {
+      "check": "admin preview recognizes reordered headers without configuration",
+      "pass": true,
+      "evidence": {
+        "rows": 2,
+        "errors": 0,
+        "details": 2,
+        "conflicts": 0,
+        "customers": 1,
+        "newDetails": 2,
+        "newCustomers": 1,
+        "updatedDetails": 0,
+        "restoredDetails": 0,
+        "unchangedDetails": 0,
+        "updatedCustomers": 0,
+        "conflictCustomers": 0,
+        "unchangedCustomers": 0
+      }
+    },
+    {
+      "check": "new customer type is resolved in preview",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "confirmation writes two deduplicated paid orders and one store card",
+      "pass": true,
+      "evidence": {
+        "details": 2,
+        "customers": 1,
+        "createdDetails": 2,
+        "updatedDetails": 0,
+        "restoredDetails": 0,
+        "createdCustomers": 1,
+        "unchangedDetails": 0,
+        "updatedCustomers": 0
+      }
+    },
+    {
+      "check": "same idempotency key replays the confirmation without rewriting",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "new key cannot confirm an already confirmed batch",
+      "pass": true,
+      "evidence": {
+        "code": "IMPORT_ALREADY_CONFIRMED",
+        "message": "该批次已确认，不能重复提交"
+      }
+    },
+    {
+      "check": "imported cumulative values are counted once and orders are summed once",
+      "pass": true,
+      "evidence": {
+        "memberExpiry": "2027-12-31",
+        "membershipStatus": "active",
+        "memberNote": "验收会员",
+        "memberSaved": "80.00",
+        "activityCount": 3,
+        "noWinCount": 0,
+        "paidOrderCount": 2,
+        "paidTotal": "300.00",
+        "latestOrderAt": "2026-12-02T11:30",
+        "latestOrder": {
+          "goodsInfo": "验收礼盒",
+          "paidAmount": "200.00",
+          "orderStatus": "待发货"
+        }
+      }
+    },
+    {
+      "check": "reimport preview is entirely unchanged",
+      "pass": true,
+      "evidence": {
+        "rows": 2,
+        "errors": 0,
+        "details": 2,
+        "conflicts": 0,
+        "customers": 1,
+        "newDetails": 0,
+        "newCustomers": 0,
+        "updatedDetails": 0,
+        "restoredDetails": 0,
+        "unchangedDetails": 2,
+        "updatedCustomers": 0,
+        "conflictCustomers": 0,
+        "unchangedCustomers": 1
+      }
+    },
+    {
+      "check": "reimport confirmation creates no duplicate detail",
+      "pass": true,
+      "evidence": {
+        "details": 2,
+        "customers": 1,
+        "createdDetails": 0,
+        "updatedDetails": 0,
+        "restoredDetails": 0,
+        "createdCustomers": 0,
+        "unchangedDetails": 2,
+        "updatedCustomers": 0
+      }
+    },
+    {
+      "check": "old source/mapping parameters are rejected without creating catalogue rows",
+      "pass": true,
+      "evidence": {
+        "code": "FIXED_STORE_IMPORT_REQUIRED",
+        "message": "请上传固定商城 Excel，无需选择来源或配置列"
+      }
+    },
+    {
+      "check": "missing required order header fails preview",
+      "pass": true,
+      "evidence": {
+        "code": "HEADER_INVALID",
+        "issues": [
+          {
+            "cell": "A1",
+            "code": "MISSING_COLUMN",
+            "field": "order_no",
+            "header": "订单编号",
+            "message": "缺少必需列：订单编号"
+          }
+        ],
+        "message": "工作簿表头或内容不符合来源模板"
+      }
+    },
+    {
+      "check": "duplicate header fails preview",
+      "pass": true,
+      "evidence": {
+        "code": "HEADER_INVALID",
+        "issues": [
+          {
+            "cell": "C1",
+            "code": "DUPLICATE_HEADER",
+            "header": "订单编号",
+            "message": "表头「订单编号」重复"
+          }
+        ],
+        "message": "工作簿表头或内容不符合来源模板"
+      }
+    },
+    {
+      "check": "unknown header is only a warning and creates no source/field",
+      "pass": true,
+      "evidence": [
+        {
+          "cell": "C1",
+          "code": "UNKNOWN_COLUMN",
+          "header": "神秘列",
+          "message": "未知列已忽略：神秘列"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "serial_no",
+          "header": "序号",
+          "message": "缺少可选列：序号"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "member_expiry",
+          "header": "会员到期日",
+          "message": "缺少可选列：会员到期日"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "member_note",
+          "header": "会员备注",
+          "message": "缺少可选列：会员备注"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "member_saved",
+          "header": "会员权益已省金额",
+          "message": "缺少可选列：会员权益已省金额"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "activity_count",
+          "header": "活动参与次数",
+          "message": "缺少可选列：活动参与次数"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "no_win_count",
+          "header": "未中奖次数",
+          "message": "缺少可选列：未中奖次数"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "receiver_name",
+          "header": "收货人",
+          "message": "缺少可选列：收货人"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "phone",
+          "header": "手机号",
+          "message": "缺少可选列：手机号"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "address",
+          "header": "收货地址",
+          "message": "缺少可选列：收货地址"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "transaction_no",
+          "header": "交易单号",
+          "message": "缺少可选列：交易单号"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "express_company",
+          "header": "快递公司",
+          "message": "缺少可选列：快递公司"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "express_no",
+          "header": "快递单号",
+          "message": "缺少可选列：快递单号"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "goods_info",
+          "header": "商品信息",
+          "message": "缺少可选列：商品信息"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "order_amount",
+          "header": "订单金额",
+          "message": "缺少可选列：订单金额"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "paid_amount",
+          "header": "实付金额",
+          "message": "缺少可选列：实付金额"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "order_status",
+          "header": "订单状态",
+          "message": "缺少可选列：订单状态"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "ordered_at",
+          "header": "下单时间",
+          "message": "缺少可选列：下单时间"
+        },
+        {
+          "cell": "A1",
+          "code": "MISSING_OPTIONAL_COLUMN",
+          "field": "pay_status",
+          "header": "支付状态",
+          "message": "缺少可选列：支付状态"
+        }
+      ]
+    },
+    {
+      "check": "invalid workbook bytes are rejected",
+      "pass": true,
+      "evidence": {
+        "code": "INVALID_WORKBOOK",
+        "message": "无法读取 Excel 工作簿"
+      }
+    },
+    {
+      "check": "conflicting cumulative values block confirmation",
+      "pass": true,
+      "evidence": [
+        {
+          "cell": "C2",
+          "code": "SUMMARY_CONFLICT",
+          "field": "member_saved",
+          "rowNo": 2,
+          "header": "会员权益已省金额",
+          "details": [
+            2,
+            3
+          ],
+          "message": "同一客户的会员权益已省金额出现不同值，请修正后重新预览"
+        }
+      ]
+    },
+    {
+      "check": "unresolved cumulative conflict writes nothing",
+      "pass": true,
+      "evidence": {
+        "code": "IMPORT_HAS_CONFLICTS",
+        "message": "该批次仍有待处理的冲突或错误，尚未写入任何数据"
+      }
+    },
+    {
+      "check": "order owned by another customer is a conflict with only candidate projection",
+      "pass": true,
+      "evidence": [
+        {
+          "cell": "B2",
+          "code": "SOURCE_OWNERSHIP_CONFLICT",
+          "field": "order_no",
+          "rowNo": 2,
+          "header": "订单编号",
+          "details": [
+            {
+              "id": "97aba1ef-c1d9-36c0-8949-c110c41e6429",
+              "kind": "company",
+              "name": "青禾文创",
+              "email": "hello@qinghe.demo.example.test",
+              "phone": "021-55550001"
+            }
+          ],
+          "message": "明细「DEMO-ORDER-001」已属于其他客户"
+        }
+      ]
+    },
+    {
+      "check": "same order under two names is a detail conflict",
+      "pass": true,
+      "evidence": [
+        {
+          "cell": "B3",
+          "code": "DETAIL_CONFLICT",
+          "field": "order_no",
+          "rowNo": 3,
+          "header": "订单编号",
+          "message": "同一明细出现在不同客户名称下，请核对后重新预览"
+        }
+      ]
+    },
+    {
+      "check": "create ambiguous same-name customer",
+      "pass": true,
+      "evidence": {
+        "rowVersion": 1,
+        "id": "03a1b0eb-dcfd-450e-be25-9c5d9180af12",
+        "updated": true
+      }
+    },
+    {
+      "check": "create ambiguous same-name customer",
+      "pass": true,
+      "evidence": {
+        "rowVersion": 1,
+        "id": "25663d8b-8497-40a5-9f65-bb0a203eb936",
+        "updated": true
+      }
+    },
+    {
+      "check": "same-name match requires choosing from minimal candidates",
+      "pass": true,
+      "evidence": {
+        "cell": null,
+        "code": "AMBIGUOUS_CUSTOMER",
+        "rowNo": 2,
+        "details": [
+          {
+            "id": "03a1b0eb-dcfd-450e-be25-9c5d9180af12",
+            "kind": "personal",
+            "name": "同名验收客户",
+            "email": null,
+            "phone": null
+          },
+          {
+            "id": "25663d8b-8497-40a5-9f65-bb0a203eb936",
+            "kind": "personal",
+            "name": "同名验收客户",
+            "email": null,
+            "phone": null
+          }
+        ],
+        "message": "用户名称匹配到多个客户，请选择要导入的客户"
+      }
+    },
+    {
+      "check": "expired preview cannot confirm",
+      "pass": true,
+      "evidence": {
+        "code": "IMPORT_PREVIEW_EXPIRED",
+        "message": "预览已过期，请重新选择文件并预览"
+      }
+    },
+    {
+      "check": "setup stale-match customer",
+      "pass": true,
+      "evidence": {
+        "rowVersion": 1,
+        "id": "e32133d4-3d98-4ef8-998a-5c9f46abad44",
+        "updated": true
+      }
+    },
+    {
+      "check": "changed match after preview rejects confirmation",
+      "pass": true,
+      "evidence": {
+        "code": "IMPORT_PREVIEW_STALE",
+        "message": "客户「过期匹配客户」的匹配对象已变化，请重新预览"
+      }
+    },
+    {
+      "check": "founder loses PC import authority",
+      "pass": true,
+      "evidence": {
+        "code": "FORBIDDEN",
+        "message": "需要独立管理员身份"
+      }
+    },
+    {
+      "check": "ordinary employee has no import authority",
+      "pass": true,
+      "evidence": {
+        "code": "FORBIDDEN",
+        "message": "需要独立管理员身份"
+      }
+    },
+    {
+      "check": "expiry boundary import confirms",
+      "pass": true,
+      "evidence": {
+        "status": "confirmed",
+        "totals": {
+          "details": 4,
+          "customers": 4,
+          "createdDetails": 4,
+          "updatedDetails": 0,
+          "restoredDetails": 0,
+          "createdCustomers": 4,
+          "unchangedDetails": 0,
+          "updatedCustomers": 0
+        },
+        "batchId": "9a252d0e-a422-4692-8591-fa73803c7ddc",
+        "customers": [
+          {
+            "cardId": "133361e6-c3f5-431a-8018-b66f8c6ce944",
+            "created": true,
+            "details": [
+              {
+                "id": "69a04acd-6b87-4892-ad2b-83c01c59b3ac",
+                "action": "created",
+                "detailKey": "VERIFY-TODAY-1"
+              }
+            ],
+            "userName": "当日会员客户",
+            "customerId": "672056b7-f27a-4a23-921b-242659382203",
+            "cardCreated": true,
+            "summaryUpdated": true
+          },
+          {
+            "cardId": "b5f0bc25-966e-4981-99cd-46ccfd6fc9b8",
+            "created": true,
+            "details": [
+              {
+                "id": "575163b2-331e-4e45-ac21-d6d651fe0929",
+                "action": "created",
+                "detailKey": "VERIFY-TOMORROW-1"
+              }
+            ],
+            "userName": "次日会员客户",
+            "customerId": "040d75e4-86ec-421f-8363-98d681eba8af",
+            "cardCreated": true,
+            "summaryUpdated": true
+          },
+          {
+            "cardId": "8997fc99-2928-467e-a688-9c4cb6ea76da",
+            "created": true,
+            "details": [
+              {
+                "id": "b8f07093-e980-45f1-ba79-a80ad79a510a",
+                "action": "created",
+                "detailKey": "VERIFY-YESTERDAY-1"
+              }
+            ],
+            "userName": "昨日到期客户",
+            "customerId": "7741799c-9764-4c51-a5b8-9760021814be",
+            "cardCreated": true,
+            "summaryUpdated": true
+          },
+          {
+            "cardId": "19e13dd2-3761-4b83-8216-ed30a3ea210b",
+            "created": true,
+            "details": [
+              {
+                "id": "f61f4648-4f83-424a-9e01-b7db96374126",
+                "action": "created",
+                "detailKey": "VERIFY-NOEXPIRY-1"
+              }
+            ],
+            "userName": "未设到期客户",
+            "customerId": "a5561c8a-8891-4f91-afd7-2fbbee6321ff",
+            "cardCreated": true,
+            "summaryUpdated": false
+          }
+        ],
+        "confirmedAt": "2026-12-20T04:25:52.171591Z",
+        "confirmedBy": "f4548ebe-442e-3dbb-b013-e673708d90ed"
+      }
+    },
+    {
+      "check": "expiry boundary status: 当日会员客户",
+      "pass": true,
+      "evidence": {
+        "memberExpiry": "2026-12-20",
+        "membershipStatus": "active",
+        "memberNote": null,
+        "memberSaved": null,
+        "activityCount": null,
+        "noWinCount": null
+      }
+    },
+    {
+      "check": "expiry boundary status: 次日会员客户",
+      "pass": true,
+      "evidence": {
+        "memberExpiry": "2026-12-21",
+        "membershipStatus": "active",
+        "memberNote": null,
+        "memberSaved": null,
+        "activityCount": null,
+        "noWinCount": null
+      }
+    },
+    {
+      "check": "expiry boundary status: 昨日到期客户",
+      "pass": true,
+      "evidence": {
+        "memberExpiry": "2026-12-19",
+        "membershipStatus": "expired",
+        "memberNote": null,
+        "memberSaved": null,
+        "activityCount": null,
+        "noWinCount": null
+      }
+    },
+    {
+      "check": "grant boundary dependency name",
+      "pass": true,
+      "evidence": {
+        "id": "f3b2f89a-0c43-4155-93f5-11b7f3994f29",
+        "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "customerId": "672056b7-f27a-4a23-921b-242659382203",
+        "allCustomers": false,
+        "category": "profile",
+        "sourceKey": "",
+        "fieldKey": "name",
+        "collection": false,
+        "action": "read",
+        "effectiveFrom": "2026-12-20T04:25:52.246923Z",
+        "expiresAt": null,
+        "updatedAt": "2026-12-20T04:25:52.247501Z"
+      }
+    },
+    {
+      "check": "grant boundary dependency member_expiry",
+      "pass": true,
+      "evidence": {
+        "id": "3ba956c9-d392-4318-95bd-d3f5764e8175",
+        "employeeId": "8753895b-2df0-3b5e-a588-ff82986d4a2b",
+        "customerId": "672056b7-f27a-4a23-921b-242659382203",
+        "allCustomers": false,
+        "category": "source",
+        "sourceKey": "store",
+        "fieldKey": "member_expiry",
+        "collection": false,
+        "action": "read",
+        "effectiveFrom": "2026-12-20T04:25:52.251941Z",
+        "expiresAt": null,
+        "updatedAt": "2026-12-20T04:25:52.252520Z"
+      }
+    },
+    {
+      "check": "a reader granted only expiry and name gets no order aggregate",
+      "pass": true,
+      "evidence": {
+        "memberExpiry": "2026-12-20",
+        "membershipStatus": "active"
+      }
+    },
+    {
+      "check": "missing expiry is unset rather than inferred",
+      "pass": true,
+      "evidence": {
+        "memberExpiry": null,
+        "memberNote": null,
+        "memberSaved": null,
+        "activityCount": null,
+        "noWinCount": null
+      }
+    },
+    {
+      "check": "empty database also migrates cleanly through V56",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "empty database keeps only the fixed active store catalogue",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "empty upgrade creates no synthetic customer, card or grant",
+      "pass": true,
+      "evidence": null
+    }
+  ]
+}

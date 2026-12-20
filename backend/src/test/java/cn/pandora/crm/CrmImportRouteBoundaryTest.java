@@ -41,13 +41,17 @@ class CrmImportRouteBoundaryTest {
         assertEquals(403, filteredStatus(admin, "PUT", "/api/v1/crm/grants"));
         assertEquals(403, filteredStatus(admin, "POST", "/api/v1/crm/pc-imports"));
         assertEquals(403, filteredStatus(employee, "POST", "/api/v1/admin/crm/imports"));
+        Actor founder = new Actor("founder", "company", "founder", null, null, 0);
+        assertEquals(403, filteredStatus(founder, "POST", "/api/v1/admin/crm/imports"));
     }
 
     @Test
     void ordinaryEmployeeCannotUseFounderPcImport() throws Exception {
-        assertEquals(200, filteredStatus(employee, "POST", "/api/v1/crm/pc-imports"));
         Db db = mock(Db.class);
         CrmPermissions permissions = new CrmPermissions(db, mock(CrmCatalog.class), Clock.systemUTC());
         assertThrows(ApiException.class, () -> permissions.requireImportOperator(employee));
+        Actor founder = new Actor("founder", "company", "founder", null, null, 0);
+        assertThrows(ApiException.class, () -> permissions.requireImportOperator(founder));
+        assertDoesNotThrow(() -> permissions.requireImportOperator(admin));
     }
 }
