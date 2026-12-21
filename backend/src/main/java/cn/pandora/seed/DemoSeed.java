@@ -25,7 +25,7 @@ import static cn.pandora.common.Db.*;
 public class DemoSeed implements ApplicationRunner {
     public static final int ORDER=0;
     private static final String ORG="10000000-0000-0000-0000-000000000001";
-    private static final int MANIFEST=8;
+    private static final int MANIFEST=9;
     private final Db db;
     private final TaskService tasks;
     private final WorkspaceService workspace;
@@ -324,11 +324,11 @@ public class DemoSeed implements ApplicationRunner {
         String studio=stable("customer-studio");
         String school=stable("customer-school");
         db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,service_need,created_by) VALUES(?,?,'personal',?,?,?,?,?)",
-                personal,ORG,"林舟","13800009901","linzhou@demo.example.test","个人年度观影与活动服务",founder);
+                personal,ORG,"林舟","13800009901","linzhou@demo.example.test","商城纪念品购买",founder);
         db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,service_need,created_by) VALUES(?,?,'company',?,?,?,?,?)",
-                studio,ORG,"青禾文创","021-55550001","hello@qinghe.demo.example.test","企业参访、沙龙与员工年度会员",founder);
+                studio,ORG,"青禾文创","021-55550001","hello@qinghe.demo.example.test","商城企业采购",founder);
         db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,service_need,created_by) VALUES(?,?,'company',?,?,?,?,?)",
-                school,ORG,"远山学校","021-55550002","office@yuanshan.demo.example.test","校园演出年卡与会员服务",founder);
+                school,ORG,"远山学校","021-55550002","office@yuanshan.demo.example.test","商城团体采购",founder);
         remember("customer-personal","customer",personal);remember("customer-studio","customer",studio);remember("customer-school","customer",school);
         db.update("INSERT INTO customer_contacts(id,organization_id,customer_id,name,title,phone,email) VALUES(?,?,?,?,?,?,?)",
                 stable("contact-studio"),ORG,studio,"周宁","行政负责人","021-55550001","ning@qinghe.demo.example.test");
@@ -336,45 +336,7 @@ public class DemoSeed implements ApplicationRunner {
                 stable("contact-school"),ORG,school,"许老师","活动负责人","021-55550002","xu@yuanshan.demo.example.test");
         remember("contact-studio","customer_contact",stable("contact-studio"));remember("contact-school","customer_contact",stable("contact-school"));
 
-        String annual=stable("membership-annual"), schoolCard=stable("membership-school");
-        db.update("INSERT INTO customer_memberships(id,organization_id,customer_id,source_key,membership_type,start_date,end_date,created_by) VALUES(?,?,?,'annual_pass',?,?,?,?)",
-                annual,ORG,personal,"演出年卡",java.sql.Date.valueOf(today.minusDays(30)),java.sql.Date.valueOf(today.plusDays(335)),founder);
-        db.update("INSERT INTO customer_memberships(id,organization_id,customer_id,source_key,membership_type,start_date,end_date,created_by) VALUES(?,?,?,'membership_service',?,?,?,?)",
-                schoolCard,ORG,school,"校园会员服务",java.sql.Date.valueOf(today.minusDays(60)),java.sql.Date.valueOf(today.plusDays(305)),founder);
-        String priorAnnual=stable("membership-prior-annual");
-        db.update("INSERT INTO customer_memberships(id,organization_id,customer_id,source_key,membership_type,start_date,end_date,created_by) VALUES(?,?,?,'annual_pass',?,?,?,?)",
-                priorAnnual,ORG,personal,"演出年卡",java.sql.Date.valueOf(today.minusDays(430)),java.sql.Date.valueOf(today.minusDays(65)),founder);
-        remember("membership-prior-annual","membership",priorAnnual);
-        remember("membership-annual","membership",annual);remember("membership-school","membership",schoolCard);
-        String quota=stable("benefit-annual-quota"), completion=stable("benefit-school-service");
-        db.update("INSERT INTO membership_benefits(id,organization_id,membership_id,name,fulfillment_mode,quota_total,used_count) VALUES(?,?,?,?,'quota',12,2)",
-                quota,ORG,annual,"年度演出核销");
-        db.update("INSERT INTO membership_benefits(id,organization_id,membership_id,name,fulfillment_mode) VALUES(?,?,?,?,'completion')",
-                completion,ORG,schoolCard,"校园工作坊服务");
-        remember("benefit-annual-quota","membership_benefit",quota);remember("benefit-school-service","membership_benefit",completion);
-        for(int i=0;i<2;i++) {
-            db.update("INSERT INTO benefit_fulfillments(id,organization_id,benefit_id,occurred_on,action,amount,created_by) VALUES(?,?,?,?,?,?,?)",
-                    stable("fulfillment-annual-"+i),ORG,quota,java.sql.Date.valueOf(today.minusDays(2-i)),"use",1,founder);
-            remember("fulfillment-annual-"+i,"benefit_fulfillment",stable("fulfillment-annual-"+i));
-        }
-
-        String order=stable("business-order"), pending=stable("business-pending"), visit=stable("business-visit"), salon=stable("business-salon");
-        businessRecord(order,"商城订单 · 青禾文创", "order", today.minusDays(5), "happened", middle, List.of(studio), List.of(employee, colleague));
-        businessRecord(pending,"会员服务 · 远山学校", "service", today.plusDays(3), "pending", colleague, List.of(school), List.of(marketing));
-        businessRecord(visit,"企业参访 · 远山学校", "visit", today.minusDays(2), "happened", marketing, List.of(school), List.of(employee));
-        businessRecord(salon,"双客户沙龙", "salon", today.minusDays(1), "happened", middle, List.of(studio, school), List.of(employee, colleague, marketing));
-        remember("business-order","business_record",order);remember("business-pending","business_record",pending);
-        remember("business-visit","business_record",visit);remember("business-salon","business_record",salon);
-
-        grant(employee,"customer_read","selected",List.of(studio),founder);
-        grant(middle,"customer_write","all",List.of(),founder);
-        grant(middle,"business_write","all",List.of(),founder);
-        grant(colleague,"business_write","selected",List.of(school),founder);
-        grant(marketing,"employee_stats","all",List.of(),founder);
-        db.update("UPDATE organizations SET customer_business_version=customer_business_version+1 WHERE id=?",ORG);
-
-        // Fresh-demo migration has already run: seed CRM cards directly, retaining the old
-        // business records and contribution rows only as historical snapshots.
+        // Only fixed-store CRM examples are prepared in the current demo.
         String storeCard=crmCard(studio,"store",Map.of("member_expiry",today.plusDays(180).toString(),
                 "member_note","合成演示会员摘要","activity_count",2));
         crmDetail(storeCard,"DEMO-ORDER-001",Map.of("order_no","DEMO-ORDER-001","goods_info","演出画册",
@@ -383,15 +345,11 @@ public class DemoSeed implements ApplicationRunner {
         crmDetail(storeCard,"DEMO-ORDER-002",Map.of("order_no","DEMO-ORDER-002","goods_info","纪念票根",
                 "paid_amount","56.00","order_status","配送中","pay_status","已支付",
                 "ordered_at",today.minusDays(2)+"T12:00:00"));
-        String visitCard=crmCard(school,"visit",Map.of("last_activity_date",today.minusDays(2).toString()));
-        crmDetail(visitCard,"DEMO-VISIT-001",Map.of("activity_no","DEMO-VISIT-001",
-                "activity_title","校园参访","activity_date",today.minusDays(2).toString(),
-                "record_title","企业参访 · 远山学校"));
-        for(String customer:List.of(studio,school)) {
-            String salonCard=crmCard(customer,"salon",Map.of("last_activity_date",today.minusDays(1).toString()));
-            crmDetail(salonCard,"DEMO-SALON-001",Map.of("activity_no","DEMO-SALON-001",
-                    "activity_title","双客户沙龙","activity_date",today.minusDays(1).toString()));
-        }
+        String expiredStore=crmCard(personal,"store",Map.of("member_expiry",today.minusDays(2).toString(),
+                "member_note","合成演示：会员已到期","member_saved","30.00","activity_count",1,"no_win_count",0));
+        crmDetail(expiredStore,"DEMO-PERSONAL-001",Map.of("order_no","DEMO-PERSONAL-001","goods_info","演出纪念册",
+                "paid_amount","48.00","order_status","已完成","pay_status","已支付",
+                "ordered_at",today.minusDays(10)+"T12:00:00"));
         crmGrant(employee,studio,"profile","","name","read",null);
         crmGrant(employee,studio,"source","store","order_no","read",null);
         crmGrant(employee,studio,"source","store","paid_amount","read",today.plusDays(7).atStartOfDay(ZoneOffset.UTC).toInstant());
@@ -424,25 +382,17 @@ public class DemoSeed implements ApplicationRunner {
         remember("contract-expiring","hr_contract",expiring);remember("contract-expired","hr_contract",expired);
         remember("contract-renewed","hr_contract",renewed);remember("contract-renewal","hr_contract",renewal);
         remember("contract-open","hr_contract",open);
-        for (int i = 1; i <= 6; i++) {
-            db.update("INSERT INTO crm_follow_up_logs(organization_id,id,customer_id,body,author_id) VALUES(?,?,?,?,?)",
-                    ORG, stable("follow-up-" + i), studio, "演示跟进记录 " + i, employee);
+        for (int i = 1; i <= 12; i++) {
+            String body = i == 12 ? "已与客户核对商城采购订单和会员累计权益，确认商品信息与实际支付金额。"
+                    + "\n下一次联系时核对配送进度，并记录客户对纪念册的反馈。".repeat(4) : "演示跟进记录 " + i;
+            db.update("INSERT INTO crm_follow_up_logs(organization_id,id,customer_id,body,author_id,created_at) VALUES(?,?,?,?,?,?)",
+                    ORG, stable("follow-up-" + i), studio, body, employee,
+                    java.sql.Timestamp.from(clock.instant().minusSeconds((12L-i)*3600)));
         }
         byte[] pdf="%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n".getBytes(StandardCharsets.UTF_8);
         hrAttachment(expiring,employee,"劳动合同-演示.pdf",pdf,founder);
         hrAttachment(renewal,marketing,"续签合同-演示.pdf",pdf,founder);
         db.update("UPDATE organizations SET hr_access_version=hr_access_version+1 WHERE id=?",ORG);
-    }
-
-    private void businessRecord(String id,String title,String type,LocalDate date,String status,String owner,
-                                List<String> customerIds,List<String> participants) {
-        db.update("INSERT INTO business_records(id,organization_id,title,business_type,business_date,status,owner_employee_id,created_by) VALUES(?,?,?,?,?,?,?,?)",
-                id,ORG,title,type,java.sql.Date.valueOf(date),status,owner,stable("upper"));
-        for(String customer:customerIds) db.update("INSERT INTO business_record_customers(organization_id,business_id,customer_id) VALUES(?,?,?)",ORG,id,customer);
-        for(String participant:participants) db.update("INSERT INTO business_record_participants(organization_id,business_id,employee_id) VALUES(?,?,?)",ORG,id,participant);
-        if(!"happened".equals(status)) return;
-        db.update("INSERT INTO business_contributions(organization_id,business_id,employee_id,contribution_role,business_date,business_type) VALUES(?,?,?,'owner',?,?)",ORG,id,owner,java.sql.Date.valueOf(date),type);
-        for(String participant:participants) db.update("INSERT INTO business_contributions(organization_id,business_id,employee_id,contribution_role,business_date,business_type) VALUES(?,?,?,'participant',?,?)",ORG,id,participant,java.sql.Date.valueOf(date),type);
     }
 
     private String crmCard(String customer,String source,Map<String,Object> summary) {
@@ -462,13 +412,6 @@ public class DemoSeed implements ApplicationRunner {
                 + "VALUES(?,?,?,?,?,?,?,?,?,?,?)",stable("crm-grant-"+employee+"-"+customer+"-"+category+"-"+source+"-"+field+"-"+action),
                 ORG,employee,customer,category,source,field,action,java.sql.Timestamp.from(clock.instant()),
                 expiry==null?null:java.sql.Timestamp.from(expiry),stable("upper"));
-    }
-
-    private void grant(String employee,String permission,String scope,List<String> customers,String grantedBy) {
-        db.update("INSERT INTO customer_business_grants(organization_id,employee_id,permission_code,scope_type,granted_by) VALUES(?,?,?,?,?)",
-                ORG,employee,permission,scope,grantedBy);
-        for(String customer:customers) db.update("INSERT INTO customer_business_grant_customers(organization_id,employee_id,permission_code,customer_id) VALUES(?,?,?,?)",
-                ORG,employee,permission,customer);
     }
 
     private void hrContract(String id,String employee,String code,LocalDate start,LocalDate end,String renewal,String createdBy) {

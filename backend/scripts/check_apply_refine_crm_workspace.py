@@ -17,7 +17,7 @@ from pathlib import Path
 from check_helpers import running_database
 from fixed_model_fixture import quote
 from migration_precheck import BASE, DEFAULT_OPTION_FILE, Mysql
-from prepare_demo import database_env, prepare
+from prepare_demo import database_env, prepare, SUPPORTED_MANIFEST
 
 PORT = 18246
 NORMAL_PORT = 18247
@@ -124,7 +124,7 @@ def main() -> int:
         create_normal_database(admin, name)
         create_normal_database(admin, normal_name)
         manifest = prepare(name, marker, True, PORT)
-        check(manifest['manifestVersion'] == 8, 'fresh demo uses manifest 8')
+        check(manifest['manifestVersion'] == SUPPORTED_MANIFEST, 'fresh demo uses the current manifest')
         check(db.scalar("SELECT COUNT(*) FROM crm_field_grants WHERE category IN ('report','task_link')") == 0,
               'fresh demo seeds neither retired report nor legacy task-link grants')
         check(db.scalar("SELECT COUNT(*) FROM crm_field_grants WHERE category='profile' AND field_key='serviceNeed'") == 0,
@@ -284,7 +284,7 @@ def main() -> int:
                           ('kind', 'phone', 'email', 'profileSource', 'remarks', 'createdAt',
                            'serviceNeed', 'updatedAt')),
                   'name-only detail projects only its permitted profile key')
-            check(name_detail.get('contacts') == [] and name_detail.get('sources') == []
+            check(name_detail.get('contacts') == [] and not name_detail.get('storeSummary') and 'sources' not in name_detail
                   and name_detail.get('taskReadable') is False and 'tasks' not in name_detail
                   and name_detail.get('followUpReadable') is False,
                   'unpermitted customer sections are absent from the projection')
@@ -518,7 +518,8 @@ def main() -> int:
             _, founder_studio = request(base, 'GET', f'/api/v1/crm/customers/{studio}', founder_token)
             check(founder_studio.get('taskReadable') is True and len(founder_studio.get('tasks', [])) == 1
                   and founder_studio.get('followUpReadable') is True
-                  and len(founder_studio.get('followUps', [])) == 5,
+                  and len(founder_studio.get('followUps', [])) == 5
+                  and len(request(base, 'GET', f'/api/v1/crm/customers/{studio}/follow-ups?limit=5&offset=0', founder_token)[1]['items']) == 5,
                   'founder sees Qinghe task preview and follow-up context')
             _, founder_linzhou = request(base, 'GET', f'/api/v1/crm/customers/{linzhou}', founder_token)
             check(founder_linzhou.get('name') == '林舟' and founder_linzhou.get('kind') == 'personal'

@@ -366,7 +366,9 @@ public class CrmPermissions {
         List<Object> args = new ArrayList<>(List.of(at, at, at, at, actor.organizationId()));
         if (employeeId != null) { sql.append(" AND g.employee_id=?"); args.add(employeeId); }
         if (customerId != null) { sql.append(" AND (g.customer_id IS NULL OR g.customer_id=?)"); args.add(customerId); }
-        if (activeOnly) sql.append(" AND g.effective_from<=? AND (g.expires_at IS NULL OR g.expires_at>?)");
+        if (activeOnly) sql.append(" AND u.active=1 AND EXISTS (SELECT 1 FROM principals p "
+                + "WHERE p.organization_id=u.organization_id AND p.id=u.id AND p.active=1 AND p.account_type='employee')"
+                + " AND g.effective_from<=? AND (g.expires_at IS NULL OR g.expires_at>?)");
         if (activeOnly) { args.add(at); args.add(at); }
         sql.append(" ORDER BY u.display_name,g.category,g.source_key,g.field_key,g.action");
         List<Map<String,Object>> items = new ArrayList<>();
@@ -418,15 +420,20 @@ public class CrmPermissions {
     public Map<String,Object> putGrants(Actor actor, Map<String,Object> input) {
         requireFounder(actor);
         allowed(input, Set.of("grants"));
-        if (!(input.get("grants") instanceof List<?> grants) || grants.isEmpty() || grants.size() > 200)
-            throw invalid("请选择授权项");
+        if (!(input.get("grants") instanceof List<?> grants) || grants.isEmpty() || grants.size() > 600)
+            throw invalid("请选择授权项，单次最多提交 600 条授权");
         Instant defaultEffectiveFrom = now();
         List<Map<String,Object>> items = new ArrayList<>();
+        Set<String> savedIds = new HashSet<>();
         for (Object item : grants) {
             if (!(item instanceof Map<?,?> values)) throw invalid("授权项格式无效");
             Map<String,Object> grant = new LinkedHashMap<>();
             for (var entry : values.entrySet()) grant.put(String.valueOf(entry.getKey()), entry.getValue());
-            items.add(putGrantInternal(actor, grant, defaultEffectiveFrom, false));
+            Map<String,Object> saved = putGrantInternal(actor, grant, defaultEffectiveFrom, false);
+            if (saved != null) {
+                if (!savedIds.add(s(saved, "id"))) throw invalid("同一授权项不能重复提交");
+                items.add(saved);
+            }
         }
         for (var item : items) requireNameCoverage(actor, item);
         return Map.of("items", items);
@@ -441,7 +448,8 @@ public class CrmPermissions {
                                                 Instant defaultEffectiveFrom, boolean validateCoverage) {
         requireFounder(actor);
         allowed(input, Set.of("employeeId", "customerId", "category", "sourceKey", "fieldKey", "action",
-                "effectiveFrom", "expiresAt"));
+                "effectiveFrom", "expiresAt", "supplementName"));
+        boolean supplementName = Boolean.TRUE.equals(input.get("supplementName"));
         String employeeId = required(input.get("employeeId"), "员工", 36);
         requireActiveEmployee(actor.organizationId(), employeeId);
         String category = required(input.get("category"), "资料类别", 16);
@@ -475,10 +483,29 @@ public class CrmPermissions {
         if (effectiveFrom == null) effectiveFrom = defaultEffectiveFrom;
         Instant expiresAt = input.containsKey("expiresAt") ? instant(input.get("expiresAt"), "到期时间") : null;
         if (expiresAt != null && !expiresAt.isAfter(effectiveFrom)) throw invalid("到期时间必须晚于生效时间");
-        var existing = db.find("SELECT id,row_version FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
+        if (supplementName && (!PROFILE.equals(category) || !"name".equals(fieldKey)
+                || !READ.equals(action) || validateCoverage))
+            throw invalid("同时授予名称查看权只能用于批量授权");
+        if (supplementName && nameCovered(actor.organizationId(), employeeId, customerId, effectiveFrom, expiresAt))
+            return null;
+        var existing = db.find("SELECT id,row_version,effective_from,expires_at FROM crm_field_grants WHERE organization_id=? AND employee_id=? "
                         + "AND customer_id<=>? AND category=? AND source_key=? AND field_key=? AND action=?",
                 actor.organizationId(), employeeId, customerId, category, sourceKey == null ? "" : sourceKey,
                 fieldKey == null ? "" : fieldKey, action);
+        if (supplementName && existing != null) {
+            Instant oldFrom = Instant.parse(s(existing, "effectiveFrom"));
+            String oldExpiry = s(existing, "expiresAt");
+            Instant oldTo = oldExpiry == null ? null : Instant.parse(oldExpiry);
+            // Existing active/future name authority must not be shortened or bridged across a gap.
+            if (oldTo == null || oldTo.isAfter(defaultEffectiveFrom)) {
+                if ((oldTo != null && oldTo.isBefore(effectiveFrom))
+                        || (expiresAt != null && expiresAt.isBefore(oldFrom)))
+                    throw invalid("名称授权存在不连续的有效期，请先调整名称授权");
+                if (oldFrom.isBefore(effectiveFrom)) effectiveFrom = oldFrom;
+                if (oldTo == null || expiresAt == null) expiresAt = null;
+                else if (oldTo.isAfter(expiresAt)) expiresAt = oldTo;
+            }
+        }
         String id;
         if (existing == null) {
             id = Db.id();
@@ -702,7 +729,7 @@ public class CrmPermissions {
     private void requireActiveEmployee(String organizationId, String employeeId) {
         if (db.find("SELECT u.id FROM users u JOIN principals p ON p.organization_id=u.organization_id "
                         + "AND p.id=u.id AND p.account_type='employee' WHERE u.organization_id=? AND u.id=? "
-                        + "AND u.active=1 AND p.active=1", organizationId, employeeId) == null)
+                        + "AND u.active=1 AND p.active=1 FOR UPDATE", organizationId, employeeId) == null)
             throw new ApiException(404, "EMPLOYEE_NOT_FOUND", "员工不存在或已停用");
     }
 

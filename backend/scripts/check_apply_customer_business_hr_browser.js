@@ -13,7 +13,7 @@ const fixture = JSON.parse(process.env.PANDORA_CUSTOMER_HR_BROWSER || "{}");
   try {
     await waitFor(browser, "typeof login==='function'");
     check("same PC login entry distinguishes administrator and employee HR without fallback",
-      await evaluate(`Array.from(document.getElementById('loginType').options).map(o=>o.value).join(',')==='admin,founder,employee'
+      await evaluate(`Array.from(document.getElementById('loginType').options).map(o=>o.value).join(',')==='admin,employee'
         && document.getElementById('loginType').value==='admin'`));
 
     await evaluate(`document.getElementById('accountName').value=${JSON.stringify(fixture.adminIdentifier)};
