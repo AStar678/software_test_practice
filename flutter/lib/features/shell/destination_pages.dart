@@ -146,6 +146,7 @@ class _MePageState extends ConsumerState<MePage> with WidgetsBindingObserver {
                         GoRouterHelper.of(context).push('/notifications'),
                   ),
                   if (defaultTargetPlatform == TargetPlatform.android) ...[
+                    const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.notifications_active_outlined),
                       title: const Text('手机推送'),

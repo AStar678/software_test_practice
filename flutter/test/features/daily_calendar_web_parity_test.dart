@@ -174,6 +174,60 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('小于一周的实际视口仍能命中可见日期及拖动事项', (tester) async {
+    tester.view.physicalSize = const Size(390, 500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final backend = FakeBackend();
+    backend.on('GET', '/daily-items', (_) => FakeResponse({
+      'items': [record()],
+      'total': 1,
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    final key = GlobalKey<DailyItemsCalendarState>();
+    CompanyDate? opened;
+    await tester.pumpWidget(wrapWithScope(
+      container,
+      Scaffold(body: Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          height: 100,
+          child: DailyItemsCalendar(
+            key: key,
+            businessDate: const CompanyDate(2026, 11, 10),
+            onDaySelected: (day) => opened = day,
+          ),
+        ),
+      )),
+    ));
+    await tester.pumpAndSettle();
+    key.currentState!.goToDate(const CompanyDate(2026, 11, 9));
+    await tester.pumpAndSettle();
+
+    final scrollFinder = find.byKey(const ValueKey('daily-calendar-scroll'));
+    final viewport = tester.getRect(scrollFinder);
+    expect(viewport.height, closeTo(100 - CalendarMetrics.weekdayRowHeight, 1));
+    expect(viewport.height, lessThan(CalendarMetrics.weekHeight));
+    final bar = find.byKey(const ValueKey('daily-bar-range-2026-11-09'));
+    final grab = Offset(390 / 7 * 1.5, tester.getRect(bar).center.dy);
+    expect(viewport.contains(grab), isTrue);
+    await tester.tapAt(grab);
+    await tester.pumpAndSettle();
+    expect(opened, const CompanyDate(2026, 11, 10));
+
+    final gesture = await tester.startGesture(grab);
+    await tester.pump(const Duration(milliseconds: 501));
+    await gesture.moveBy(const Offset(390 / 7, 0));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.text('调整后：2026-11-08 至 2026-11-12'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(backend.requestsFor('PATCH', '/daily-items/range'), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('双向跨年补载、当前窗口刷新和尺寸变化/重建按真实日期偏移恢复', (tester) async {
     tester.view.physicalSize = const Size(390, 850);
     tester.view.devicePixelRatio = 1;
@@ -205,6 +259,9 @@ void main() {
     key.currentState!.goToDate(const CompanyDate(2027, 1, 11));
     await tester.pumpAndSettle();
     // Offscreen months retain their measured extent without building their cells.
+    final scrollFinder = find.byKey(const ValueKey('daily-calendar-scroll'));
+    final viewportHeight = tester.getSize(scrollFinder).height;
+    expect(viewportHeight, closeTo(850 - CalendarMetrics.weekdayRowHeight, 1));
     expect(
       find.byType(DailyItemsMonthBlock).evaluate().length,
       lessThanOrEqualTo(2),
@@ -218,7 +275,7 @@ void main() {
           )
           .evaluate()
           .length,
-      lessThanOrEqualTo(28),
+      lessThanOrEqualTo((viewportHeight / CalendarMetrics.weekHeight).ceil() * 7 + 14),
     );
     final scroll = tester
         .widget<ScrollView>(find.byKey(const ValueKey('daily-calendar-scroll')))
@@ -322,12 +379,7 @@ void main() {
       final grab = Offset(390 / 7 * 2.5, tester.getRect(source).center.dy);
       final gesture = await tester.startGesture(grab);
       await tester.pump(const Duration(milliseconds: 501));
-      final viewport = Rect.fromLTWH(
-        0,
-        CalendarMetrics.weekdayRowHeight,
-        390,
-        CalendarMetrics.viewportHeight - CalendarMetrics.weekdayRowHeight,
-      );
+      final viewport = tester.getRect(scrollFinder);
       await gesture.moveTo(
         Offset(
           390 / 7 * 2.5,
@@ -532,12 +584,6 @@ void main() {
       );
     }
     expect(CalendarMetrics.laneHeight, greaterThan(18));
-    expect(
-      CalendarMetrics.viewportHeight,
-      CalendarMetrics.weekdayRowHeight +
-          CalendarMetrics.monthHeaderHeight +
-          2 * CalendarMetrics.weekHeight,
-    );
   });
 
   test('事项月分页拒绝停滞游标、总数变化和末页缺项，重试后才标完整', () async {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
@@ -26,8 +27,6 @@ class CalendarMetrics {
   static const double overflowHeight = 18;
   static const double weekHeight =
       dateRowHeight + laneHeight * MonthLayout.maxLanes + overflowHeight + 4;
-  static const double viewportHeight =
-      weekdayRowHeight + monthHeaderHeight + weekHeight * 2;
 
   static int weekCount(CompanyDate month) =>
       month.lastDayOfMonth.mondayOfWeek.differenceInDays(
@@ -205,24 +204,37 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
   void _captureAnchor() {
     if (!_scroll.hasClients || _restoring || _moving != null) return;
     final offset = _scroll.offset;
-    // First real date row at/below the viewport top, as in anchorFromDom.
-    for (var index = 0; index < _months.length; index++) {
+    final end = offset + _scroll.position.viewportDimension;
+    if (end <= offset) return;
+    // Prefer a date row at or below the viewport top. In a short window,
+    // the only visible week may instead be the one already partly clipped.
+    (CompanyDate, double)? partial;
+    (CompanyDate, double)? visible;
+    for (var index = 0; index < _months.length && visible == null; index++) {
       final month = _months[index];
       for (var week = 0; week < CalendarMetrics.weekCount(month); week++) {
         final top =
             _monthTop(index) +
             CalendarMetrics.monthHeaderHeight +
             week * CalendarMetrics.weekHeight;
-        if (top < offset - 1) continue;
+        if (top >= end) break;
+        if (top + CalendarMetrics.weekHeight <= offset) continue;
         final monday = month.mondayOfWeek.addDays(week * 7);
-        _anchor = monday.isBefore(month) ? month : monday;
-        _anchorOffset = top - offset;
-        widget.onAnchorChanged?.call(_anchor);
-        _saveTimer?.cancel();
-        _saveTimer = Timer(const Duration(milliseconds: 180), _persistAnchor);
-        return;
+        final row = (monday.isBefore(month) ? month : monday, top - offset);
+        if (top >= offset - 1) {
+          visible = row;
+          break;
+        }
+        partial = row;
       }
     }
+    final anchor = visible ?? partial;
+    if (anchor == null) return;
+    _anchor = anchor.$1;
+    _anchorOffset = anchor.$2;
+    widget.onAnchorChanged?.call(_anchor);
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 180), _persistAnchor);
   }
 
   void _persistAnchor() {
@@ -270,6 +282,7 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
     if (!_scroll.hasClients) return;
     final from = _scroll.offset;
     final to = from + _scroll.position.viewportDimension;
+    if (to <= from) return;
     final visible = <CompanyDate>[];
     for (var i = 0; i < _months.length; i++) {
       final top = _monthTop(i);
@@ -347,10 +360,12 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
     }
     final box = _viewportKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
+    if (box.size.height == 0) return;
     final y = box.globalToLocal(_pointer!).dy;
-    final speed = y < 48
+    final edge = math.min(48.0, box.size.height / 3);
+    final speed = y < edge
         ? -10.0
-        : y > box.size.height - 48
+        : y > box.size.height - edge
         ? 10.0
         : 0.0;
     if (speed == 0) return;
@@ -488,116 +503,119 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
     final delta = moving != null && _targetDay != null && _grabDay != null
         ? _targetDay!.differenceInDays(_grabDay!)
         : null;
-    return SizedBox(
-      height: CalendarMetrics.viewportHeight,
-      child: Column(
-        children: [
-          const _WeekdayHeader(),
-          Expanded(
-            child: SizedBox(
-              key: _viewportKey,
-              child: Listener(
-                onPointerDown: (event) {
-                  _pointers.add(event.pointer);
-                  if (_pointers.length > 1) _cancelDrag();
-                },
-                onPointerUp: (event) => _pointers.remove(event.pointer),
-                onPointerCancel: (event) {
-                  _pointers.remove(event.pointer);
-                  _cancelDrag();
-                },
-                child: Stack(
-                  children: [
-                    ListenableBuilder(
-                      listenable: _scroll,
-                      builder: (context, _) => ListView.builder(
-                        key: const ValueKey('daily-calendar-scroll'),
-                        controller: _scroll,
-                        physics: moving == null
-                            ? const ClampingScrollPhysics()
-                            : const NeverScrollableScrollPhysics(),
-                        padding: EdgeInsets.zero,
-                        // Month extents are known, so offscreen cells need no build.
-                        scrollCacheExtent: const ScrollCacheExtent.pixels(0),
-                        itemCount: _months.length,
-                        itemExtentBuilder: (index, _) =>
-                            CalendarMetrics.monthHeight(_months[index]),
-                        findChildIndexCallback: (key) {
-                          final index = _months.indexWhere(
-                            (month) => key == ValueKey(month.iso),
-                          );
-                          return index < 0 ? null : index;
-                        },
-                        itemBuilder: (context, index) {
-                          final month = _months[index];
-                          final visibleTop =
-                              (_scroll.hasClients ? _scroll.offset : 0.0) -
-                              _monthTop(index);
-                          final viewportHeight =
-                              _scroll.hasClients &&
-                                  _scroll.position.hasViewportDimension
-                              ? _scroll.position.viewportDimension
-                              : CalendarMetrics.viewportHeight -
-                                    CalendarMetrics.weekdayRowHeight;
-                          return DailyItemsMonthBlock(
-                            key: ValueKey(month.iso),
-                            month: month,
-                            businessDate: widget.businessDate,
-                            onDaySelected: widget.onDaySelected,
-                            showWeekdays: false,
-                            keepDragAlive: moving != null,
-                            visibleRange: moving != null
-                                ? null
-                                : (
-                                    top: visibleTop,
-                                    bottom: visibleTop + viewportHeight,
-                                  ),
-                            moving: moving != null && delta != null
-                                ? moving.shifted(delta)
-                                : null,
-                            onDragStart: _beginDrag,
-                            onDragUpdate: _updateDrag,
-                            onDragEnd: _endDrag,
-                            onDragCancel: _cancelDrag,
-                            onBarTap: (bar, point) {
-                              final day = _hitDate(point);
-                              if (day != null && moving == null) {
-                                widget.onDaySelected(day);
-                              }
-                            },
-                          );
-                        },
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final weekdayHeight = math.min(
+          CalendarMetrics.weekdayRowHeight,
+          constraints.maxHeight,
+        );
+        final viewportHeight = constraints.maxHeight - weekdayHeight;
+        return Column(
+          children: [
+            SizedBox(
+              height: weekdayHeight,
+              child: const ClipRect(child: _WeekdayHeader()),
+            ),
+            Expanded(
+              child: SizedBox(
+                key: _viewportKey,
+                child: Listener(
+                  onPointerDown: (event) {
+                    _pointers.add(event.pointer);
+                    if (_pointers.length > 1) _cancelDrag();
+                  },
+                  onPointerUp: (event) => _pointers.remove(event.pointer),
+                  onPointerCancel: (event) {
+                    _pointers.remove(event.pointer);
+                    _cancelDrag();
+                  },
+                  child: Stack(
+                    children: [
+                      ListenableBuilder(
+                        listenable: _scroll,
+                        builder: (context, _) => ListView.builder(
+                          key: const ValueKey('daily-calendar-scroll'),
+                          controller: _scroll,
+                          physics: moving == null
+                              ? const ClampingScrollPhysics()
+                              : const NeverScrollableScrollPhysics(),
+                          padding: EdgeInsets.zero,
+                          // Month extents are known, so offscreen cells need no build.
+                          scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+                          itemCount: _months.length,
+                          itemExtentBuilder: (index, _) =>
+                              CalendarMetrics.monthHeight(_months[index]),
+                          findChildIndexCallback: (key) {
+                            final index = _months.indexWhere(
+                              (month) => key == ValueKey(month.iso),
+                            );
+                            return index < 0 ? null : index;
+                          },
+                          itemBuilder: (context, index) {
+                            final month = _months[index];
+                            final visibleTop =
+                                (_scroll.hasClients ? _scroll.offset : 0.0) -
+                                _monthTop(index);
+                            return DailyItemsMonthBlock(
+                              key: ValueKey(month.iso),
+                              month: month,
+                              businessDate: widget.businessDate,
+                              onDaySelected: widget.onDaySelected,
+                              showWeekdays: false,
+                              keepDragAlive: moving != null,
+                              visibleRange: moving != null
+                                  ? null
+                                  : (
+                                      top: visibleTop,
+                                      bottom: visibleTop + viewportHeight,
+                                    ),
+                              moving: moving != null && delta != null
+                                  ? moving.shifted(delta)
+                                  : null,
+                              onDragStart: _beginDrag,
+                              onDragUpdate: _updateDrag,
+                              onDragEnd: _endDrag,
+                              onDragCancel: _cancelDrag,
+                              onBarTap: (bar, point) {
+                                final day = _hitDate(point);
+                                if (day != null && moving == null) {
+                                  widget.onDaySelected(day);
+                                }
+                              },
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                    if (moving != null)
-                      Positioned(
-                        left: 8,
-                        right: 8,
-                        bottom: 8,
-                        child: IgnorePointer(
-                          child: Material(
-                            color: PandoraColors.ink,
-                            borderRadius: BorderRadius.circular(8),
-                            child: Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Text(
-                                delta == null
-                                    ? '当前目标不可用'
-                                    : '${moving.startDate.addDays(delta).iso} 至 ${moving.endDate.addDays(delta).iso} · 松开后确认',
-                                style: const TextStyle(color: Colors.white),
-                                maxLines: 2,
+                      if (moving != null)
+                        Positioned(
+                          left: 8,
+                          right: 8,
+                          bottom: 8,
+                          child: IgnorePointer(
+                            child: Material(
+                              color: PandoraColors.ink,
+                              borderRadius: BorderRadius.circular(8),
+                              child: Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: Text(
+                                  delta == null
+                                      ? '当前目标不可用'
+                                      : '${moving.startDate.addDays(delta).iso} 至 ${moving.endDate.addDays(delta).iso} · 松开后确认',
+                                  style: const TextStyle(color: Colors.white),
+                                  maxLines: 2,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }
@@ -670,7 +688,9 @@ class _DailyItemsMonthBlockState extends ConsumerState<DailyItemsMonthBlock>
         CalendarMetrics.monthHeaderHeight +
         (widget.showWeekdays ? CalendarMetrics.weekdayRowHeight : 0) +
         index * CalendarMetrics.weekHeight;
-    return top < range.bottom && top + CalendarMetrics.weekHeight > range.top;
+    return range.bottom > range.top &&
+        top < range.bottom &&
+        top + CalendarMetrics.weekHeight > range.top;
   }
 
   @override

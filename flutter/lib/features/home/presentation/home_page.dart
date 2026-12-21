@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,43 +71,40 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
       body: SafeArea(
         top: false,
-        child: LayoutBuilder(
-          builder: (context, constraints) => RefreshIndicator(
-            onRefresh: _refresh,
-            child: CustomScrollView(
-              controller: _scrollController,
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  sliver: SliverToBoxAdapter(
-                    child: home.when(
-                      data: (data) => _HomeCards(data: data),
-                      loading: () =>
-                          const SizedBox(height: 220, child: LoadingView()),
-                      error: (error, _) => SizedBox(
-                        height: 220,
-                        child: ErrorView(
-                          error: error,
-                          onRetry: () =>
-                              ref.read(homeDataProvider.notifier).refresh(),
-                        ),
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: CustomScrollView(
+            controller: _scrollController,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                sliver: SliverToBoxAdapter(
+                  child: home.when(
+                    data: (data) => _HomeCards(data: data),
+                    loading: () =>
+                        const SizedBox(height: 220, child: LoadingView()),
+                    error: (error, _) => SizedBox(
+                      height: 220,
+                      child: ErrorView(
+                        error: error,
+                        onRetry: () =>
+                            ref.read(homeDataProvider.notifier).refresh(),
                       ),
                     ),
                   ),
                 ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  sliver: SliverToBoxAdapter(
-                    child: ConstrainedBox(
-                      key: const ValueKey('home-daily-items-section'),
-                      constraints: BoxConstraints(
-                        maxHeight: constraints.maxHeight / 2,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _DailyItemsHeader(
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                sliver: SliverFillRemaining(
+                  child: ClipRect(
+                    key: const ValueKey('home-daily-items-section'),
+                    child: CustomMultiChildLayout(
+                      delegate: _DailyItemsSectionLayout(),
+                      children: [
+                        LayoutId(
+                          id: _DailyItemsPart.header,
+                          child: _DailyItemsHeader(
                             businessDate: businessDate,
                             anchor: anchor,
                             onPrevious: () => _setAnchor(anchor.addMonths(-1)),
@@ -117,28 +115,27 @@ class _HomePageState extends ConsumerState<HomePage> {
                               '${AppRoutes.dailyItemNew}?date=${businessDate.iso}',
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Flexible(
-                            child: DailyItemsCalendar(
-                              key: _calendarKey,
-                              businessDate: businessDate,
-                              onDaySelected: (day) =>
-                                  context.push(AppRoutes.dailyItemDay(day.iso)),
-                              onAnchorChanged: (day) {
-                                if (mounted && day != _visibleDate) {
-                                  setState(() => _visibleDate = day);
-                                }
-                              },
-                            ),
+                        ),
+                        LayoutId(
+                          id: _DailyItemsPart.calendar,
+                          child: DailyItemsCalendar(
+                            key: _calendarKey,
+                            businessDate: businessDate,
+                            onDaySelected: (day) =>
+                                context.push(AppRoutes.dailyItemDay(day.iso)),
+                            onAnchorChanged: (day) {
+                              if (mounted && day != _visibleDate) {
+                                setState(() => _visibleDate = day);
+                              }
+                            },
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -160,6 +157,34 @@ class _HomePageState extends ConsumerState<HomePage> {
       _setAnchor(CompanyDate(picked.year, picked.month, 1));
     }
   }
+}
+
+enum _DailyItemsPart { header, calendar }
+
+/// Measure the wrapping toolbar without a height limit, then give the date
+/// list exactly the space that is currently visible in the home viewport.
+/// When only the toolbar fits, the sliver can grow as the home page scrolls.
+class _DailyItemsSectionLayout extends MultiChildLayoutDelegate {
+  @override
+  void performLayout(Size size) {
+    final header = layoutChild(
+      _DailyItemsPart.header,
+      BoxConstraints.tightFor(width: size.width),
+    );
+    positionChild(_DailyItemsPart.header, Offset.zero);
+    final calendarTop = header.height + 8;
+    layoutChild(
+      _DailyItemsPart.calendar,
+      BoxConstraints.tightFor(
+        width: size.width,
+        height: math.max(0, size.height - calendarTop),
+      ),
+    );
+    positionChild(_DailyItemsPart.calendar, Offset(0, calendarTop));
+  }
+
+  @override
+  bool shouldRelayout(covariant _DailyItemsSectionLayout oldDelegate) => false;
 }
 
 class _HomeCards extends StatelessWidget {
