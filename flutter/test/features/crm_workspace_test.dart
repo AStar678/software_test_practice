@@ -1757,6 +1757,183 @@ void main() {
     );
   });
 
+  testWidgets(
+    'bulk grants share scope and multiple actions and supplement names',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final backend = FakeBackend();
+      backend.on(
+        'GET',
+        '/crm/customers',
+        (_) => FakeResponse({
+          'items': [
+            {'id': 'c1', 'name': '客户甲', 'kind': 'company'},
+          ],
+        }),
+      );
+      backend.on(
+        'GET',
+        '/crm/grants',
+        (_) => FakeResponse({
+          'employees': [
+            {'id': 'u1', 'displayName': '员工甲', 'teamName': '原画组'},
+            {'id': 'u2', 'displayName': '员工乙', 'teamName': '分镜组'},
+            {'id': 'u3', 'displayName': '员工丙', 'teamName': '合成组'},
+          ],
+          'items': [],
+        }),
+      );
+      backend.on('PUT', '/crm/grants', (_) => FakeResponse({}));
+      final container = buildTestContainer(
+        backend: backend,
+        user: employeeUser(role: 'founder'),
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(wrapWithScope(container, const CrmGrantsView()));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '员工');
+      await tester.pumpAndSettle();
+      for (final name in ['员工甲', '员工乙', '员工丙']) {
+        await tester.tap(find.text(name).last);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('下一步'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('客户甲'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('跟进日志').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('新增'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存授权'));
+      await tester.pumpAndSettle();
+      expect(backend.requestsFor('PUT', '/crm/grants'), isEmpty);
+      await tester.tap(find.text('同时授予客户名称查看权'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存授权'));
+      await tester.pumpAndSettle();
+      final grants =
+          backend.requestsFor('PUT', '/crm/grants').single.jsonBody['grants']
+              as List;
+      expect(grants.length, 9);
+      for (final id in ['u1', 'u2', 'u3']) {
+        final rows = grants
+            .where((grant) => grant['employeeId'] == id)
+            .toList();
+        expect(rows.every((grant) => grant['customerId'] == 'c1'), isTrue);
+        expect(
+          rows
+              .where((grant) => grant['category'] == 'follow_up')
+              .map((grant) => grant['action']),
+          ['read', 'create'],
+        );
+        expect(
+          rows.singleWhere(
+            (grant) => grant['category'] == 'profile',
+          )['supplementName'],
+          isTrue,
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'current grants filter employee IDs and preserve picker tree order',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final backend = FakeBackend();
+      backend.on(
+        'GET',
+        '/crm/grants',
+        (_) => FakeResponse({
+          'employees': [
+            {
+              'id': 'u1',
+              'displayName': '同名员工',
+              'departmentName': '制作部',
+              'teamName': '原画组',
+            },
+            {
+              'id': 'u2',
+              'displayName': '同名员工',
+              'departmentName': '策划部',
+              'teamName': '研究组',
+            },
+            {
+              'id': 'u3',
+              'displayName': '其他员工',
+              'departmentName': '制作部',
+              'teamName': '分镜组',
+            },
+          ],
+          'profileFields': [
+            {'key': 'name', 'label': '客户名称'},
+          ],
+          'items': [
+            for (final (id, employee, customer) in [
+              ('g2', 'u2', '客户甲'),
+              ('g1', 'u1', '客户甲'),
+              ('g3', 'u3', '客户乙'),
+            ])
+              {
+                'id': id,
+                'employeeId': employee,
+                'customerName': customer,
+                'category': 'profile',
+                'fieldKey': 'name',
+                'action': 'read',
+                'active': true,
+              },
+          ],
+        }),
+      );
+      final container = buildTestContainer(
+        backend: backend,
+        user: employeeUser(role: 'founder'),
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        wrapWithScope(container, const CrmGrantsView(current: true)),
+      );
+      await tester.pumpAndSettle();
+      final first = find.byKey(const ValueKey('crm-grant-employee-u1'));
+      final last = find.byKey(const ValueKey('crm-grant-employee-u2'));
+      expect(
+        tester.getTopLeft(first).dy,
+        lessThan(tester.getTopLeft(find.textContaining('其他员工 · 制作部')).dy),
+      );
+      expect(
+        tester.getTopLeft(find.textContaining('其他员工 · 制作部')).dy,
+        lessThan(tester.getTopLeft(last).dy),
+      );
+      await tester.tap(find.text('按员工筛选'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, '搜索员工'), '原画组');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('同名员工').last);
+      await tester.pumpAndSettle();
+      expect(first, findsOneWidget);
+      expect(last, findsNothing);
+      expect(find.textContaining('客户乙'), findsNothing);
+      await tester.enterText(find.widgetWithText(TextField, '搜索员工'), '研究组');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('同名员工').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, '按客户筛选'), '客户甲');
+      await tester.pumpAndSettle();
+      expect(first, findsOneWidget);
+      expect(last, findsOneWidget);
+      expect(tester.getTopLeft(first).dy, lessThan(tester.getTopLeft(last).dy));
+      await tester.enterText(find.widgetWithText(TextField, '按客户筛选'), '客户乙');
+      await tester.pumpAndSettle();
+      expect(find.text('暂无当前生效授权'), findsOneWidget);
+    },
+  );
+
   testWidgets('grant pickers submit and display company time as UTC instants', (
     tester,
   ) async {
@@ -1981,7 +2158,10 @@ void main() {
       );
     await tester.pumpAndSettle();
     expect(find.textContaining('联系电话'), findsOneWidget);
-    await tester.tap(find.byTooltip('撤销').first);
+    await tester.tap(find.descendant(
+      of: find.ancestor(of: find.textContaining('客户名称 · 查看'), matching: find.byType(ListTile)),
+      matching: find.byTooltip('撤销'),
+    ));
     await tester.pumpAndSettle();
     expect(revoked, isTrue);
     expect(find.textContaining('联系电话'), findsNothing);

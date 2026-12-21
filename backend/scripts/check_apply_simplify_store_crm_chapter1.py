@@ -156,13 +156,20 @@ def add_legacy_store_rows(name):
         f"INSERT INTO customer_source_cards(organization_id,id,customer_id,source_key,summary_json,created_by) "
         f"VALUES('{org}','{card}','{customer}','{source}',"
         f"'{{\"col_saved\":\"80.00\",\"col_activity\":3,\"col_expiry\":\"2027-06-18\"}}','{founder}')")
+    business_date = dt.date.fromisoformat(db.rows("SELECT business_date FROM demo_database_identity")[0][0])
+    new_order_time = business_date.isoformat() + "T09:00:00"
+    # Explicit historical non-store data keeps this fixture useful with the current, store-only seed.
+    db.server_side(
+        f"INSERT INTO customer_source_cards(organization_id,id,customer_id,source_key,summary_json,created_by) "
+        f"VALUES('{org}','legacy-annual-card','{customer}','annual_pass',"
+        f"'{{\"membership_type\":\"历史演示年卡\"}}','{founder}')")
     legacy_details = [
         ("legacy-store-detail-duplicate", "DEMO-ORDER-001",
          '{"col_order":"DEMO-ORDER-001","col_goods":"演出画册","col_paid":"128.00",'
          '"col_time":"2026-12-15T10:00:00","col_status":"已支付","col_orderstatus":"已完成"}'),
         ("legacy-store-detail-new", "DEMO-ORDER-003",
          '{"col_order":"DEMO-ORDER-003","col_goods":"联名礼盒","col_paid":"200.00",'
-         '"col_time":"2026-12-19T09:00:00","col_status":"已支付","col_orderstatus":"待发货"}')]
+         f'"col_time":"{new_order_time}","col_status":"已支付","col_orderstatus":"待发货"}}')]
     for detail_id, key, data in legacy_details:
         db.server_side(
             f"INSERT INTO customer_source_details(organization_id,id,card_id,detail_key,data_json,created_by) "
@@ -264,6 +271,7 @@ def main():
         ft, et, at = founder["token"], employee["token"], admin["token"]
         employee_id = employee["user"]["id"]
         customer_id = "97aba1ef-c1d9-36c0-8949-c110c41e6429"
+        business_date = dt.date.fromisoformat(db.rows("SELECT business_date FROM demo_database_identity")[0][0])
 
         status, summary = call(base, "GET", "/api/v1/crm/summary", ft)
         check("CRM catalogue exposes only store and fixed grantable fields",
@@ -310,10 +318,10 @@ def main():
             check("grant store field " + field, status == 200, result)
         status, detail = call(base, "GET", f"/api/v1/crm/customers/{customer_id}", et)
         check("summary appears only after every calculation dependency is readable",
-              detail["storeSummary"].get("memberExpiry") == "2027-06-18"
+              detail["storeSummary"].get("memberExpiry") == (business_date + dt.timedelta(days=180)).isoformat()
               and detail["storeSummary"].get("paidOrderCount") == 3
               and detail["storeSummary"].get("paidTotal") == "384.00"
-              and detail["storeSummary"].get("latestOrderAt") == "2026-12-19T09:00:00"
+              and detail["storeSummary"].get("latestOrderAt") == business_date.isoformat() + "T09:00:00"
               and detail["storeSummary"]["latestOrder"] ==
                   {"goodsInfo": "联名礼盒", "paidAmount": "200.00", "orderStatus": "待发货"},
               detail["storeSummary"])

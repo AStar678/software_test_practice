@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pandora_employee/core/router/navigation_targets.dart';
@@ -118,6 +119,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('我的下属'), findsOneWidget);
   });
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('我的通知菜单分隔线 $platform', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      try {
+        await pump(tester, FakeBackend(), const MePage());
+        String? tileTitle(Widget child) =>
+            child is ListTile && child.title is Text
+                ? (child.title as Text).data
+                : null;
+        final menu = tester.widget<Column>(find.byWidgetPredicate(
+          (widget) => widget is Column &&
+              widget.children.any((child) => tileTitle(child) == '通知中心'),
+        ));
+        final children = menu.children;
+        final index = children.indexWhere((child) => tileTitle(child) == '通知中心');
+        expect(children[index + 1], isA<Divider>());
+        expect((children[index + 1] as Divider).height, 1);
+        if (platform == TargetPlatform.android) {
+          expect(tileTitle(children[index + 2]), '手机推送');
+          expect(children[index + 3], isA<Divider>());
+          expect(tileTitle(children[index + 4]), '修改密码');
+        } else {
+          expect(find.text('手机推送'), findsNothing);
+          expect(tileTitle(children[index + 2]), '修改密码');
+        }
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
 
   testWidgets('下属日志只读但保留评论，历史通知任务无业务入口', (tester) async {
     final backend = FakeBackend();

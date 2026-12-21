@@ -9,9 +9,8 @@ The command owns a short-lived packaged service; it does not touch the normal ap
 Phase-two demo identities: founder `13800000001 / 111`; administrator `admin / 111`;
 HR employee `13800000004 / 111` (seeded HR access); ordinary employee
 `13800000005 / 111` (no HR access until granted). The synthetic business data covers a
-personal annual pass, two company customers, a pending service, a happened order, a visit,
-a two-customer salon, scoped customer/business grants, expiring/expired/renewed/open HR
-contracts and PDF attachments. Normal startup/upgrade never creates these examples.
+fixed-store orders and customer summaries, scoped CRM grants and follow-up logs,
+expiring/expired/renewed/open HR contracts and PDF attachments. Normal startup/upgrade never creates these examples.
 """
 from __future__ import annotations
 import argparse
@@ -27,7 +26,7 @@ from migration_precheck import BASE, Mysql, DEFAULT_OPTION_FILE, cell
 from fixed_model_fixture import quote
 
 # Must match DemoSeed.MANIFEST: older stored demos are intentionally rejected, never upgraded in place.
-SUPPORTED_MANIFEST = 8
+SUPPORTED_MANIFEST = 9
 
 
 def database_env():

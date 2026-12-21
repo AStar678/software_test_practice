@@ -69,11 +69,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final (size, scale) in [
-    (const Size(390, 640), 1.0),
-    (const Size(320, 568), 1.5),
+  for (final (size, scale, eventCount) in [
+    (const Size(390, 640), 1.0, 3),
+    (const Size(320, 568), 1.5, 3),
+    (const Size(390, 844), 1.0, 0),
   ]) {
-    testWidgets('首页 ${size.width}×${size.height} 字号 $scale 半屏事项与双层滚动', (
+    testWidgets('首页 ${size.width}×${size.height} 字号 $scale 动态事项与双层滚动', (
       tester,
     ) async {
       tester.view.physicalSize = size;
@@ -90,7 +91,7 @@ void main() {
         '/home',
         (_) => FakeResponse({
           'companyItems': [
-            for (var index = 1; index <= 3; index++)
+            for (var index = 1; index <= eventCount; index++)
               {'id': 'event$index', 'body': '公司事件 $index\n第二行正文'},
           ],
           'assignedTasks': [],
@@ -166,11 +167,21 @@ void main() {
       expect(viewport.top, tester.getRect(find.byType(AppBar)).bottom);
       expect(viewport.bottom, tester.getRect(find.byType(NavigationBar)).top);
       expect(outerPosition.maxScrollExtent, greaterThan(0));
+      final initial = tester.getRect(section);
+      expect(initial.bottom, closeTo(viewport.bottom, 0.01));
+      if (eventCount == 0) {
+        expect(initial.height, greaterThan(viewport.height / 2));
+      }
+      if (innerPosition.viewportDimension > 0) {
+        expect(tester.getRect(dateScroll).bottom, closeTo(viewport.bottom, 0.01));
+      }
       await scrollToBottom();
       final sectionRect = tester.getRect(section);
-      expect(sectionRect.height, lessThanOrEqualTo(viewport.height / 2));
-      expect(sectionRect.top, greaterThanOrEqualTo(viewport.top));
-      expect(sectionRect.bottom, lessThanOrEqualTo(viewport.bottom));
+      expect(sectionRect.height, greaterThan(initial.height));
+      expect(sectionRect.top, closeTo(viewport.top, 0.01));
+      expect(sectionRect.bottom, closeTo(viewport.bottom, 0.01));
+      expect(tester.getRect(dateScroll).bottom, closeTo(viewport.bottom, 0.01));
+      expect(innerPosition.viewportDimension, closeTo(tester.getSize(dateScroll).height, 0.01));
       for (final target in [title, add, previous, month, next, today]) {
         final rect = tester.getRect(target);
         expect(rect.left, greaterThanOrEqualTo(sectionRect.left));
@@ -194,7 +205,7 @@ void main() {
 
       for (final dragStart in [title, today]) {
         final innerOffset = innerPosition.pixels;
-        await tester.drag(dragStart, const Offset(0, 160));
+        await tester.drag(dragStart, Offset(0, viewport.height));
         await tester.pumpAndSettle();
         expect(outerPosition.pixels, 0);
         expect(innerPosition.pixels, innerOffset);

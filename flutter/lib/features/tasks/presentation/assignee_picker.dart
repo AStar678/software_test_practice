@@ -145,12 +145,7 @@ class _AssigneePickerState extends State<AssigneePicker> {
   }
 
   Widget _tree(List<PersonSummary> people) {
-    final departments = <String, Map<String, List<PersonSummary>>>{};
-    for (final person in people) {
-      final department = _label(person.departmentName, '未分组部门');
-      final team = _label(person.teamName, '未分组团队');
-      departments.putIfAbsent(department, () => <String, List<PersonSummary>>{}).putIfAbsent(team, () => <PersonSummary>[]).add(person);
-    }
+    final departments = _assigneeDepartments(people);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -252,11 +247,28 @@ class _AssigneePickerState extends State<AssigneePicker> {
     );
   }
 
-  static String _label(String? value, String fallback) {
+}
+
+Map<String, Map<String, List<PersonSummary>>> _assigneeDepartments(List<PersonSummary> people) {
+  String label(String? value, String fallback) {
     final text = value?.trim() ?? '';
     return text.isEmpty ? fallback : text;
   }
+  final departments = <String, Map<String, List<PersonSummary>>>{};
+  for (final person in people) {
+    final department = label(person.departmentName, '未分组部门');
+    final team = label(person.teamName, '未分组团队');
+    departments.putIfAbsent(department, () => <String, List<PersonSummary>>{})
+        .putIfAbsent(team, () => <PersonSummary>[]).add(person);
+  }
+  return departments;
 }
+
+/// The same department, team and employee order used by the picker.
+List<PersonSummary> assigneeTreeOrder(List<PersonSummary> people) => [
+  for (final teams in _assigneeDepartments(people).values)
+    for (final members in teams.values) ...members,
+];
 
 class _SelectedRow extends StatelessWidget {
   const _SelectedRow({

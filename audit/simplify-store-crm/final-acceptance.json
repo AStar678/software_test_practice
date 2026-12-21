@@ -1,0 +1,185 @@
+{
+  "checks": [
+    {
+      "check": "explicit preparation is repeatable with the current manifest",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "retired synthetic business records, membership and permissions are absent",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "ordinary startup upgrades an empty database without synthetic identities or customers",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "Socrates can read Qinghe name and linked tasks with no edit authority",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "demo contains twelve distinct follow-up logs including long text",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "delivered file previews two customers and four orders",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "both customer kinds can be confirmed in the delivered workbook",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "real administrator confirms the actual workbook",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "personal summary counts two paid orders and one cumulative value",
+      "pass": true,
+      "evidence": {
+        "memberExpiry": "2027-06-30",
+        "membershipStatus": "active",
+        "memberNote": "合成个人会员",
+        "memberSaved": "80.00",
+        "activityCount": 3,
+        "noWinCount": 1,
+        "paidOrderCount": 2,
+        "paidTotal": "300.00",
+        "latestOrderAt": "2026-12-02T15:30",
+        "latestOrder": {
+          "goodsInfo": "联名礼盒",
+          "paidAmount": "200.00",
+          "orderStatus": "待发货"
+        }
+      }
+    },
+    {
+      "check": "company summary excludes the unpaid order",
+      "pass": true,
+      "evidence": {
+        "memberExpiry": "2026-06-30",
+        "membershipStatus": "expired",
+        "memberNote": "合成企业会员",
+        "memberSaved": "20.00",
+        "activityCount": 1,
+        "noWinCount": 0,
+        "paidOrderCount": 1,
+        "paidTotal": "180.00",
+        "latestOrderAt": "2026-12-04T09:00",
+        "latestOrder": {
+          "goodsInfo": "团体礼盒",
+          "paidAmount": "180.00",
+          "orderStatus": "已完成"
+        }
+      }
+    },
+    {
+      "check": "reupload detects all four unchanged orders",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "confirm reimport does not duplicate orders",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "seed short and indefinite name grants",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "missing name coverage fails the whole batch",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "missing employee rolls back every earlier write",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "deactivated selected employee causes all earlier rows to roll back",
+      "pass": true,
+      "evidence": {
+        "status": 404,
+        "code": "EMPLOYEE_NOT_FOUND"
+      }
+    },
+    {
+      "check": "contradictory duplicate grant fails atomically",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "invalid time interval is atomic",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "oversized request is rejected without writes",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "one transaction grants three employees both follow-up actions",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "same operation key replays without duplicate audit writes",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "all employees share actions and finite expiry, existing indefinite name is preserved",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "each selected employee can read and create only in the granted customer",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "each selected employee can read and create only in the granted customer",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "each selected employee can read and create only in the granted customer",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "a scheduled future name grant can be saved",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "disjoint name validity is rejected without silently broadening permissions",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "revoking name removes dependent active grants",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "a valid batch beyond the former 200-row limit commits in one request",
+      "pass": true,
+      "evidence": {
+        "rows": 210,
+        "status": 200
+      }
+    }
+  ]
+}
