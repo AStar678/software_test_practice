@@ -1,0 +1,195 @@
+{
+  "updated": "2026-12-22T13:40:13.205979+00:00",
+  "checks": [
+    {
+      "check": "administrator HTML references split local CSS and business modules",
+      "pass": true,
+      "evidence": [
+        "admin/admin.css",
+        "admin/core.js",
+        "admin/employees.js",
+        "admin/organization.js",
+        "admin/company.js",
+        "admin/hr.js",
+        "admin/store-import.js",
+        "admin/boot.js"
+      ]
+    },
+    {
+      "check": "administrator HTML has no inline style or inline business script block",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/admin.css exists and is served from the repository root",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/admin.css is explicitly covered by Maven packaging",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/core.js exists and is served from the repository root",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/core.js is explicitly covered by Maven packaging",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/employees.js exists and is served from the repository root",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/employees.js is explicitly covered by Maven packaging",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/organization.js exists and is served from the repository root",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/organization.js is explicitly covered by Maven packaging",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/company.js exists and is served from the repository root",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/company.js is explicitly covered by Maven packaging",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/hr.js exists and is served from the repository root",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/hr.js is explicitly covered by Maven packaging",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/store-import.js exists and is served from the repository root",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/store-import.js is explicitly covered by Maven packaging",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/boot.js exists and is served from the repository root",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/boot.js is explicitly covered by Maven packaging",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/admin.css is packed byte-identical in the JAR",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/core.js is packed byte-identical in the JAR",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/employees.js is packed byte-identical in the JAR",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/organization.js is packed byte-identical in the JAR",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/company.js is packed byte-identical in the JAR",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/hr.js is packed byte-identical in the JAR",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/store-import.js is packed byte-identical in the JAR",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/boot.js is packed byte-identical in the JAR",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "retired root import script is absent after a clean package",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "running service serves the split administrator page",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/admin.css loads over the real service",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/core.js loads over the real service",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/employees.js loads over the real service",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/organization.js loads over the real service",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/company.js loads over the real service",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/hr.js loads over the real service",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/store-import.js loads over the real service",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "admin/boot.js loads over the real service",
+      "pass": true,
+      "evidence": null
+    }
+  ],
+  "result": "PASS"
+}

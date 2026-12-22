@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-13T03:38:28.049110+00:00",
+  "updated": "2026-12-22T13:41:08.149431+00:00",
   "checks": [
     {
       "check": "empty migration chain applies V49 and V50",
@@ -7,12 +7,17 @@
       "evidence": ""
     },
     {
-      "check": "empty migration chain records V49 and V50",
+      "check": "empty migration chain records V49, V50 and V58",
       "pass": true,
       "evidence": null
     },
     {
-      "check": "empty migration creates terms and event tables",
+      "check": "empty migration creates terms, event and supplement tables",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "empty migration allows DOCX contract attachments",
       "pass": true,
       "evidence": null
     },
@@ -27,12 +32,17 @@
       "evidence": ""
     },
     {
-      "check": "V42 migration chain records V49 and V50",
+      "check": "V42 migration chain records V49, V50 and V58",
       "pass": true,
       "evidence": null
     },
     {
-      "check": "V42 migration creates terms and event tables",
+      "check": "V42 migration creates terms, event and supplement tables",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "V42 migration allows DOCX contract attachments",
       "pass": true,
       "evidence": null
     },
@@ -47,12 +57,17 @@
       "evidence": ""
     },
     {
-      "check": "V48 migration chain records V49 and V50",
+      "check": "V48 migration chain records V49, V50 and V58",
       "pass": true,
       "evidence": null
     },
     {
-      "check": "V48 migration creates terms and event tables",
+      "check": "V48 migration creates terms, event and supplement tables",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "V48 migration allows DOCX contract attachments",
       "pass": true,
       "evidence": null
     },
@@ -66,7 +81,7 @@
       "pass": true,
       "evidence": {
         "hasFounder": true,
-        "templateVersion": "v1",
+        "templateVersion": "v2",
         "hasEffectiveHr": false,
         "activeEmployees": 11
       }
@@ -76,19 +91,19 @@
       "pass": true,
       "evidence": {
         "mustChangePassword": true,
-        "userId": "46e8c0a9-0c62-47c3-874a-20035d7e9a2c",
+        "userId": "6ba8390b-59ce-4dc8-98cd-29af0896328a",
         "rowVersion": 2,
-        "contractId": "8611ebde-8286-4d59-9022-cc16e969c276",
+        "contractId": "905ab840-4fb1-4399-8468-c749519e87f9",
         "hrAccessGranted": true,
-        "initialPassword": "TC37Q2fwFbdAp6%="
+        "initialPassword": "Qacs3LmCk+fN8qC@"
       }
     },
     {
       "check": "first-HR retry replays the account without a second password",
       "pass": true,
       "evidence": {
-        "userId": "46e8c0a9-0c62-47c3-874a-20035d7e9a2c",
-        "contractId": "8611ebde-8286-4d59-9022-cc16e969c276",
+        "userId": "6ba8390b-59ce-4dc8-98cd-29af0896328a",
+        "contractId": "905ab840-4fb1-4399-8468-c749519e87f9",
         "rowVersion": 2,
         "hrAccessGranted": true,
         "mustChangePassword": true
@@ -103,12 +118,12 @@
       "check": "first HR can log in after changing the initial password",
       "pass": true,
       "evidence": {
-        "token": "YX9q9jH_UQDPQWslk8TnUNGnG6P0gKChLMGhSEfTBH4",
+        "token": "RCrnH66Wmh1AvpHJT28whi63nkklwCLl57okobsXlWk",
         "tokenType": "Bearer",
-        "expiresAt": "2026-12-13T11:38:13.091910428Z",
+        "expiresAt": "2026-12-22T21:40:52.914620932Z",
         "sessionPurpose": "hr",
         "user": {
-          "id": "46e8c0a9-0c62-47c3-874a-20035d7e9a2c",
+          "id": "6ba8390b-59ce-4dc8-98cd-29af0896328a",
           "organizationId": "fixture-company",
           "displayName": "首位人事",
           "active": true,
@@ -123,10 +138,10 @@
             "create_task"
           ],
           "scopes": {
-            "log_read": "self",
             "task_dispatch": "company",
             "profile_read": "self",
-            "task_view": "self"
+            "task_view": "self",
+            "log_read": "self"
           },
           "authzVersion": 2,
           "mustChangePassword": false
@@ -135,14 +150,40 @@
       }
     },
     {
+      "check": "expiry?days=30 requires effective renewal coverage on the day after expiry",
+      "pass": true,
+      "evidence": {
+        "early-end": true,
+        "exact-coverage": false,
+        "late-start": true,
+        "open-ended": false,
+        "amended-end": true,
+        "termination-on-coverage-day": true,
+        "termination-after-coverage-day": false
+      }
+    },
+    {
+      "check": "sms/preview requires effective renewal coverage on the day after expiry",
+      "pass": true,
+      "evidence": {
+        "early-end": true,
+        "exact-coverage": false,
+        "late-start": true,
+        "open-ended": false,
+        "amended-end": true,
+        "termination-on-coverage-day": true,
+        "termination-after-coverage-day": false
+      }
+    },
+    {
       "check": "authorized HR onboarding creates employee and signed contract",
       "pass": true,
       "evidence": {
         "mustChangePassword": true,
-        "userId": "69922b58-7f94-453c-8adb-5581fc0d5808",
+        "userId": "708a2cee-804b-4200-872e-8c43c40617aa",
         "rowVersion": 2,
-        "contractId": "39536a56-4c24-4d48-9ae4-f4f5b7f42b4f",
-        "initialPassword": "guP6b&dLNjq%Z-#n"
+        "contractId": "aedcd949-77d7-4c70-a01a-ea56bc2f163c",
+        "initialPassword": "Fj@6wZ5HZvuUjydr"
       }
     },
     {
@@ -162,16 +203,16 @@
       "check": "administrator cannot read the HR contract workspace",
       "pass": true,
       "evidence": {
-        "code": "HR_SESSION_REQUIRED",
-        "message": "请使用员工人事入口登录后访问"
+        "message": "请使用员工人事入口登录后访问",
+        "code": "HR_SESSION_REQUIRED"
       }
     },
     {
       "check": "HR cannot read the administrator employee API",
       "pass": true,
       "evidence": {
-        "code": "HR_SESSION_SCOPE_LIMITED",
-        "message": "人事会话只能访问人事工作区和本人账号"
+        "message": "人事会话只能访问人事工作区和本人账号",
+        "code": "HR_SESSION_SCOPE_LIMITED"
       }
     },
     {
@@ -183,7 +224,7 @@
       }
     },
     {
-      "check": "HR can download the versioned contract template",
+      "check": "HR can download the versioned DOCX contract template",
       "pass": true,
       "evidence": null
     },
@@ -191,19 +232,19 @@
       "check": "the new contract exposes a signed original and an effective term",
       "pass": true,
       "evidence": {
-        "id": "39536a56-4c24-4d48-9ae4-f4f5b7f42b4f",
-        "employeeId": "69922b58-7f94-453c-8adb-5581fc0d5808",
+        "id": "aedcd949-77d7-4c70-a01a-ea56bc2f163c",
+        "employeeId": "708a2cee-804b-4200-872e-8c43c40617aa",
         "contractCode": "DAILY-HR-1",
-        "startDate": "2026-12-13",
-        "endDate": "2028-11-12",
+        "startDate": "2026-12-22",
+        "endDate": "2028-11-21",
         "renewalOfContractId": null,
         "rowVersion": 1,
-        "createdAt": "2026-12-13T03:38:13.344907Z",
-        "updatedAt": "2026-12-13T03:38:13.344907Z",
+        "createdAt": "2026-12-22T13:40:54.073205Z",
+        "updatedAt": "2026-12-22T13:40:54.073205Z",
         "displayName": "日常入职",
         "attachments": [
           {
-            "id": "a97520c2-5589-4ff3-aa78-8144644f8be7",
+            "id": "c31eb891-3c07-48bf-b90c-ab7fd5a5589e",
             "fileName": "contract.pdf",
             "contentType": "application/pdf",
             "materialType": "signed_contract",
@@ -213,20 +254,36 @@
             "supersededByAttachmentId": null,
             "byteSize": 125,
             "sha256": "034360b8929e7273d543cf892ed752d6f6add7cf407ab271cbdd5a6d290fe5a0",
-            "createdAt": "2026-12-13T03:38:13.345321Z"
+            "createdAt": "2026-12-22T13:40:54.073584Z"
           }
         ],
+        "supplements": {
+          "workContent": null,
+          "workLocation": null,
+          "probationPeriod": null,
+          "probationSalary": null,
+          "regularSalary": null,
+          "salaryStructure": null,
+          "payDay": null,
+          "workingHours": null,
+          "leaveArrangement": null,
+          "socialInsurance": null,
+          "benefits": null,
+          "laborProtection": null,
+          "otherTerms": null,
+          "signingDate": null
+        },
         "events": [],
         "terms": [
           {
-            "id": "b33fa193-a441-4552-af01-8c54d368ed29",
-            "effectiveDate": "2026-12-13",
-            "endDate": "2028-11-12",
+            "id": "49672741-d0d9-4904-bbe9-9992273921a6",
+            "effectiveDate": "2026-12-22",
+            "endDate": "2028-11-21",
             "openEnded": false,
             "terminationDate": null,
             "terminationReason": null,
             "rowVersion": 1,
-            "updatedAt": "2026-12-13T03:38:13.345601Z"
+            "updatedAt": "2026-12-22T13:40:54.074200Z"
           }
         ]
       }
@@ -235,19 +292,19 @@
       "check": "a reasoned registration correction is appended and the current record updates",
       "pass": true,
       "evidence": {
-        "id": "39536a56-4c24-4d48-9ae4-f4f5b7f42b4f",
-        "employeeId": "69922b58-7f94-453c-8adb-5581fc0d5808",
+        "id": "aedcd949-77d7-4c70-a01a-ea56bc2f163c",
+        "employeeId": "708a2cee-804b-4200-872e-8c43c40617aa",
         "contractCode": "DAILY-HR-1A",
-        "startDate": "2026-12-13",
-        "endDate": "2028-11-12",
+        "startDate": "2026-12-22",
+        "endDate": "2028-11-21",
         "renewalOfContractId": null,
         "rowVersion": 2,
-        "createdAt": "2026-12-13T03:38:13.344907Z",
-        "updatedAt": "2026-12-13T03:38:13.418714Z",
+        "createdAt": "2026-12-22T13:40:54.073205Z",
+        "updatedAt": "2026-12-22T13:40:54.136861Z",
         "displayName": "日常入职",
         "attachments": [
           {
-            "id": "a97520c2-5589-4ff3-aa78-8144644f8be7",
+            "id": "c31eb891-3c07-48bf-b90c-ab7fd5a5589e",
             "fileName": "contract.pdf",
             "contentType": "application/pdf",
             "materialType": "signed_contract",
@@ -257,31 +314,47 @@
             "supersededByAttachmentId": null,
             "byteSize": 125,
             "sha256": "034360b8929e7273d543cf892ed752d6f6add7cf407ab271cbdd5a6d290fe5a0",
-            "createdAt": "2026-12-13T03:38:13.345321Z"
+            "createdAt": "2026-12-22T13:40:54.073584Z"
           }
         ],
+        "supplements": {
+          "workContent": null,
+          "workLocation": null,
+          "probationPeriod": null,
+          "probationSalary": null,
+          "regularSalary": null,
+          "salaryStructure": null,
+          "payDay": null,
+          "workingHours": null,
+          "leaveArrangement": null,
+          "socialInsurance": null,
+          "benefits": null,
+          "laborProtection": null,
+          "otherTerms": null,
+          "signingDate": null
+        },
         "events": [
           {
-            "id": "614791f5-ffe5-4498-8500-607b0fa942dd",
+            "id": "5eba393f-d444-46f6-bd4b-6afc93156ae3",
             "eventType": "registration_correction",
             "reason": "登记更正",
             "effectiveDate": null,
-            "beforeJson": "{\"endDate\": \"2028-11-12\", \"startDate\": \"2026-12-13\", \"contractCode\": \"DAILY-HR-1\"}",
-            "afterJson": "{\"endDate\": \"2028-11-12\", \"startDate\": \"2026-12-13\", \"contractCode\": \"DAILY-HR-1A\"}",
+            "beforeJson": "{\"endDate\": \"2028-11-21\", \"startDate\": \"2026-12-22\", \"contractCode\": \"DAILY-HR-1\"}",
+            "afterJson": "{\"endDate\": \"2028-11-21\", \"startDate\": \"2026-12-22\", \"contractCode\": \"DAILY-HR-1A\"}",
             "attachmentId": null,
-            "createdAt": "2026-12-13T03:38:13.419683Z"
+            "createdAt": "2026-12-22T13:40:54.137756Z"
           }
         ],
         "terms": [
           {
-            "id": "b33fa193-a441-4552-af01-8c54d368ed29",
-            "effectiveDate": "2026-12-13",
-            "endDate": "2028-11-12",
+            "id": "49672741-d0d9-4904-bbe9-9992273921a6",
+            "effectiveDate": "2026-12-22",
+            "endDate": "2028-11-21",
             "openEnded": false,
             "terminationDate": null,
             "terminationReason": null,
             "rowVersion": 2,
-            "updatedAt": "2026-12-13T03:38:13.419123Z"
+            "updatedAt": "2026-12-22T13:40:54.137243Z"
           }
         ]
       }
@@ -298,19 +371,19 @@
       "check": "an amendment keeps the original material and adds a future effective term",
       "pass": true,
       "evidence": {
-        "id": "39536a56-4c24-4d48-9ae4-f4f5b7f42b4f",
-        "employeeId": "69922b58-7f94-453c-8adb-5581fc0d5808",
+        "id": "aedcd949-77d7-4c70-a01a-ea56bc2f163c",
+        "employeeId": "708a2cee-804b-4200-872e-8c43c40617aa",
         "contractCode": "DAILY-HR-1A",
-        "startDate": "2026-12-13",
-        "endDate": "2028-11-12",
+        "startDate": "2026-12-22",
+        "endDate": "2028-11-21",
         "renewalOfContractId": null,
         "rowVersion": 3,
-        "createdAt": "2026-12-13T03:38:13.344907Z",
-        "updatedAt": "2026-12-13T03:38:13.457686Z",
+        "createdAt": "2026-12-22T13:40:54.073205Z",
+        "updatedAt": "2026-12-22T13:40:54.167786Z",
         "displayName": "日常入职",
         "attachments": [
           {
-            "id": "a97520c2-5589-4ff3-aa78-8144644f8be7",
+            "id": "c31eb891-3c07-48bf-b90c-ab7fd5a5589e",
             "fileName": "contract.pdf",
             "contentType": "application/pdf",
             "materialType": "signed_contract",
@@ -320,64 +393,80 @@
             "supersededByAttachmentId": null,
             "byteSize": 125,
             "sha256": "034360b8929e7273d543cf892ed752d6f6add7cf407ab271cbdd5a6d290fe5a0",
-            "createdAt": "2026-12-13T03:38:13.345321Z"
+            "createdAt": "2026-12-22T13:40:54.073584Z"
           },
           {
-            "id": "f070bc68-6e36-4246-8065-b982d164ae4b",
+            "id": "42ca3e7b-24ac-4be6-9f81-1d1e8bf0763b",
             "fileName": "amend.pdf",
             "contentType": "application/pdf",
             "materialType": "amendment",
-            "effectiveDate": "2026-12-14",
+            "effectiveDate": "2026-12-23",
             "reason": "期限变更",
             "replacesAttachmentId": null,
             "supersededByAttachmentId": null,
             "byteSize": 125,
             "sha256": "034360b8929e7273d543cf892ed752d6f6add7cf407ab271cbdd5a6d290fe5a0",
-            "createdAt": "2026-12-13T03:38:13.455916Z"
+            "createdAt": "2026-12-22T13:40:54.166121Z"
           }
         ],
+        "supplements": {
+          "workContent": null,
+          "workLocation": null,
+          "probationPeriod": null,
+          "probationSalary": null,
+          "regularSalary": null,
+          "salaryStructure": null,
+          "payDay": null,
+          "workingHours": null,
+          "leaveArrangement": null,
+          "socialInsurance": null,
+          "benefits": null,
+          "laborProtection": null,
+          "otherTerms": null,
+          "signingDate": null
+        },
         "events": [
           {
-            "id": "614791f5-ffe5-4498-8500-607b0fa942dd",
+            "id": "5eba393f-d444-46f6-bd4b-6afc93156ae3",
             "eventType": "registration_correction",
             "reason": "登记更正",
             "effectiveDate": null,
-            "beforeJson": "{\"endDate\": \"2028-11-12\", \"startDate\": \"2026-12-13\", \"contractCode\": \"DAILY-HR-1\"}",
-            "afterJson": "{\"endDate\": \"2028-11-12\", \"startDate\": \"2026-12-13\", \"contractCode\": \"DAILY-HR-1A\"}",
+            "beforeJson": "{\"endDate\": \"2028-11-21\", \"startDate\": \"2026-12-22\", \"contractCode\": \"DAILY-HR-1\"}",
+            "afterJson": "{\"endDate\": \"2028-11-21\", \"startDate\": \"2026-12-22\", \"contractCode\": \"DAILY-HR-1A\"}",
             "attachmentId": null,
-            "createdAt": "2026-12-13T03:38:13.419683Z"
+            "createdAt": "2026-12-22T13:40:54.137756Z"
           },
           {
-            "id": "78c5f715-9385-4883-9de7-4535220343a8",
+            "id": "b03c2139-bf3a-4571-abc7-696a64181c62",
             "eventType": "term_amendment",
             "reason": "期限变更",
-            "effectiveDate": "2026-12-14",
+            "effectiveDate": "2026-12-23",
             "beforeJson": null,
-            "afterJson": "{\"openEnded\": false, \"newEndDate\": \"2029-09-08\"}",
-            "attachmentId": "f070bc68-6e36-4246-8065-b982d164ae4b",
-            "createdAt": "2026-12-13T03:38:13.456690Z"
+            "afterJson": "{\"openEnded\": false, \"newEndDate\": \"2029-09-17\"}",
+            "attachmentId": "42ca3e7b-24ac-4be6-9f81-1d1e8bf0763b",
+            "createdAt": "2026-12-22T13:40:54.166804Z"
           }
         ],
         "terms": [
           {
-            "id": "b33fa193-a441-4552-af01-8c54d368ed29",
-            "effectiveDate": "2026-12-13",
-            "endDate": "2028-11-12",
+            "id": "49672741-d0d9-4904-bbe9-9992273921a6",
+            "effectiveDate": "2026-12-22",
+            "endDate": "2028-11-21",
             "openEnded": false,
             "terminationDate": null,
             "terminationReason": null,
             "rowVersion": 2,
-            "updatedAt": "2026-12-13T03:38:13.419123Z"
+            "updatedAt": "2026-12-22T13:40:54.137243Z"
           },
           {
-            "id": "dc225c72-e1d3-4945-99f3-f8ca2e73dedf",
-            "effectiveDate": "2026-12-14",
-            "endDate": "2029-09-08",
+            "id": "ce7e42b5-c2df-4bdb-9993-25e6a415768a",
+            "effectiveDate": "2026-12-23",
+            "endDate": "2029-09-17",
             "openEnded": false,
             "terminationDate": null,
             "terminationReason": null,
             "rowVersion": 1,
-            "updatedAt": "2026-12-13T03:38:13.457484Z"
+            "updatedAt": "2026-12-22T13:40:54.167590Z"
           }
         ]
       }
@@ -386,19 +475,19 @@
       "check": "termination material records the effective termination and preserves the signed original",
       "pass": true,
       "evidence": {
-        "id": "39536a56-4c24-4d48-9ae4-f4f5b7f42b4f",
-        "employeeId": "69922b58-7f94-453c-8adb-5581fc0d5808",
+        "id": "aedcd949-77d7-4c70-a01a-ea56bc2f163c",
+        "employeeId": "708a2cee-804b-4200-872e-8c43c40617aa",
         "contractCode": "DAILY-HR-1A",
-        "startDate": "2026-12-13",
-        "endDate": "2028-11-12",
+        "startDate": "2026-12-22",
+        "endDate": "2028-11-21",
         "renewalOfContractId": null,
         "rowVersion": 4,
-        "createdAt": "2026-12-13T03:38:13.344907Z",
-        "updatedAt": "2026-12-13T03:38:13.476857Z",
+        "createdAt": "2026-12-22T13:40:54.073205Z",
+        "updatedAt": "2026-12-22T13:40:54.185716Z",
         "displayName": "日常入职",
         "attachments": [
           {
-            "id": "a97520c2-5589-4ff3-aa78-8144644f8be7",
+            "id": "c31eb891-3c07-48bf-b90c-ab7fd5a5589e",
             "fileName": "contract.pdf",
             "contentType": "application/pdf",
             "materialType": "signed_contract",
@@ -408,87 +497,103 @@
             "supersededByAttachmentId": null,
             "byteSize": 125,
             "sha256": "034360b8929e7273d543cf892ed752d6f6add7cf407ab271cbdd5a6d290fe5a0",
-            "createdAt": "2026-12-13T03:38:13.345321Z"
+            "createdAt": "2026-12-22T13:40:54.073584Z"
           },
           {
-            "id": "f070bc68-6e36-4246-8065-b982d164ae4b",
+            "id": "42ca3e7b-24ac-4be6-9f81-1d1e8bf0763b",
             "fileName": "amend.pdf",
             "contentType": "application/pdf",
             "materialType": "amendment",
-            "effectiveDate": "2026-12-14",
+            "effectiveDate": "2026-12-23",
             "reason": "期限变更",
             "replacesAttachmentId": null,
             "supersededByAttachmentId": null,
             "byteSize": 125,
             "sha256": "034360b8929e7273d543cf892ed752d6f6add7cf407ab271cbdd5a6d290fe5a0",
-            "createdAt": "2026-12-13T03:38:13.455916Z"
+            "createdAt": "2026-12-22T13:40:54.166121Z"
           },
           {
-            "id": "ef326d49-4725-4650-ac89-be875c9a3204",
+            "id": "e1b7e8e2-6098-4ef8-b795-18050422a1c4",
             "fileName": "termination.pdf",
             "contentType": "application/pdf",
             "materialType": "termination",
-            "effectiveDate": "2026-12-13",
+            "effectiveDate": "2026-12-22",
             "reason": "双方协商终止",
             "replacesAttachmentId": null,
             "supersededByAttachmentId": null,
             "byteSize": 125,
             "sha256": "034360b8929e7273d543cf892ed752d6f6add7cf407ab271cbdd5a6d290fe5a0",
-            "createdAt": "2026-12-13T03:38:13.475725Z"
+            "createdAt": "2026-12-22T13:40:54.185005Z"
           }
         ],
+        "supplements": {
+          "workContent": null,
+          "workLocation": null,
+          "probationPeriod": null,
+          "probationSalary": null,
+          "regularSalary": null,
+          "salaryStructure": null,
+          "payDay": null,
+          "workingHours": null,
+          "leaveArrangement": null,
+          "socialInsurance": null,
+          "benefits": null,
+          "laborProtection": null,
+          "otherTerms": null,
+          "signingDate": null
+        },
         "events": [
           {
-            "id": "614791f5-ffe5-4498-8500-607b0fa942dd",
+            "id": "5eba393f-d444-46f6-bd4b-6afc93156ae3",
             "eventType": "registration_correction",
             "reason": "登记更正",
             "effectiveDate": null,
-            "beforeJson": "{\"endDate\": \"2028-11-12\", \"startDate\": \"2026-12-13\", \"contractCode\": \"DAILY-HR-1\"}",
-            "afterJson": "{\"endDate\": \"2028-11-12\", \"startDate\": \"2026-12-13\", \"contractCode\": \"DAILY-HR-1A\"}",
+            "beforeJson": "{\"endDate\": \"2028-11-21\", \"startDate\": \"2026-12-22\", \"contractCode\": \"DAILY-HR-1\"}",
+            "afterJson": "{\"endDate\": \"2028-11-21\", \"startDate\": \"2026-12-22\", \"contractCode\": \"DAILY-HR-1A\"}",
             "attachmentId": null,
-            "createdAt": "2026-12-13T03:38:13.419683Z"
+            "createdAt": "2026-12-22T13:40:54.137756Z"
           },
           {
-            "id": "78c5f715-9385-4883-9de7-4535220343a8",
+            "id": "b03c2139-bf3a-4571-abc7-696a64181c62",
             "eventType": "term_amendment",
             "reason": "期限变更",
-            "effectiveDate": "2026-12-14",
+            "effectiveDate": "2026-12-23",
             "beforeJson": null,
-            "afterJson": "{\"openEnded\": false, \"newEndDate\": \"2029-09-08\"}",
-            "attachmentId": "f070bc68-6e36-4246-8065-b982d164ae4b",
-            "createdAt": "2026-12-13T03:38:13.456690Z"
+            "afterJson": "{\"openEnded\": false, \"newEndDate\": \"2029-09-17\"}",
+            "attachmentId": "42ca3e7b-24ac-4be6-9f81-1d1e8bf0763b",
+            "createdAt": "2026-12-22T13:40:54.166804Z"
           },
           {
-            "id": "70aba758-7d2b-4dc0-a2e8-2c49e65ba728",
+            "id": "eb77166e-3688-467f-b875-1385447faf38",
             "eventType": "termination",
             "reason": "双方协商终止",
-            "effectiveDate": "2026-12-13",
+            "effectiveDate": "2026-12-22",
             "beforeJson": null,
             "afterJson": "{\"openEnded\": false, \"newEndDate\": \"\"}",
-            "attachmentId": "ef326d49-4725-4650-ac89-be875c9a3204",
-            "createdAt": "2026-12-13T03:38:13.476525Z"
+            "attachmentId": "e1b7e8e2-6098-4ef8-b795-18050422a1c4",
+            "createdAt": "2026-12-22T13:40:54.185517Z"
           }
         ],
         "terms": [
           {
-            "id": "b33fa193-a441-4552-af01-8c54d368ed29",
-            "effectiveDate": "2026-12-13",
-            "endDate": "2028-11-12",
+            "id": "49672741-d0d9-4904-bbe9-9992273921a6",
+            "effectiveDate": "2026-12-22",
+            "endDate": "2028-11-21",
             "openEnded": false,
-            "terminationDate": "2026-12-13",
+            "terminationDate": "2026-12-22",
             "terminationReason": "双方协商终止",
             "rowVersion": 3,
-            "updatedAt": "2026-12-13T03:38:13.477268Z"
+            "updatedAt": "2026-12-22T13:40:54.186037Z"
           },
           {
-            "id": "dc225c72-e1d3-4945-99f3-f8ca2e73dedf",
-            "effectiveDate": "2026-12-14",
-            "endDate": "2029-09-08",
+            "id": "ce7e42b5-c2df-4bdb-9993-25e6a415768a",
+            "effectiveDate": "2026-12-23",
+            "endDate": "2029-09-17",
             "openEnded": false,
             "terminationDate": null,
             "terminationReason": null,
             "rowVersion": 1,
-            "updatedAt": "2026-12-13T03:38:13.457484Z"
+            "updatedAt": "2026-12-22T13:40:54.167590Z"
           }
         ]
       }
@@ -507,24 +612,239 @@
       "evidence": null
     },
     {
+      "check": "delivered DOCX example is recognized with staff and contract terms",
+      "pass": true,
+      "evidence": {
+        "fileName": "劳动合同识别示例.docx",
+        "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "byteSize": 38212,
+        "sha256": "4d0dafdf0eea8f258a0eaa807242971dc6e9eb50b831de5727bc7eb984347059",
+        "fields": {
+          "employeeName": "林晓岚",
+          "idCardNo": "110105199203040023",
+          "loginPhone": "13900000088",
+          "actualHireDate": "2026-12-01",
+          "contractCode": "DEMO-LC-2026-001",
+          "termType": "固定期限",
+          "contractStartDate": "2026-12-01",
+          "contractEndDate": "2029-11-30",
+          "workContent": "负责客户资料整理、门店运营支持及日常业务协作。",
+          "workLocation": "北京市朝阳区示例路88号",
+          "probationPeriod": "试用期3个月，自2026年12月1日至2027年2月28日。",
+          "probationSalary": "试用期工资为人民币8000元/月。",
+          "regularSalary": "正式工资为人民币10000元/月。",
+          "salaryStructure": "工资由基本工资、岗位工资和绩效工资构成。",
+          "payDay": "每月10日前发放上月工资。",
+          "workingHours": "标准工时制，每日工作8小时，每周工作40小时。",
+          "leaveArrangement": "依法享有法定节假日、休息日、年休假、婚假、产假等假期。",
+          "socialInsurance": "甲方依法为乙方缴纳基本养老保险、基本医疗保险、失业保险、工伤保险和生育保险。",
+          "benefits": "甲方按公司制度提供节日福利、体检及培训机会。",
+          "laborProtection": "甲方提供符合国家规定的劳动安全卫生条件和必要的劳动防护用品。",
+          "otherTerms": "双方应遵守公司依法制定的规章制度；未尽事宜按法律法规执行。",
+          "signingDate": "2026-11-28"
+        }
+      }
+    },
+    {
+      "check": "delivered DOCX example completes real onboarding atomically",
+      "pass": true,
+      "evidence": {
+        "mustChangePassword": true,
+        "userId": "bece6d94-2dcb-492f-b236-833894c16665",
+        "rowVersion": 2,
+        "contractId": "d0942ec4-e2b2-40f0-a231-a05fc8167e05",
+        "initialPassword": "KFCSD5m27%Jz#X@t"
+      }
+    },
+    {
+      "check": "DOCX onboarding creates exactly one employee and keeps hire/start dates independent",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "check": "DOCX contract exposes stored terms, signing date and DOCX attachment",
+      "pass": true,
+      "evidence": {
+        "id": "d0942ec4-e2b2-40f0-a231-a05fc8167e05",
+        "employeeId": "bece6d94-2dcb-492f-b236-833894c16665",
+        "contractCode": "DEMO-LC-2026-001",
+        "startDate": "2026-12-01",
+        "endDate": "2029-11-30",
+        "renewalOfContractId": null,
+        "rowVersion": 1,
+        "createdAt": "2026-12-22T13:40:54.925772Z",
+        "updatedAt": "2026-12-22T13:40:54.925772Z",
+        "displayName": "林晓岚",
+        "attachments": [
+          {
+            "id": "03ffd30a-b7a4-4ea9-b3a4-06ddda7d0f6b",
+            "fileName": "劳动合同识别示例.docx",
+            "contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "materialType": "signed_contract",
+            "effectiveDate": null,
+            "reason": null,
+            "replacesAttachmentId": null,
+            "supersededByAttachmentId": null,
+            "byteSize": 38212,
+            "sha256": "4d0dafdf0eea8f258a0eaa807242971dc6e9eb50b831de5727bc7eb984347059",
+            "createdAt": "2026-12-22T13:40:54.929853Z"
+          }
+        ],
+        "supplements": {
+          "workContent": "负责客户资料整理、门店运营支持及日常业务协作。",
+          "workLocation": "北京市朝阳区示例路88号",
+          "probationPeriod": "试用期3个月，自2026年12月1日至2027年2月28日。",
+          "probationSalary": "试用期工资为人民币8000元/月。",
+          "regularSalary": "正式工资为人民币10000元/月。",
+          "salaryStructure": "工资由基本工资、岗位工资和绩效工资构成。",
+          "payDay": "每月10日前发放上月工资。",
+          "workingHours": "标准工时制，每日工作8小时，每周工作40小时。",
+          "leaveArrangement": "依法享有法定节假日、休息日、年休假、婚假、产假等假期。",
+          "socialInsurance": "甲方依法为乙方缴纳基本养老保险、基本医疗保险、失业保险、工伤保险和生育保险。",
+          "benefits": "甲方按公司制度提供节日福利、体检及培训机会。",
+          "laborProtection": "甲方提供符合国家规定的劳动安全卫生条件和必要的劳动防护用品。",
+          "otherTerms": "双方应遵守公司依法制定的规章制度；未尽事宜按法律法规执行。",
+          "signingDate": "2026-11-28"
+        },
+        "events": [],
+        "terms": [
+          {
+            "id": "b1109d7d-5c3c-4b78-8901-daa31401b2ac",
+            "effectiveDate": "2026-12-01",
+            "endDate": "2029-11-30",
+            "openEnded": false,
+            "terminationDate": null,
+            "terminationReason": null,
+            "rowVersion": 1,
+            "updatedAt": "2026-12-22T13:40:54.932178Z"
+          }
+        ]
+      }
+    },
+    {
+      "check": "authorized HR downloads the exact archived DOCX with correct media type",
+      "pass": true,
+      "evidence": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    },
+    {
+      "check": "a renewal keeps its own salary terms separate from the original DOCX contract",
+      "pass": true,
+      "evidence": {
+        "id": "c9f8754b-0391-41b3-ab61-f0f07261960f",
+        "employeeId": "bece6d94-2dcb-492f-b236-833894c16665",
+        "contractCode": "DOCX-RENEW-1",
+        "startDate": "2029-12-01",
+        "endDate": "2032-11-30",
+        "renewalOfContractId": "d0942ec4-e2b2-40f0-a231-a05fc8167e05",
+        "rowVersion": 1,
+        "createdAt": "2026-12-22T13:40:54.992618Z",
+        "updatedAt": "2026-12-22T13:40:54.992618Z",
+        "displayName": "林晓岚",
+        "attachments": [
+          {
+            "id": "a286aeeb-95e7-44df-ae37-0b07cf7b78d8",
+            "fileName": "renew.pdf",
+            "contentType": "application/pdf",
+            "materialType": "signed_contract",
+            "effectiveDate": null,
+            "reason": null,
+            "replacesAttachmentId": null,
+            "supersededByAttachmentId": null,
+            "byteSize": 125,
+            "sha256": "034360b8929e7273d543cf892ed752d6f6add7cf407ab271cbdd5a6d290fe5a0",
+            "createdAt": "2026-12-22T13:40:54.993091Z"
+          }
+        ],
+        "supplements": {
+          "workContent": null,
+          "workLocation": null,
+          "probationPeriod": null,
+          "probationSalary": null,
+          "regularSalary": "人民币12000元/月。",
+          "salaryStructure": null,
+          "payDay": null,
+          "workingHours": null,
+          "leaveArrangement": null,
+          "socialInsurance": null,
+          "benefits": null,
+          "laborProtection": null,
+          "otherTerms": null,
+          "signingDate": null
+        },
+        "events": [],
+        "terms": [
+          {
+            "id": "c35e045e-6ef8-4ead-ba6c-b9b6c0e2c300",
+            "effectiveDate": "2029-12-01",
+            "endDate": "2032-11-30",
+            "openEnded": false,
+            "terminationDate": null,
+            "terminationReason": null,
+            "rowVersion": 1,
+            "updatedAt": "2026-12-22T13:40:54.993366Z"
+          }
+        ]
+      }
+    },
+    {
+      "check": "contract list projects both contracts with independent stored salary terms",
+      "pass": true,
+      "evidence": {
+        "DEMO-LC-2026-001": "正式工资为人民币10000元/月。",
+        "DOCX-RENEW-1": "人民币12000元/月。"
+      }
+    },
+    {
+      "check": "administrator cannot read contract salary and terms",
+      "pass": true,
+      "evidence": {
+        "message": "请使用员工人事入口登录后访问",
+        "code": "HR_SESSION_REQUIRED"
+      }
+    },
+    {
+      "check": "ordinary employee cannot read contract salary and terms",
+      "pass": true,
+      "evidence": {
+        "message": "请使用员工人事入口登录后访问",
+        "code": "HR_SESSION_REQUIRED"
+      }
+    },
+    {
+      "check": "failed DOCX onboarding leaves no partial employee or contract",
+      "pass": true,
+      "evidence": {
+        "code": "CONTRACT_FIELD_MISMATCH",
+        "message": "合同中的姓名与本次办理资料不一致，请重新核对"
+      }
+    },
+    {
+      "check": "revoked HR session loses contract salary and terms access",
+      "pass": true,
+      "evidence": {
+        "message": "人事工作区权限已撤销",
+        "code": "HR_ACCESS_REVOKED"
+      }
+    },
+    {
       "check": "founder initialization is offered in a company with no employees or founder",
       "pass": true,
       "evidence": {
-        "activeEmployees": 0,
+        "hasFounder": false,
+        "templateVersion": "v2",
         "hasEffectiveHr": false,
-        "templateVersion": "v1",
-        "hasFounder": false
+        "activeEmployees": 0
       }
     },
     {
       "check": "founder initialization creates one company-level founder with a signed contract",
       "pass": true,
       "evidence": {
-        "mustChangePassword": true,
+        "userId": "3af7f1e4-614d-4d8a-9bae-fffea5de591b",
         "rowVersion": 2,
-        "userId": "bc976401-89e2-4252-97bf-dcde79b8dc3d",
-        "contractId": "85269756-a4ec-4c4c-a49b-eb29fd651e3d",
-        "initialPassword": "#n3juR_m9_g8yQc?"
+        "mustChangePassword": true,
+        "contractId": "9b3073f3-94a7-457c-b150-7249b9419c29",
+        "initialPassword": "M5UC8ByiRUnixV88"
       }
     },
     {

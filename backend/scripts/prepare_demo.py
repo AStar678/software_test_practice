@@ -10,7 +10,7 @@ Phase-two demo identities: founder `13800000001 / 111`; administrator `admin / 1
 HR employee `13800000004 / 111` (seeded HR access); ordinary employee
 `13800000005 / 111` (no HR access until granted). The synthetic business data covers a
 fixed-store orders and customer summaries, scoped CRM grants and follow-up logs,
-expiring/expired/renewed/open HR contracts and PDF attachments. Normal startup/upgrade never creates these examples.
+expiring/expired/renewed/open HR contracts with supplementary terms and signed PDF/DOCX attachments. Normal startup/upgrade never creates these examples.
 """
 from __future__ import annotations
 import argparse
@@ -26,7 +26,7 @@ from migration_precheck import BASE, Mysql, DEFAULT_OPTION_FILE, cell
 from fixed_model_fixture import quote
 
 # Must match DemoSeed.MANIFEST: older stored demos are intentionally rejected, never upgraded in place.
-SUPPORTED_MANIFEST = 9
+SUPPORTED_MANIFEST = 10
 
 
 def database_env():
@@ -58,7 +58,7 @@ def manifest(db):
                        'customer_business_grants','customer_business_grant_customers',
                        'customer_source_cards','customer_source_details','crm_field_grants','crm_import_batches','crm_follow_up_logs',
                        'hr_access_grants','hr_employee_profiles',
-                       'hr_contracts','hr_contract_attachments','hr_contract_events','hr_contract_terms')}}
+                       'hr_contracts','hr_contract_attachments','hr_contract_events','hr_contract_terms','hr_contract_supplements')}}
 
 
 def prepare(database,marker,initialize=False,port=18194,output=None):

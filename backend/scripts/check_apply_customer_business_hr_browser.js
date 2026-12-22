@@ -243,6 +243,46 @@ const fixture = JSON.parse(process.env.PANDORA_CUSTOMER_HR_BROWSER || "{}");
     check("HR navigation never exposes the customer-business entry",
       await evaluate("!document.body.textContent.includes('客户与业务')"));
 
+    // ---- DOCX template recognition, conflict replacement, ordered onboarding and archive terms.
+    await evaluate(`window.__setDocxFile=(id,name)=>{const raw=atob(${JSON.stringify(fixture.docxBase64)});const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const file=new File([bytes],name,{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});const dt=new DataTransfer();dt.items.add(file);const input=document.getElementById(id);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true}`);
+    check("HR archive shows an explicit unset marker for legacy PDF contract terms",
+      await evaluate("document.getElementById('hrContracts').textContent.includes('补充条款') && document.getElementById('hrContracts').textContent.includes('未设置')"));
+    await evaluate("document.getElementById('hrNew').click();true");
+    check("onboarding dialog puts DOCX template and upload recognition before employee fields",
+      await waitFor(browser, "document.getElementById('onboardingDialog').open")
+      && await evaluate("!!(document.getElementById('oContractTemplate').compareDocumentPosition(document.getElementById('oDisplayName')) & Node.DOCUMENT_POSITION_FOLLOWING)"));
+    await evaluate(`document.getElementById('oRegularSalary').value='冲突工资';
+      window.__setDocxFile('oContractFile','劳动合同识别示例.docx');
+      document.getElementById('oContractPreview').click();true`);
+    check("DOCX recognition reports a field conflict without overwriting the entered value",
+      await waitFor(browser, "document.getElementById('oContractStatus').textContent.includes('正式工资')"));
+    check("conflicting DOCX recognition leaves the manually entered salary visible",
+      await evaluate("document.getElementById('oRegularSalary').value==='冲突工资'"));
+    await evaluate(`document.getElementById('oRegularSalary').value='';
+      document.getElementById('oContractSigned').checked=true;
+      window.__setDocxFile('oContractFile','replacement.docx');true`);
+    check("replacing a previewed file clears old recognition and signed confirmation",
+      await waitFor(browser, "document.getElementById('oContractStatus').textContent.includes('已更换合同文件') && !document.getElementById('oContractSigned').checked"));
+    await evaluate(`window.__setDocxFile('oContractFile','劳动合同识别示例.docx');
+      document.getElementById('oContractPreview').click();true`);
+    check("DOCX recognition prefills employee and supplemental contract terms",
+      await waitFor(browser, "document.getElementById('oContractStatus').textContent.includes('合同字段已识别')")
+      && await evaluate("document.getElementById('oDisplayName').value==='林晓岚' && document.getElementById('oRegularSalary').value==='正式工资为人民币10000元/月。' && document.getElementById('oWorkLocation').value==='北京市朝阳区示例路88号' && document.getElementById('oSigningDate').value==='2026-11-28'"));
+    await evaluate(`document.getElementById('oDepartment').value=${JSON.stringify(fixture.departmentId)};
+      document.getElementById('oDepartment').onchange();
+      document.getElementById('oTeam').value=${JSON.stringify(fixture.teamId)};
+      document.getElementById('oPosition').value=${JSON.stringify(fixture.positionId)};
+      document.getElementById('oContractSigned').checked=true;
+      document.getElementById('onboardingSave').click();true`);
+    check("browser onboarding with the delivered DOCX creates the employee and contract",
+      await waitFor(browser, "!document.getElementById('onboardingDialog').open && state.hrEmployees.some(e=>e.displayName==='林晓岚')", 30000));
+    await evaluate("document.querySelector('[data-tab=hr-employees]').click();true");
+    await waitFor(browser, "document.querySelector('#hrRows').textContent.includes('林晓岚')");
+    await evaluate(`(()=>{const row=Array.from(document.querySelectorAll('#hrRows tr')).find(r=>r.textContent.includes('林晓岚'));row.querySelector('[data-hr-open]').click();return true})()`);
+    check("HR archive displays the DOCX contract terms after onboarding",
+      await waitFor(browser, "state.hrContracts.some(c=>c.contractCode==='DEMO-LC-2026-001')")
+      && await evaluate("document.getElementById('hrContracts').textContent.includes('正式工资为人民币10000元/月。') && document.getElementById('hrContracts').textContent.includes('北京市朝阳区示例路88号') && document.getElementById('hrContracts').textContent.includes('2026-11-28')"));
+
     await evaluate("document.getElementById('logout').click()");
     await waitFor(browser, "!document.getElementById('login').hidden");
     await evaluate(`document.getElementById('loginType').value='admin';

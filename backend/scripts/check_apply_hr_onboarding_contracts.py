@@ -17,16 +17,18 @@ from migration_precheck import BASE, DEFAULT_OPTION_FILE, Mysql
 OUTPUT = BASE.parent / 'audit/integrate-hr-onboarding-contracts/integration.json'
 LOG = BASE.parent / 'audit/integrate-hr-onboarding-contracts/integration-service.log'
 PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
+DOCX = BASE / 'demo-assets' / '劳动合同识别示例.docx'
+DOCX_MEDIA = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 
-def multipart(base, path, token, payload, key):
+def multipart(base, path, token, payload, key, filename='contract.pdf', content=PDF, content_type='application/pdf', method='POST'):
     boundary = '----pandora' + uuid.uuid4().hex
     body = bytearray()
     body += b'--' + boundary.encode() + b'\r\nContent-Disposition: form-data; name="payload"\r\nContent-Type: application/json\r\n\r\n'
     body += json.dumps(payload, ensure_ascii=False).encode() + b'\r\n'
-    body += b'--' + boundary.encode() + b'\r\nContent-Disposition: form-data; name="file"; filename="contract.pdf"\r\nContent-Type: application/pdf\r\n\r\n'
-    body += PDF + b'\r\n--' + boundary.encode() + b'--\r\n'
-    request = urllib.request.Request(base + path, data=bytes(body), method='POST', headers={
+    body += b'--' + boundary.encode() + b'\r\nContent-Disposition: form-data; name="file"; filename="' + filename.encode() + b'"\r\nContent-Type: ' + content_type.encode() + b'\r\n\r\n'
+    body += content + b'\r\n--' + boundary.encode() + b'--\r\n'
+    request = urllib.request.Request(base + path, data=bytes(body), method=method, headers={
         'Content-Type': 'multipart/form-data; boundary=' + boundary,
         'Authorization': 'Bearer ' + token, 'Idempotency-Key': key})
     try:
@@ -34,6 +36,15 @@ def multipart(base, path, token, payload, key):
             return response.status, json.loads(response.read() or b'{}')
     except urllib.error.HTTPError as error:
         return error.code, json.loads(error.read() or b'{}')
+
+
+def _download(base, path, token):
+    request = urllib.request.Request(base + path, headers={'Authorization': 'Bearer ' + token})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status, response.read(), dict(response.headers)
+    except urllib.error.HTTPError as error:
+        return error.code, error.read(), dict(error.headers)
 
 
 def create_scratch(admin, name):
@@ -56,11 +67,14 @@ def migration_checks(check):
             result = migrate(db, None, True, LOG)
             check(f'{label} migration chain applies V49 and V50', result.returncode == 0,
                   result.stderr[-300:])
-            check(f'{label} migration chain records V49 and V50',
-                  db.scalar("SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('49','50') AND success=1") == 2)
-            check(f'{label} migration creates terms and event tables',
+            check(f'{label} migration chain records V49, V50 and V58',
+                  db.scalar("SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('49','50','58') AND success=1") == 3)
+            check(f'{label} migration creates terms, event and supplement tables',
                   db.scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
-                            "AND table_name IN ('hr_contract_terms','hr_contract_events')") == 2)
+                            "AND table_name IN ('hr_contract_terms','hr_contract_events','hr_contract_supplements')") == 3)
+            check(f'{label} migration allows DOCX contract attachments',
+                  db.scalar("SELECT COUNT(*) FROM information_schema.check_constraints WHERE constraint_schema=DATABASE() "
+                            "AND constraint_name='ck_hr_attachment_type' AND check_clause LIKE '%wordprocessingml%'") == 1)
             check(f'{label} migration keeps one row per existing contract in the term projection',
                   db.scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
                             "AND table_name='hr_contract_terms'") == 1)
@@ -212,9 +226,10 @@ def main() -> int:
             with urllib.request.urlopen(request, timeout=30) as response:
                 template = response.read()
                 template_type = response.headers.get('Content-Type')
-            check('HR can download the versioned contract template',
-                  response.status == 200 and template.startswith(b'%PDF-')
-                  and template_type == 'application/pdf' and len(template) > 100_000)
+            check('HR can download the versioned DOCX contract template',
+                  response.status == 200 and template.startswith(b'PK')
+                  and template_type == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                  and len(template) > 10_000)
 
             contract_id = daily_created['contractId']
             contract = f.call('GET', '/hr/contracts/' + contract_id, None, hr_token)[1]
@@ -281,6 +296,75 @@ def main() -> int:
             check('the HR contract list exposes terms and events to the archive page',
                   any('terms' in c and 'attachments' in c for c in
                       f.call('GET', '/hr/employees/' + employee_id + '/contracts', None, hr_token)[1]['items']))
+
+            # Delivered DOCX example: real preview, actual onboarding, stored terms and DOCX download.
+            docx_bytes = DOCX.read_bytes()
+            status, preview = multipart(f.base, '/hr/onboarding/preview', hr_token, {},
+                                        'docx-preview-' + uuid.uuid4().hex, '劳动合同识别示例.docx', docx_bytes, DOCX_MEDIA)
+            fields = preview.get('fields') or {}
+            check('delivered DOCX example is recognized with staff and contract terms',
+                  status == 200 and preview.get('mediaType') == DOCX_MEDIA
+                  and fields.get('employeeName') == '林晓岚' and fields.get('regularSalary') == '正式工资为人民币10000元/月。'
+                  and fields.get('workLocation') == '北京市朝阳区示例路88号'
+                  and fields.get('signingDate') == '2026-11-28', preview)
+            docx_payload = {
+                'displayName': fields.get('employeeName'), 'phone': fields.get('loginPhone'),
+                'idCardNo': fields.get('idCardNo'), 'hireDate': fields.get('actualHireDate'),
+                'placementType': 'employee', 'departmentId': 'fixture-company-alpha',
+                'teamId': 'fixture-company-alpha-one', 'positionId': 'fixture-company-title',
+                'contractCode': fields.get('contractCode'), 'startDate': fields.get('contractStartDate'),
+                'endDate': fields.get('contractEndDate'), 'signedConfirmed': True,
+                **{key: fields.get(key) for key in ('workContent','workLocation','probationPeriod','probationSalary',
+                    'regularSalary','salaryStructure','payDay','workingHours','leaveArrangement','socialInsurance',
+                    'benefits','laborProtection','otherTerms','signingDate')},
+            }
+            before_users = f.db.scalar('SELECT COUNT(*) FROM users')
+            status, docx_created = multipart(f.base, '/hr/onboarding', hr_token, docx_payload,
+                                             'docx-onboard-' + uuid.uuid4().hex, '劳动合同识别示例.docx', docx_bytes, DOCX_MEDIA)
+            check('delivered DOCX example completes real onboarding atomically',
+                  status == 200 and docx_created.get('userId') and docx_created.get('contractId'), docx_created)
+            check('DOCX onboarding creates exactly one employee and keeps hire/start dates independent',
+                  f.db.scalar('SELECT COUNT(*) FROM users') == before_users + 1
+                  and f.call('GET', '/hr/employees/' + docx_created['userId'], None, hr_token)[1]['hireDate'] == '2026-12-01')
+            status, docx_contract = f.call('GET', '/hr/contracts/' + docx_created['contractId'], None, hr_token)
+            check('DOCX contract exposes stored terms, signing date and DOCX attachment',
+                  status == 200 and docx_contract['supplements']['regularSalary'] == fields.get('regularSalary')
+                  and docx_contract['supplements']['workContent'] == fields.get('workContent')
+                  and docx_contract['supplements']['signingDate'] == '2026-11-28'
+                  and any(a['contentType'] == DOCX_MEDIA for a in docx_contract['attachments']), docx_contract)
+            docx_attachment = next(a for a in docx_contract['attachments'] if a['contentType'] == DOCX_MEDIA)
+            status, downloaded_docx, headers = _download(f.base, '/hr/attachments/' + docx_attachment['id'] + '/download', hr_token)
+            check('authorized HR downloads the exact archived DOCX with correct media type',
+                  status == 200 and downloaded_docx == docx_bytes
+                  and headers.get('Content-Type', '').startswith(DOCX_MEDIA), headers.get('Content-Type'))
+            status, second_contract = multipart(f.base, '/hr/employees/' + docx_created['userId'] + '/contracts', hr_token,
+                                                {'contractCode': 'DOCX-RENEW-1', 'startDate': '2029-12-01', 'endDate': '2032-11-30',
+                                                 'renewalOfContractId': docx_created['contractId'], 'signedConfirmed': True,
+                                                 'regularSalary': '人民币12000元/月。'}, 'docx-renew-' + uuid.uuid4().hex,
+                                                'renew.pdf', PDF, 'application/pdf')
+            check('a renewal keeps its own salary terms separate from the original DOCX contract',
+                  status == 200 and second_contract.get('supplements', {}).get('regularSalary') == '人民币12000元/月。'
+                  and second_contract.get('renewalOfContractId') == docx_created['contractId'], second_contract)
+            status, employee_contracts = f.call('GET', '/hr/employees/' + docx_created['userId'] + '/contracts', None, hr_token)
+            salaries = {c['contractCode']: c.get('supplements', {}).get('regularSalary') for c in employee_contracts.get('items', [])}
+            check('contract list projects both contracts with independent stored salary terms',
+                  status == 200 and salaries.get('DEMO-LC-2026-001') == fields.get('regularSalary')
+                  and salaries.get('DOCX-RENEW-1') == '人民币12000元/月。', salaries)
+            app_employee = f.login('alpha-one-employee')[1]['token']
+            for label, token in (('administrator', admin_token), ('ordinary employee', app_employee)):
+                status, denied = f.call('GET', '/hr/contracts/' + docx_created['contractId'], None, token)
+                check(f'{label} cannot read contract salary and terms', status == 403, denied)
+            duplicate_before = f.db.scalar('SELECT COUNT(*) FROM users')
+            status, duplicate = multipart(f.base, '/hr/onboarding', hr_token, {**docx_payload, 'displayName': '重复手机号'},
+                                          'dup-phone-' + uuid.uuid4().hex, '劳动合同识别示例.docx', docx_bytes, DOCX_MEDIA)
+            check('failed DOCX onboarding leaves no partial employee or contract',
+                  status in (400, 409) and f.db.scalar('SELECT COUNT(*) FROM users') == duplicate_before, duplicate)
+            status, revoked = f.call('DELETE', '/admin/hr-access/' + employee_id, {}, admin_token,
+                                     'revoke-hr-' + uuid.uuid4().hex)
+            status_after, revoked_contract = f.call('GET', '/hr/contracts/' + docx_created['contractId'], None, hr_token)
+            check('revoked HR session loses contract salary and terms access',
+                  status == 200 and status_after == 403, revoked_contract)
+
         # founder initialization on a separate empty company
         founder_fixture = Fixture(port=18198)
         founder_fixture.log_path = LOG

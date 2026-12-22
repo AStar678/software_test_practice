@@ -204,6 +204,26 @@ const ids = fixture.ids || {};
       await browser.screenshot(path.join(output, "employees-" + width + ".png"));
     }
     await browser.viewport({width: 1440, height: 900, mobile: false});
+
+    // ---- First-login password change, restricted HR workspace and logout.
+    const initialPassword = await evaluate("document.querySelector('#employeeSecret .secret')?.textContent || ''");
+    check("onboarding retained the one-time password for the browser login lifecycle", initialPassword.length > 0, initialPassword);
+    await evaluate("document.getElementById('logout').click();document.getElementById('loginType').value='employee';document.getElementById('loginType').onchange();true");
+    await evaluate(`document.getElementById('accountName').value='13988880001';
+      document.getElementById('password').value=${JSON.stringify(initialPassword)};
+      document.getElementById('loginButton').click();true`);
+    check("first HR login opens only the password-change tab",
+      await waitFor(browser, "!document.getElementById('console').hidden && state.sessionPurpose==='hr' && state.user.mustChangePassword===true && state.tabs.length===1 && state.tabs[0][0]==='hr-account'"));
+    await evaluate(`document.getElementById('hrCurrentPassword').value=${JSON.stringify(initialPassword)};
+      document.getElementById('hrNewPassword').value='Employee@2026';
+      document.getElementById('hrPasswordSave').click();true`);
+    check("first HR password change logs out and asks for a fresh login",
+      await waitFor(browser, "!document.getElementById('login').hidden && document.getElementById('loginError').textContent.includes('密码已更新')"));
+    await evaluate(`document.getElementById('accountName').value='13988880001';
+      document.getElementById('password').value='Employee@2026';
+      document.getElementById('loginButton').click();true`);
+    check("changed HR password opens the full HR workspace",
+      await waitFor(browser, "!document.getElementById('console').hidden && state.sessionPurpose==='hr' && !state.user.mustChangePassword && state.tabs.some(([id])=>id==='hr-employees')"));
     check("no uncaught browser exception occurred", browser.errors.length === 0, browser.errors);
   } finally {
     browser.kill();

@@ -25,7 +25,7 @@ import static cn.pandora.common.Db.*;
 public class DemoSeed implements ApplicationRunner {
     public static final int ORDER=0;
     private static final String ORG="10000000-0000-0000-0000-000000000001";
-    private static final int MANIFEST=9;
+    private static final int MANIFEST=10;
     private final Db db;
     private final TaskService tasks;
     private final WorkspaceService workspace;
@@ -379,6 +379,9 @@ public class DemoSeed implements ApplicationRunner {
         hrContract(renewed,marketing,"劳动合同 2023-2025",today.minusDays(680),today.minusDays(10),null,founder);
         hrContract(renewal,marketing,"续签合同 2025-2026",today.minusDays(9),today.plusDays(90),renewed,founder);
         hrContract(open,colleague,"无固定期限合同",today.minusDays(400),null,null,founder);
+        hrSupplements(expiring,employee,"人民币10000元/月","人民币8000元/月","负责合成组日常制作与协作。","北京市朝阳区示例路88号","客户档案与制作资料维护");
+        hrSupplements(renewal,marketing,"人民币12000元/月","人民币9600元/月","负责原画组制作与续签项目协作。","北京市朝阳区示例路88号","原画制作与项目协作");
+        hrSupplements(open,colleague,"人民币11000元/月","无试用期","负责分镜组资料归档与项目协调。","北京市朝阳区示例路88号","分镜资料归档");
         remember("contract-expiring","hr_contract",expiring);remember("contract-expired","hr_contract",expired);
         remember("contract-renewed","hr_contract",renewed);remember("contract-renewal","hr_contract",renewal);
         remember("contract-open","hr_contract",open);
@@ -419,6 +422,18 @@ public class DemoSeed implements ApplicationRunner {
                 id,ORG,employee,code,java.sql.Date.valueOf(start),end==null?null:java.sql.Date.valueOf(end),renewal,createdBy);
         db.update("INSERT INTO hr_contract_terms(organization_id,id,contract_id,employee_id,effective_date,end_date,open_ended) VALUES(?,?,?,?,?,?,?)",
                 ORG,stable("term-"+id),id,employee,java.sql.Date.valueOf(start),end==null?null:java.sql.Date.valueOf(end),end==null);
+    }
+
+    private void hrSupplements(String contract,String employee,String regularSalary,String probationSalary,
+                               String workContent,String workLocation,String otherTerms) {
+        db.update("INSERT INTO hr_contract_supplements(organization_id,contract_id,employee_id,work_content,work_location,"
+                        + "probation_period,probation_salary,regular_salary,salary_structure,pay_day,working_hours,"
+                        + "leave_arrangement,social_insurance,benefits,labor_protection,other_terms,signing_date) "
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                ORG,contract,employee,workContent,workLocation,"试用期3个月",probationSalary,regularSalary,
+                "基本工资、岗位工资和绩效工资","每月10日前","标准工时制，每日8小时，每周40小时",
+                "依法享有法定节假日、休息日和年休假","依法缴纳社会保险","节日福利、体检及培训","提供劳动安全卫生条件和劳动防护用品",
+                otherTerms,java.sql.Date.valueOf(today.minusDays(30)));
     }
 
     private void hrAttachment(String contract,String employee,String name,byte[] pdf,String createdBy) {

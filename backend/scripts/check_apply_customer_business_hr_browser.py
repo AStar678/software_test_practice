@@ -49,6 +49,10 @@ def main() -> int:
                 'start': (today - dt.timedelta(days=100)).isoformat(),
                 'end': (today + dt.timedelta(days=20)).isoformat(),
                 'pdfBase64': base64.b64encode(PDF).decode(),
+                'docxBase64': base64.b64encode((BASE / 'demo-assets' / '劳动合同识别示例.docx').read_bytes()).decode(),
+                'departmentId': 'fixture-company-alpha',
+                'teamId': 'fixture-company-alpha-one',
+                'positionId': 'fixture-company-title',
             }
             env = {**os.environ, 'PANDORA_CUSTOMER_HR_BROWSER': json.dumps(payload)}
             env.setdefault('CHROME_BIN', '/usr/bin/google-chrome')
