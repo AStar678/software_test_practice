@@ -25,8 +25,7 @@ import static cn.pandora.common.Db.s;
 public class HrOnboardingService {
     private static final Set<String> ORGANIZATION_FIELDS = Set.of(
             "displayName", "phone", "placementType", "departmentId", "teamId", "positionId", "hireDate", "idCardNo");
-    private static final Set<String> CONTRACT_FIELDS = Set.of(
-            "contractCode", "startDate", "endDate", "signedConfirmed");
+    private static final Set<String> CONTRACT_FIELDS = contractFields();
 
     private final Db db;
     private final OrganizationService organization;
@@ -49,6 +48,13 @@ public class HrOnboardingService {
 
     public HrContractPdfService.Parsed preview(MultipartFile file) {
         return pdf.parse(file);
+    }
+
+    private static Set<String> contractFields() {
+        Set<String> fields = new java.util.LinkedHashSet<>(Set.of(
+                "contractCode", "startDate", "endDate", "signedConfirmed", "termType"));
+        fields.addAll(HrContractPdfService.SUPPLEMENT_FIELDS);
+        return Set.copyOf(fields);
     }
 
     public Map<String,Object> adminContext(Actor actor) {
@@ -110,6 +116,9 @@ public class HrOnboardingService {
         match.put("contractCode", payload.get("contractCode"));
         match.put("startDate", payload.get("startDate"));
         match.put("endDate", payload.get("endDate"));
+        for (String field : HrContractPdfService.SUPPLEMENT_FIELDS) {
+            if (payload.containsKey(field)) match.put(field, payload.get(field));
+        }
         pdf.requireMatching(parsed, match);
 
         Map<String,Object> orgInput = new LinkedHashMap<>();
@@ -118,7 +127,9 @@ public class HrOnboardingService {
         Writes.Outcome created = organization.createEmployee(actor, orgInput);
         String employeeId = String.valueOf(created.replayable().get("userId"));
         Map<String,Object> contractInput = new LinkedHashMap<>();
-        for (String field : CONTRACT_FIELDS) contractInput.put(field, payload.get(field));
+        for (String field : CONTRACT_FIELDS) {
+            if (payload.containsKey(field)) contractInput.put(field, payload.get(field));
+        }
         contractInput.put("contractCode", payload.get("contractCode"));
         contractInput.put("startDate", payload.get("startDate"));
         contractInput.put("endDate", payload.get("endDate"));

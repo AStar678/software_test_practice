@@ -24,7 +24,6 @@ import static cn.pandora.common.Db.s;
 
 @Service
 public class HrService {
-    private static final int MAX_PDF_BYTES = 10 * 1024 * 1024;
     private final Db db;
     private final HrAccessService access;
     private final HrContractPdfService pdf;
@@ -172,7 +171,10 @@ public class HrService {
 
     private Map<String,Object> createContractInternal(Actor actor, String employeeId, Map<String,Object> input,
                                                       MultipartFile file) {
-        allowed(input, Set.of("contractCode","startDate","endDate","renewalOfContractId","signedConfirmed"));
+        Set<String> contractFields = new LinkedHashSet<>(Set.of(
+                "contractCode", "startDate", "endDate", "renewalOfContractId", "signedConfirmed", "termType"));
+        contractFields.addAll(HrContractPdfService.SUPPLEMENT_FIELDS);
+        allowed(input, contractFields);
         employeeRow(actor.organizationId(), employeeId);
         if (!Boolean.TRUE.equals(input.get("signedConfirmed"))) throw invalid("请确认劳动合同已由双方签署");
         String code = requiredText(input.get("contractCode"), "合同标识", 100);
@@ -195,10 +197,12 @@ public class HrService {
         db.update("INSERT INTO hr_contract_terms(organization_id,id,contract_id,employee_id,effective_date,end_date,open_ended) "
                         + "VALUES(?,?,?,?,?,?,?)", actor.organizationId(), Db.id(), id, employeeId,
                 Date.valueOf(start), end == null ? null : Date.valueOf(end), end == null);
+        insertSupplements(actor, id, employeeId, input, parsed);
         audit(actor, employeeId, id, "hr.contract.created", Map.of("contractCode", code,
                 "startDate", start.toString(), "endDate", end == null ? "" : end.toString(),
                 "renewalOfContractId", Objects.toString(renewal, ""),
-                "attachmentId", attachmentId, "materialType", "signed_contract"));
+                "attachmentId", attachmentId, "materialType", "signed_contract",
+                "attachmentType", parsed.mediaType()));
         return contractRow(actor.organizationId(), id);
     }
 
@@ -326,8 +330,8 @@ public class HrService {
         String id = Db.id();
         db.update("INSERT INTO hr_contract_attachments(id,organization_id,contract_id,employee_id,file_name,content_type,"
                         + "material_type,effective_date,reason,replaces_attachment_id,byte_size,sha256,content,created_by) "
-                        + "VALUES(?,?,?,?,?, 'application/pdf',?,?,?,?,?,?,?,?)",
-                id, actor.organizationId(), contractId, employeeId, parsed.fileName(), materialType,
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                id, actor.organizationId(), contractId, employeeId, parsed.fileName(), parsed.mediaType(), materialType,
                 effectiveDate == null ? null : Date.valueOf(effectiveDate), reason, replacesAttachmentId,
                 parsed.byteSize(), parsed.sha256(), parsed.content(), actor.id());
         return id;
@@ -366,31 +370,22 @@ public class HrService {
         var contract = db.one("SELECT * FROM hr_contracts WHERE organization_id=? AND id=? FOR UPDATE",
                 actor.organizationId(), contractId);
         Writes.checkVersion(match, n(contract, "rowVersion"));
-        if (file == null || file.isEmpty()) throw invalid("请选择PDF文件");
-        if (file.getSize() <= 0 || file.getSize() > MAX_PDF_BYTES) throw invalid("合同附件须为10 MiB以内的PDF");
-        byte[] content;
-        try { content = file.getBytes(); }
-        catch (IOException error) { throw invalid("无法读取上传文件"); }
-        if (content.length < 5 || content[0] != '%' || content[1] != 'P' || content[2] != 'D' || content[3] != 'F' || content[4] != '-')
-            throw invalid("合同附件必须是真正的PDF文件");
-        String original = Objects.toString(file.getOriginalFilename(), "").replace('\\', '/');
-        original = original.substring(original.lastIndexOf('/') + 1).strip();
-        if (original.isBlank() || original.length() > 255) throw invalid("文件名无效");
-        String sha = sha256(content);
+        HrContractPdfService.Parsed parsed = pdf.parse(file);
         String attachmentId = Db.id();
         db.update("INSERT INTO hr_contract_attachments(id,organization_id,contract_id,employee_id,file_name,content_type,"
-                        + "byte_size,sha256,content,created_by) VALUES(?,?,?,?,?,'application/pdf',?,?,?,?)",
-                attachmentId, actor.organizationId(), contractId, s(contract, "employeeId"), original,
-                content.length, sha, content, actor.id());
+                        + "byte_size,sha256,content,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                attachmentId, actor.organizationId(), contractId, s(contract, "employeeId"), parsed.fileName(),
+                parsed.mediaType(), parsed.byteSize(), parsed.sha256(), parsed.content(), actor.id());
         db.update("UPDATE hr_contracts SET row_version=row_version+1,updated_at=UTC_TIMESTAMP(6) WHERE organization_id=? AND id=?",
                 actor.organizationId(), contractId);
         audit(actor, s(contract, "employeeId"), contractId, "hr.contract.attachment_added",
-                Map.of("attachmentId", attachmentId, "fileName", original, "byteSize", content.length, "sha256", sha));
+                Map.of("attachmentId", attachmentId, "fileName", parsed.fileName(),
+                        "byteSize", parsed.byteSize(), "sha256", parsed.sha256()));
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("contractId", contractId);
         result.put("attachmentId", attachmentId);
-        result.put("fileName", original);
-        result.put("byteSize", content.length);
+        result.put("fileName", parsed.fileName());
+        result.put("byteSize", parsed.byteSize());
         result.put("rowVersion", n(db.one("SELECT row_version FROM hr_contracts WHERE organization_id=? AND id=?",
                 actor.organizationId(), contractId), "rowVersion"));
         return result;
@@ -467,6 +462,7 @@ public class HrService {
                 + "replaces_attachment_id,superseded_by_attachment_id,byte_size,sha256,created_at "
                 + "FROM hr_contract_attachments WHERE organization_id=? AND contract_id=? ORDER BY created_at,id",
                 organizationId, id));
+        result.put("supplements", supplementView(organizationId, id));
         result.put("events", db.list("SELECT id,event_type,reason,effective_date,before_json,after_json,"
                 + "attachment_id,created_at FROM hr_contract_events WHERE organization_id=? AND contract_id=? "
                 + "ORDER BY created_at,id", organizationId, id));
@@ -489,12 +485,66 @@ public class HrService {
             item.put("terms", db.list("SELECT id,effective_date,end_date,open_ended,termination_date,termination_reason "
                     + "FROM hr_contract_terms WHERE organization_id=? AND contract_id=? ORDER BY effective_date,id",
                     organizationId, s(row, "id")));
+            item.put("supplements", supplementView(organizationId, s(row, "id")));
             item.put("events", db.list("SELECT id,event_type,reason,effective_date,attachment_id,created_at "
                     + "FROM hr_contract_events WHERE organization_id=? AND contract_id=? ORDER BY created_at,id",
                     organizationId, s(row, "id")));
             result.add(item);
         }
         return result;
+    }
+
+    private void insertSupplements(Actor actor, String contractId, String employeeId,
+                                   Map<String,Object> input, HrContractPdfService.Parsed parsed) {
+        Map<String,Object> values = new LinkedHashMap<>();
+        boolean any = false;
+        for (String field : HrContractPdfService.SUPPLEMENT_FIELDS) {
+            Object raw = input.containsKey(field) ? input.get(field) : parsed.fields().get(field);
+            if ("signingDate".equals(field)) {
+                if (raw == null || String.valueOf(raw).isBlank()) {
+                    values.put(field, null);
+                } else {
+                    LocalDate date;
+                    try { date = LocalDate.parse(String.valueOf(raw).strip()); }
+                    catch (RuntimeException error) { throw invalid("签署日期格式不正确"); }
+                    values.put(field, Date.valueOf(date));
+                    any = true;
+                }
+            } else {
+                String text = optionalText(raw, HrContractPdfService.LABELS.get(field), 4000);
+                values.put(field, text);
+                any = any || text != null;
+            }
+        }
+        if (!any) return;
+        StringBuilder columns = new StringBuilder();
+        StringBuilder marks = new StringBuilder();
+        List<Object> args = new ArrayList<>();
+        args.add(actor.organizationId()); args.add(contractId); args.add(employeeId);
+        columns.append("organization_id,contract_id,employee_id");
+        marks.append("?,?,?");
+        for (String field : HrContractPdfService.SUPPLEMENT_FIELDS) {
+            columns.append(',').append(snake(field));
+            marks.append(",?");
+            args.add(values.get(field));
+        }
+        db.update("INSERT INTO hr_contract_supplements(" + columns + ") VALUES(" + marks + ")", args.toArray());
+    }
+
+    private Map<String,Object> supplementView(String organizationId, String contractId) {
+        Map<String,Object> row = db.find("SELECT work_content,work_location,probation_period,probation_salary,"
+                + "regular_salary,salary_structure,pay_day,working_hours,leave_arrangement,social_insurance,benefits,"
+                + "labor_protection,other_terms,signing_date FROM hr_contract_supplements "
+                + "WHERE organization_id=? AND contract_id=?", organizationId, contractId);
+        Map<String,Object> result = new LinkedHashMap<>();
+        for (String field : HrContractPdfService.SUPPLEMENT_FIELDS) {
+            result.put(field, row == null ? null : row.get(field));
+        }
+        return result;
+    }
+
+    private static String snake(String camel) {
+        return camel.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
     }
 
     private void audit(Actor actor, String employeeId, String contractId, String action, Map<String,Object> details) {

@@ -44,27 +44,14 @@ public class HrOnboardingAdminController {
     @GetMapping("/template")
     public ResponseEntity<byte[]> template(@RequestAttribute("actor") Actor actor) {
         access.requireAdmin(actor);
-        byte[] content = pdf.template();
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
-                .contentLength(content.length)
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"labor-contract-" + pdf.templateVersion() + ".pdf\"")
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .body(content);
+        return templateResponse();
     }
 
     @PostMapping(value="/preview", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String,Object> preview(@RequestAttribute("actor") Actor actor,
                                       @RequestPart("file") MultipartFile file) {
         access.requireAdmin(actor);
-        HrContractPdfService.Parsed parsed = onboarding.preview(file);
-        Map<String,Object> result = new LinkedHashMap<>();
-        result.put("fileName", parsed.fileName());
-        result.put("byteSize", parsed.byteSize());
-        result.put("sha256", parsed.sha256());
-        result.put("fields", parsed.fields());
-        return result;
+        return previewResponse(onboarding.preview(file));
     }
 
     @PostMapping(value="/first-hr", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -83,6 +70,27 @@ public class HrOnboardingAdminController {
                                       @RequestHeader(value="Idempotency-Key", required=false) String key) throws IOException {
         return submit(actor, "POST /admin/hr-onboarding/founder", payload, file, key,
                 () -> onboarding.initializeFounder(actor, payload, file));
+    }
+
+    private ResponseEntity<byte[]> templateResponse() {
+        byte[] content = pdf.template();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(HrContractPdfService.DOCX_MEDIA_TYPE))
+                .contentLength(content.length)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + pdf.templateFileName() + "\"")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(content);
+    }
+
+    static Map<String,Object> previewResponse(HrContractPdfService.Parsed parsed) {
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("fileName", parsed.fileName());
+        result.put("mediaType", parsed.mediaType());
+        result.put("byteSize", parsed.byteSize());
+        result.put("sha256", parsed.sha256());
+        result.put("fields", parsed.fields());
+        return result;
     }
 
     private Map<String,Object> submit(Actor actor, String scope, Map<String,Object> payload,

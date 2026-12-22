@@ -83,13 +83,14 @@ public class HrController {
     public Map<String,Object> preview(@RequestAttribute("actor") Actor actor,
                                       @RequestPart("file") MultipartFile file) {
         access.require(actor);
-        HrContractPdfService.Parsed parsed = onboarding.preview(file);
-        Map<String,Object> result = new LinkedHashMap<>();
-        result.put("fileName", parsed.fileName());
-        result.put("byteSize", parsed.byteSize());
-        result.put("sha256", parsed.sha256());
-        result.put("fields", parsed.fields());
-        return result;
+        return HrOnboardingAdminController.previewResponse(onboarding.preview(file));
+    }
+
+    @PostMapping(value="/contracts/preview", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String,Object> contractPreview(@RequestAttribute("actor") Actor actor,
+                                              @RequestPart("file") MultipartFile file) {
+        access.require(actor);
+        return HrOnboardingAdminController.previewResponse(onboarding.preview(file));
     }
 
     @PostMapping(value="/onboarding", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -172,8 +173,14 @@ public class HrController {
         String fileName = String.valueOf(attachment.getOrDefault("fileName", "contract.pdf"));
         ContentDisposition disposition = ContentDisposition.attachment()
                 .filename(fileName, StandardCharsets.UTF_8).build();
+        MediaType mediaType;
+        try {
+            mediaType = MediaType.parseMediaType(String.valueOf(attachment.getOrDefault("contentType", HrContractPdfService.PDF_MEDIA_TYPE)));
+        } catch (RuntimeException error) {
+            mediaType = MediaType.APPLICATION_OCTET_STREAM;
+        }
         return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
+                .contentType(mediaType)
                 .contentLength(content.length)
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
@@ -188,10 +195,10 @@ public class HrController {
     private ResponseEntity<byte[]> templateResponse() {
         byte[] content = pdf.template();
         return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
+                .contentType(MediaType.parseMediaType(HrContractPdfService.DOCX_MEDIA_TYPE))
                 .contentLength(content.length)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"labor-contract-" + pdf.templateVersion() + ".pdf\"")
+                        "attachment; filename=\"" + pdf.templateFileName() + "\"")
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(content);
     }
