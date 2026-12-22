@@ -270,8 +270,9 @@ public class CrmImportService {
                         .filter(group -> group.get("rows") instanceof List<?> rows
                                 && rows.stream().anyMatch(number -> intOf(number) == rowNo))
                         .findFirst().orElse(null);
-                var previewMatch = stored == null ? Map.<String,Object>of() : map(stored.get("customerMatch"));
-                String name = stored == null ? null : str(stored.get("userName"));
+                String name = s(row, "customerName");
+                var previewMatch = stored == null ? Map.<String,Object>of()
+                        : map(map(stored.get("customerMatches")).get(name));
                 if (name == null ||
                         !previewMatch.equals(customerMatch(actor.organizationId(), source.key(), name,
                                 customersByName(actor.organizationId(), name))) ||
@@ -439,10 +440,14 @@ public class CrmImportService {
             boolean newCustomer = boolOf(customer.get("newCustomer"));
             String userName = str(customer.get("userName"));
             String customerId = str(customer.get("customerId"));
-            var match = customerMatch(organizationId, source.key(), userName,
-                    customersByName(organizationId, userName));
-            if (!match.equals(map(customer.get("customerMatch"))))
-                throw stale("客户「" + userName + "」的匹配对象已变化，请重新预览");
+            Map<String,Object> matches = map(customer.get("customerMatches"));
+            if (matches.isEmpty()) throw stale("预览格式已更新，请重新上传");
+            for (var entry : matches.entrySet()) {
+                String name = entry.getKey();
+                var match = customerMatch(organizationId, source.key(), name, customersByName(organizationId, name));
+                if (!match.equals(map(entry.getValue())))
+                    throw stale("客户「" + name + "」的匹配对象已变化，请重新预览");
+            }
             Map<String,Object> card = map(customer.get("card"));
             boolean cardExists = boolOf(card.get("exists"));
             if (cardExists) {
@@ -533,7 +538,8 @@ public class CrmImportService {
                 changed = true;
                 if (!map(customer.get("summaryAfter")).isEmpty()) summaryUpdated = true;
             }
-            upsertAlias(actor, sourceKey, userName, customerId);
+            for (var entry : map(customer.get("customerMatches")).entrySet())
+                upsertAlias(actor, sourceKey, entry.getKey(), customerId, str(map(entry.getValue()).get("alias")));
             updateRowTargets(organizationId, batchId, customer, customerId, cardId);
             List<Map<String,Object>> detailResults = new ArrayList<>();
             for (Map<String,Object> detail : maps(customer.get("details"))) {
@@ -624,9 +630,9 @@ public class CrmImportService {
         for (Object value : list(customer.get("rows"))) {
             Integer rowNo = intOrNull(value);
             if (rowNo == null) continue;
-            db.update("UPDATE crm_import_rows SET customer_id=?,card_id=?,customer_name=? "
+            db.update("UPDATE crm_import_rows SET customer_id=?,card_id=? "
                             + "WHERE organization_id=? AND batch_id=? AND row_no=?",
-                    customerId, cardId, str(customer.get("userName")), organizationId, batchId, rowNo);
+                    customerId, cardId, organizationId, batchId, rowNo);
         }
     }
 
@@ -638,11 +644,22 @@ public class CrmImportService {
         return result;
     }
 
-    private void upsertAlias(Actor actor, String sourceKey, String sourceName, String customerId) {
-        db.update("INSERT INTO crm_source_customer_aliases(organization_id,source_key,source_name,customer_id,created_by) "
-                        + "VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE customer_id=VALUES(customer_id),"
-                        + "updated_at=UTC_TIMESTAMP(6)",
-                actor.organizationId(), sourceKey, sourceName, customerId, actor.id());
+    private void upsertAlias(Actor actor, String sourceKey, String sourceName, String customerId,
+                             String expectedCustomerId) {
+        var existing = db.find("SELECT customer_id FROM crm_source_customer_aliases WHERE organization_id=? "
+                        + "AND source_key=? AND source_name=? FOR UPDATE",
+                actor.organizationId(), sourceKey, sourceName);
+        String actualCustomerId = existing == null ? null : s(existing, "customerId");
+        if (!Objects.equals(expectedCustomerId, actualCustomerId))
+            throw stale("客户「" + sourceName + "」的历史匹配已变化，请重新预览");
+        if (existing == null) {
+            db.update("INSERT INTO crm_source_customer_aliases(organization_id,source_key,source_name,customer_id,created_by) "
+                            + "VALUES(?,?,?,?,?)", actor.organizationId(), sourceKey, sourceName, customerId, actor.id());
+        } else {
+            db.update("UPDATE crm_source_customer_aliases SET customer_id=?,updated_at=UTC_TIMESTAMP(6) "
+                            + "WHERE organization_id=? AND source_key=? AND source_name=?",
+                    customerId, actor.organizationId(), sourceKey, sourceName);
+        }
     }
 
     // ---- Preview planning.
@@ -736,12 +753,8 @@ public class CrmImportService {
         CrmCatalog.Field detailKeyField = fields.stream().filter(CrmCatalog.Field::detailKey).findFirst().orElse(null);
         String detailKey = detailKeyField == null ? null : Objects.toString(values.get(detailKeyField.key()), "").strip();
         if (detailKeyField != null && detailKey.isEmpty()) {
-            boolean detailValuePresent = fields.stream().anyMatch(field -> "detail".equals(field.section())
-                    && field.importColumn() && !field.readOnly() && !field.detailKey()
-                    && values.get(field.key()) != null && !values.get(field.key()).toString().isBlank());
-            if (detailValuePresent)
-                issues.add(issue(rowNo, "DETAIL_KEY_REQUIRED", "该行有明细内容但没有" + detailKeyField.header(),
-                        detailKeyField.key(), detailKeyField.header(), cell(detailKeyField, rowNo, cellIndex)));
+            issues.add(issue(rowNo, "DETAIL_KEY_REQUIRED", detailKeyField.header() + "不能为空",
+                    detailKeyField.key(), detailKeyField.header(), cell(detailKeyField, rowNo, cellIndex)));
             detailKey = null;
         } else if (detailKey != null && detailKey.length() > 120) {
             issues.add(issue(rowNo, "DETAIL_KEY_TOO_LONG", detailKeyField.header() + "最多 120 字",
@@ -784,6 +797,8 @@ public class CrmImportService {
                 grouped.computeIfAbsent(userName, key -> new ArrayList<>()).add(draft);
             for (Map<String,Object> warning : maps(draft.get("warnings"))) allWarnings.add(warning);
         }
+        Map<String, MatchedGroup> matched = new LinkedHashMap<>();
+        Map<String,List<Map<String,Object>>> ownersByKey = new HashMap<>();
         for (var group : grouped.entrySet()) {
             String userName = group.getKey();
             List<Map<String,Object>> rows = group.getValue();
@@ -793,15 +808,10 @@ public class CrmImportService {
             String targetCustomerId = null;
             String kind = null;
             boolean newCustomer = false;
-            String action = "unchanged";
             if (valid.isEmpty()) continue;
-
-            Map<String,List<Map<String,Object>>> detailGroups = new LinkedHashMap<>();
-            Map<String,List<Map<String,Object>>> ownersByKey = new HashMap<>();
             for (var row : valid) {
                 String key = str(row.get("detailKey"));
                 if (key == null || key.isBlank()) continue;
-                detailGroups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(row);
                 ownersByKey.computeIfAbsent(key, value -> recordOwners(organizationId, source.key(), value));
             }
 
@@ -879,6 +889,32 @@ public class CrmImportService {
                 if (kind == null || kind.isBlank()) kind = "personal";
             }
 
+            String groupKey = targetCustomerId == null || !groupIssues.isEmpty()
+                    ? "name:" + userName : "customer:" + targetCustomerId;
+            MatchedGroup merged = matched.get(groupKey);
+            if (merged == null) {
+                merged = new MatchedGroup(userName, targetCustomerId, kind, newCustomer,
+                        new ArrayList<>(), new LinkedHashMap<>(), new ArrayList<>());
+                matched.put(groupKey, merged);
+            }
+            merged.rows().addAll(valid);
+            merged.matches().put(userName, match);
+            merged.issues().addAll(groupIssues);
+        }
+        for (MatchedGroup group : matched.values()) {
+            String userName = group.userName();
+            String targetCustomerId = group.customerId();
+            String kind = group.kind();
+            boolean newCustomer = group.newCustomer();
+            List<Map<String,Object>> valid = group.rows();
+            List<Map<String,Object>> groupIssues = group.issues();
+            String action;
+            Map<String,List<Map<String,Object>>> detailGroups = new LinkedHashMap<>();
+            for (var row : valid) {
+                String key = str(row.get("detailKey"));
+                if (key == null || key.isBlank()) continue;
+                detailGroups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(row);
+            }
             Map<String,Object> cardRow = null;
             if (!newCustomer && targetCustomerId != null) {
                 cardRow = db.find("SELECT * FROM customer_source_cards WHERE organization_id=? AND customer_id=? "
@@ -1007,7 +1043,7 @@ public class CrmImportService {
             customerPlan.put("customerId", targetCustomerId);
             customerPlan.put("kind", kind);
             customerPlan.put("newCustomer", newCustomer);
-            customerPlan.put("customerMatch", match);
+            customerPlan.put("customerMatches", group.matches());
             customerPlan.put("card", card);
             customerPlan.put("summaryBefore", summaryBefore);
             customerPlan.put("summaryAfter", summaryAfter);
@@ -1068,10 +1104,15 @@ public class CrmImportService {
         return new PlanResult(plan, preview, rowStates, blocking);
     }
 
+    private record MatchedGroup(String userName, String customerId, String kind, boolean newCustomer,
+                                List<Map<String,Object>> rows, Map<String,Object> matches,
+                                List<Map<String,Object>> issues) {}
+
     private void rowStates(List<Map<String,Object>> drafts, List<Map<String,Object>> plans,
                            Map<Integer,Map<String,Object>> states) {
         Map<String,Map<String,Object>> byUser = new LinkedHashMap<>();
-        for (Map<String,Object> plan : plans) byUser.put(str(plan.get("userName")), plan);
+        for (Map<String,Object> plan : plans)
+            for (String name : map(plan.get("customerMatches")).keySet()) byUser.put(name, plan);
         Set<String> conflictCodes = Set.of("AMBIGUOUS_CUSTOMER", "ALIAS_CONFLICT", "SUMMARY_CONFLICT",
                 "DETAIL_CONFLICT", "SOURCE_OWNERSHIP_CONFLICT", "RESOLUTION_CONFLICT", "CUSTOMER_NOT_FOUND");
         for (Map<String,Object> draft : drafts) {
@@ -1437,7 +1478,7 @@ public class CrmImportService {
 
     private String aliasCustomer(String organizationId, String sourceKey, String sourceName) {
         var row = db.find("SELECT customer_id FROM crm_source_customer_aliases WHERE organization_id=? "
-                + "AND source_key=? AND BINARY source_name=?", organizationId, sourceKey, sourceName);
+                + "AND source_key=? AND source_name=?", organizationId, sourceKey, sourceName);
         return row == null ? null : s(row, "customerId");
     }
 

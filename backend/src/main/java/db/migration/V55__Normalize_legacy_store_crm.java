@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.flywaydb.core.api.migration.BaseJavaMigration;
 import org.flywaydb.core.api.migration.Context;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -18,6 +19,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -75,12 +77,26 @@ public class V55__Normalize_legacy_store_crm extends BaseJavaMigration {
     @Override
     public void migrate(Context context) throws Exception {
         Connection connection = context.getConnection();
-        ensureStoreSource(connection);
-        try (PreparedStatement organizations = connection.prepareStatement("SELECT id FROM organizations")) {
-            try (ResultSet rows = organizations.executeQuery()) {
-                while (rows.next()) normalizeOrganization(connection, rows.getString(1));
-            }
+        List<String> organizationIds = new ArrayList<>();
+        try (PreparedStatement organizations = connection.prepareStatement("SELECT id FROM organizations");
+             ResultSet rows = organizations.executeQuery()) {
+            while (rows.next()) organizationIds.add(rows.getString(1));
         }
+        // Check all historical inputs before any data changes. An operator can correct the
+        // identified source rows using the original records, then retry the Flyway migration.
+        for (String organizationId : organizationIds) {
+            List<String> candidates = candidateSources(connection, organizationId);
+            validateAliases(connection, organizationId, candidates);
+            Map<String, Map<String, String>> fieldMaps = new HashMap<>();
+            for (String source : candidates) fieldMaps.put(source, fieldMap(connection, source));
+            validateCards(connection, organizationId, loadCards(connection, organizationId, candidates), fieldMaps);
+        }
+        // The old alias key uses a case/accent-insensitive collation. Convert it before any
+        // aliases from the independent historical sources are consolidated into store.
+        update(connection, "ALTER TABLE crm_source_customer_aliases MODIFY source_name VARCHAR(200) "
+                + "CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL");
+        ensureStoreSource(connection);
+        for (String organizationId : organizationIds) normalizeOrganization(connection, organizationId);
     }
 
     private void ensureStoreSource(Connection connection) throws SQLException {
@@ -174,21 +190,32 @@ public class V55__Normalize_legacy_store_crm extends BaseJavaMigration {
             GrantRow survivor = values.stream().filter(row -> "store".equals(row.sourceKey)).findFirst()
                     .orElse(values.getFirst());
             Instant[] range = coverage(values);
-            if (range == null) {
+            boolean disjoint = range == null;
+            if (disjoint) {
                 survivor = preferredInterval(values);
-                range = new Instant[]{survivor.effectiveFrom.toInstant(),
-                        survivor.expiresAt == null ? null : survivor.expiresAt.toInstant()};
+                range = connectedCoverage(values, survivor);
+            }
+            if (disjoint) {
+                // Keep original interval identities and dates in the existing grant audit before
+                // collapsing disjoint windows into the one representable current grant.
+                for (GrantRow row : values) {
+                    update(connection, "INSERT INTO crm_grant_audit(id,organization_id,employee_id,customer_id,"
+                                    + "category,source_key,field_key,action,effective_from,expires_at,change_action,actor_id) "
+                                    + "SELECT id,organization_id,employee_id,customer_id,category,source_key,field_key,"
+                                    + "action,effective_from,expires_at,'grant',granted_by FROM crm_field_grants WHERE id=?",
+                            row.id);
+                }
+            }
+            for (GrantRow row : values) {
+                if (row.id.equals(survivor.id)) continue;
+                update(connection, "DELETE FROM crm_field_grants WHERE organization_id=? AND id=?",
+                        organizationId, row.id);
             }
             update(connection, "UPDATE crm_field_grants SET source_key='store',field_key=?,effective_from=?,"
                             + "expires_at=?,updated_at=UTC_TIMESTAMP(6),row_version=row_version+1 "
                             + "WHERE organization_id=? AND id=?",
                     mappedFields.get(group.getKey()), Timestamp.from(range[0]),
                     range[1] == null ? null : Timestamp.from(range[1]), organizationId, survivor.id);
-            for (GrantRow row : values) {
-                if (row.id.equals(survivor.id)) continue;
-                update(connection, "DELETE FROM crm_field_grants WHERE organization_id=? AND id=?",
-                        organizationId, row.id);
-            }
         }
     }
 
@@ -209,6 +236,30 @@ public class V55__Normalize_legacy_store_crm extends BaseJavaMigration {
         return new Instant[]{start, end};
     }
 
+    /** Preserve the entire connected interval containing the preferred grant, without bridging gaps. */
+    private static Instant[] connectedCoverage(List<GrantRow> rows, GrantRow preferred) {
+        Instant start = preferred.effectiveFrom.toInstant();
+        Instant end = preferred.expiresAt == null ? null : preferred.expiresAt.toInstant();
+        boolean changed;
+        do {
+            changed = false;
+            for (GrantRow row : rows) {
+                Instant rowStart = row.effectiveFrom.toInstant();
+                Instant rowEnd = row.expiresAt == null ? null : row.expiresAt.toInstant();
+                if ((end != null && rowStart.isAfter(end)) || (rowEnd != null && rowEnd.isBefore(start))) continue;
+                if (rowStart.isBefore(start)) {
+                    start = rowStart;
+                    changed = true;
+                }
+                if (end != null && (rowEnd == null || rowEnd.isAfter(end))) {
+                    end = rowEnd;
+                    changed = true;
+                }
+            }
+        } while (changed);
+        return new Instant[]{start, end};
+    }
+
     /** For disjoint historical windows keep the one covering now, otherwise the longest future one. */
     private static GrantRow preferredInterval(List<GrantRow> rows) {
         Instant now = Instant.now();
@@ -218,6 +269,34 @@ public class V55__Normalize_legacy_store_crm extends BaseJavaMigration {
         return pool.stream().max(Comparator
                 .comparing((GrantRow row) -> row.expiresAt == null ? Instant.MAX : row.expiresAt.toInstant())
                 .thenComparing(row -> row.effectiveFrom.toInstant())).orElseThrow();
+    }
+
+    private void validateAliases(Connection connection, String organizationId, List<String> candidates)
+            throws SQLException {
+        String in = placeholders(candidates.size());
+        // Compare exact names even before the historical column collation has been converted.
+        String sql = "SELECT a.source_name,a.source_key,a.customer_id,b.source_key,b.customer_id "
+                + "FROM crm_source_customer_aliases a JOIN crm_source_customer_aliases b "
+                + "ON a.organization_id=b.organization_id AND BINARY a.source_name=BINARY b.source_name "
+                + "AND a.source_key<b.source_key AND a.customer_id<>b.customer_id "
+                + "WHERE a.organization_id=? AND a.source_key IN (" + in + ") "
+                + "AND b.source_key IN (" + in + ") ORDER BY a.source_key,b.source_key,a.source_name LIMIT 1";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, organizationId);
+            for (int i = 0; i < candidates.size(); i++) {
+                statement.setString(i + 2, candidates.get(i));
+                statement.setString(i + 2 + candidates.size(), candidates.get(i));
+            }
+            try (ResultSet rows = statement.executeQuery()) {
+                if (rows.next()) {
+                    throw new SQLException("Conflicting store alias ownership: organization=" + organizationId
+                            + ", alias=" + rows.getString(1)
+                            + ", source=" + rows.getString(2) + ", customer=" + rows.getString(3)
+                            + ", source=" + rows.getString(4) + ", customer=" + rows.getString(5)
+                            + ". Correct the original store aliases before retrying V55.");
+                }
+            }
+        }
     }
 
     private void normalizeAliases(Connection connection, String organizationId, List<String> candidates)
@@ -235,8 +314,9 @@ public class V55__Normalize_legacy_store_crm extends BaseJavaMigration {
             }
             for (String[] row : rows) {
                 try (PreparedStatement insert = connection.prepareStatement(
-                        "INSERT IGNORE INTO crm_source_customer_aliases(organization_id,source_key,source_name,"
-                                + "customer_id,created_by) VALUES(?,'store',?,?,?)")) {
+                        "INSERT INTO crm_source_customer_aliases(organization_id,source_key,source_name,"
+                                + "customer_id,created_by) VALUES(?,'store',?,?,?) "
+                                + "ON DUPLICATE KEY UPDATE customer_id=customer_id")) {
                     insert.setString(1, organizationId);
                     insert.setString(2, row[0]);
                     insert.setString(3, row[1]);
@@ -249,6 +329,14 @@ public class V55__Normalize_legacy_store_crm extends BaseJavaMigration {
 
     private void normalizeCards(Connection connection, String organizationId, List<String> candidates,
                                 Map<String, Map<String, String>> fieldMaps) throws Exception {
+        Map<String, List<CardRow>> byCustomer = loadCards(connection, organizationId, candidates);
+        for (Map.Entry<String, List<CardRow>> entry : byCustomer.entrySet()) {
+            normalizeCustomerCards(connection, organizationId, entry.getKey(), entry.getValue(), fieldMaps);
+        }
+    }
+
+    private Map<String, List<CardRow>> loadCards(Connection connection, String organizationId,
+                                                List<String> candidates) throws Exception {
         String in = placeholders(candidates.size());
         String cardsSql = "SELECT c.id,c.customer_id,c.source_key,c.summary_json,c.row_version,c.updated_at "
                 + "FROM customer_source_cards c WHERE c.organization_id=? AND c.source_key IN (" + in + ") "
@@ -267,9 +355,53 @@ public class V55__Normalize_legacy_store_crm extends BaseJavaMigration {
                 }
             }
         }
-        for (Map.Entry<String, List<CardRow>> entry : byCustomer.entrySet()) {
-            normalizeCustomerCards(connection, organizationId, entry.getKey(), entry.getValue(), fieldMaps);
+        return byCustomer;
+    }
+
+    private void validateCards(Connection connection, String organizationId,
+                               Map<String, List<CardRow>> byCustomer,
+                               Map<String, Map<String, String>> fieldMaps) throws Exception {
+        Map<String, String> owners = new HashMap<>();
+        for (var entry : byCustomer.entrySet()) {
+            Map<String, Object> summary = new HashMap<>();
+            Map<String, Map<String, Object>> orders = new HashMap<>();
+            for (CardRow card : entry.getValue()) {
+                Map<String, String> mapping = fieldMaps.getOrDefault(card.sourceKey, Map.of());
+                for (var value : card.summary.entrySet()) {
+                    String key = mapping.get(value.getKey());
+                    if (key != null && SUMMARY_KEYS.contains(key))
+                        checkCompatible(summary, key, value.getValue(), organizationId, entry.getKey(), card.id);
+                }
+                for (DetailRow detail : details(connection, organizationId, card, fieldMaps)) {
+                    String orderKey = detail.key.toLowerCase(Locale.ROOT);
+                    String owner = owners.putIfAbsent(orderKey, entry.getKey());
+                    if (owner != null && !owner.equals(entry.getKey()))
+                        throw new SQLException("Conflicting store order ownership: organization=" + organizationId
+                                + ", customers=" + owner + "," + entry.getKey() + ", detail=" + detail.id
+                                + ". Correct the original store records before retrying V55.");
+                    Map<String, Object> order = orders.computeIfAbsent(orderKey, ignored -> new HashMap<>());
+                    for (var value : detail.data.entrySet())
+                        checkCompatible(order, value.getKey(), value.getValue(), organizationId, entry.getKey(), detail.id);
+                }
+            }
         }
+    }
+
+    private static void checkCompatible(Map<String, Object> values, String key, Object value,
+                                        String organizationId, String customerId, String rowId) throws SQLException {
+        if (blank(value)) return;
+        Object previous = values.putIfAbsent(key, value);
+        if (previous == null || String.valueOf(previous).equals(String.valueOf(value))) return;
+        if (Set.of("member_saved", "activity_count", "no_win_count", "paid_amount", "order_amount").contains(key)) {
+            try {
+                if (new BigDecimal(previous.toString()).compareTo(new BigDecimal(value.toString())) == 0) return;
+            } catch (NumberFormatException ignored) {
+                // Different invalid numeric values also require correction.
+            }
+        }
+        throw new SQLException("Conflicting store values: organization=" + organizationId
+                + ", customer=" + customerId + ", row=" + rowId + ", field=" + key
+                + ". Correct the original store records before retrying V55.");
     }
 
     private void normalizeCustomerCards(Connection connection, String organizationId, String customerId,
@@ -295,6 +427,23 @@ public class V55__Normalize_legacy_store_crm extends BaseJavaMigration {
 
         Map<String, List<DetailRow>> grouped = new LinkedHashMap<>();
         for (DetailRow detail : details) grouped.computeIfAbsent(detail.key, ignored -> new ArrayList<>()).add(detail);
+        // Free all target keys before moving live survivors. This also handles key swaps and
+        // a deleted canonical row occupying the normalized key. Preserve tombstone snapshots.
+        for (CardRow card : cards) {
+            update(connection, "INSERT INTO crm_record_audit(id,organization_id,object_type,object_id,customer_id,"
+                            + "action,snapshot_json,actor_id) SELECT UUID(),d.organization_id,'source_detail',d.id,"
+                            + "c.customer_id,'delete',JSON_OBJECT('cardId',d.card_id,'detailKey',d.detail_key,"
+                            + "'data',d.data_json,'deletedAt',d.deleted_at,'deletedBy',d.deleted_by,"
+                            + "'createdAt',d.created_at,'createdBy',d.created_by,'rowVersion',d.row_version),"
+                            + "COALESCE(d.deleted_by,d.created_by) FROM customer_source_details d "
+                            + "JOIN customer_source_cards c ON c.organization_id=d.organization_id AND c.id=d.card_id "
+                            + "WHERE d.organization_id=? AND d.card_id=? AND d.deleted_at IS NOT NULL",
+                    organizationId, card.id);
+            update(connection, "DELETE FROM customer_source_details WHERE organization_id=? AND card_id=? "
+                    + "AND deleted_at IS NOT NULL", organizationId, card.id);
+        }
+        update(connection, "UPDATE customer_source_details SET detail_key=UUID() "
+                        + "WHERE organization_id=? AND card_id=?", organizationId, target.id);
         Set<String> kept = new HashSet<>();
         for (Map.Entry<String, List<DetailRow>> group : grouped.entrySet()) {
             List<DetailRow> rows = group.getValue();
