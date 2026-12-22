@@ -151,12 +151,14 @@ def add_legacy_store_rows(name):
             f"INSERT INTO customer_source_fields(source_key,field_key,header_name,display_label,value_type,"
             f"section,display_order,read_only,matching_key,detail_key,required,import_column,active) "
             f"VALUES('{source}','{key}','{header}','{header}','text','{section}',{index},0,0,0,0,1,1)")
+    business_date = dt.date.fromisoformat(db.rows("SELECT business_date FROM demo_database_identity")[0][0])
+    expiry = business_date + dt.timedelta(days=180)
+    duplicate_order_date = business_date - dt.timedelta(days=5)
     card = "legacy-store-card-1"
     db.server_side(
         f"INSERT INTO customer_source_cards(organization_id,id,customer_id,source_key,summary_json,created_by) "
         f"VALUES('{org}','{card}','{customer}','{source}',"
-        f"'{{\"col_saved\":\"80.00\",\"col_activity\":3,\"col_expiry\":\"2027-06-18\"}}','{founder}')")
-    business_date = dt.date.fromisoformat(db.rows("SELECT business_date FROM demo_database_identity")[0][0])
+        f"'{{\"col_saved\":\"80.00\",\"col_activity\":2,\"col_expiry\":\"{expiry}\"}}','{founder}')")
     new_order_time = business_date.isoformat() + "T09:00:00"
     # Explicit historical non-store data keeps this fixture useful with the current, store-only seed.
     db.server_side(
@@ -166,7 +168,7 @@ def add_legacy_store_rows(name):
     legacy_details = [
         ("legacy-store-detail-duplicate", "DEMO-ORDER-001",
          '{"col_order":"DEMO-ORDER-001","col_goods":"演出画册","col_paid":"128.00",'
-         '"col_time":"2026-12-15T10:00:00","col_status":"已支付","col_orderstatus":"已完成"}'),
+         f'"col_time":"{duplicate_order_date}T10:00:00","col_status":"已支付","col_orderstatus":"已完成"}}'),
         ("legacy-store-detail-new", "DEMO-ORDER-003",
          '{"col_order":"DEMO-ORDER-003","col_goods":"联名礼盒","col_paid":"200.00",'
          f'"col_time":"{new_order_time}","col_status":"已支付","col_orderstatus":"待发货"}}')]
@@ -192,6 +194,97 @@ def add_legacy_store_rows(name):
         f"'','','read',DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 DAY),'{founder}')")
 
 
+def add_collision_rows(db):
+    org, employee, customer, founder = db.rows(
+        "SELECT organization_id,employee_id,customer_id,granted_by FROM crm_field_grants "
+        "WHERE id='legacy-grant-store-saved'")[0]
+    # Three interval shapes: active legacy, active canonical, and overlapping windows.
+    for key, old_key, canonical_start, canonical_end, legacy_start, legacy_end in [
+        ("member_saved", "col_saved", -60, -31, -1, 30),
+        ("activity_count", "col_activity", -1, 30, -60, -31),
+        ("member_expiry", "col_expiry", -10, 10, -5, 30),
+    ]:
+        for prefix, source, field, start, end in [
+            ("canonical", "store", key, canonical_start, canonical_end),
+            ("legacy", "pc_storex", old_key, legacy_start, legacy_end),
+        ]:
+            if prefix == "legacy" and key == "member_saved":
+                continue
+            db.server_side(
+                "INSERT INTO crm_field_grants(id,organization_id,employee_id,customer_id,category,source_key,"
+                "field_key,action,effective_from,expires_at,granted_by) VALUES("
+                f"'{prefix}-{key}','{org}','{employee}','{customer}','source','{source}','{field}','read',"
+                f"TIMESTAMPADD(DAY,{start},UTC_TIMESTAMP(6)),TIMESTAMPADD(DAY,{end},UTC_TIMESTAMP(6)),'{founder}')")
+    card = db.rows(f"SELECT id FROM customer_source_cards WHERE customer_id='{customer}' AND source_key='store'")[0][0]
+    db.server_side(
+        "INSERT INTO customer_source_details(organization_id,id,card_id,detail_key,data_json,created_by,deleted_at,deleted_by) "
+        f"VALUES('{org}','canonical-deleted-probe','{card}','DEMO-ORDER-003',"
+        f"JSON_OBJECT('order_no','DEMO-ORDER-003'),'{founder}',UTC_TIMESTAMP(6),'{founder}')")
+    # A live target row whose stored key differs from its business order number.
+    db.server_side(f"UPDATE customer_source_details SET detail_key='old-order-key' WHERE card_id='{card}' "
+                   "AND detail_key='DEMO-ORDER-002'")
+
+
+def check_migration_conflicts(database, db, check):
+    def refuse(label, message):
+        before = db.rows("SELECT id,customer_id,source_key,summary_json FROM customer_source_cards ORDER BY id")
+        details = db.rows("SELECT id,card_id,detail_key,data_json FROM customer_source_details ORDER BY id")
+        grants = db.rows("SELECT id,source_key,field_key,effective_from,expires_at FROM crm_field_grants ORDER BY id")
+        alias_query = ("SELECT organization_id,source_key,source_name,customer_id,created_by,created_at,updated_at "
+                       "FROM crm_source_customer_aliases ORDER BY organization_id,source_key,source_name")
+        aliases = db.rows(alias_query)
+        log = RUNTIME / (label + ".log")
+        try:
+            with running_database(database, PORT, log):
+                raise AssertionError("conflicting migration unexpectedly started")
+        except RuntimeError:
+            check(label, message in log.read_text()
+                  and before == db.rows("SELECT id,customer_id,source_key,summary_json FROM customer_source_cards ORDER BY id")
+                  and details == db.rows("SELECT id,card_id,detail_key,data_json FROM customer_source_details ORDER BY id")
+                  and grants == db.rows("SELECT id,source_key,field_key,effective_from,expires_at FROM crm_field_grants ORDER BY id")
+                  and aliases == db.rows(alias_query))
+        # This is the isolated fixture's failed Flyway history entry; clear it to simulate repair
+        # after correcting the original records, before retrying the unchanged migration.
+        db.server_side("DELETE FROM flyway_schema_history WHERE version='55' AND success=0")
+
+    db.server_side("UPDATE customer_source_cards SET summary_json=JSON_SET(summary_json,'$.col_activity',3) "
+                   "WHERE id='legacy-store-card-1'")
+    refuse("migration refuses conflicting customer cumulative values without changes", "Conflicting store values")
+    db.server_side("UPDATE customer_source_cards SET summary_json=JSON_SET(summary_json,'$.col_activity',2) "
+                   "WHERE id='legacy-store-card-1'")
+    customer = db.rows("SELECT customer_id FROM customer_source_cards WHERE id='legacy-store-card-1'")[0][0]
+    other = db.rows("SELECT id FROM customers WHERE name='林舟'")[0][0]
+    db.server_side(f"UPDATE customer_source_cards SET customer_id='{other}',summary_json=JSON_OBJECT() "
+                   "WHERE id='legacy-store-card-1'")
+    refuse("migration refuses ambiguous order ownership without changes", "Conflicting store order ownership")
+    expiry = dt.date.fromisoformat(db.rows("SELECT business_date FROM demo_database_identity")[0][0]) + dt.timedelta(days=180)
+    db.server_side(f"UPDATE customer_source_cards SET customer_id='{customer}',"
+                   f"summary_json=JSON_OBJECT('col_saved','80.00','col_activity',2,'col_expiry','{expiry}') "
+                   "WHERE id='legacy-store-card-1'")
+    db.server_side(
+        "INSERT INTO crm_source_customer_aliases(organization_id,source_key,source_name,customer_id,created_by) "
+        "SELECT a.organization_id,'store',a.source_name,c.id,a.created_by "
+        "FROM crm_source_customer_aliases a JOIN customers c ON c.organization_id=a.organization_id "
+        "WHERE a.source_key='pc_storex' AND a.source_name='旧青禾' AND c.name='林舟'")
+    refuse("migration refuses ambiguous historical aliases without changes", "Conflicting store alias ownership")
+    alias_log = (RUNTIME / "migration refuses ambiguous historical aliases without changes.log").read_text()
+    check("historical alias conflict identifies both original mappings for correction",
+          all(value in alias_log for value in ("旧青禾", "source=pc_storex, customer=" + customer,
+                                               "source=store, customer=" + other)))
+    db.server_side(f"UPDATE crm_source_customer_aliases SET customer_id='{customer}' "
+                   "WHERE source_key='store' AND source_name='旧青禾'")
+    # Distinct exact names were valid in separate historical sources, even under the old collation.
+    for source, name, owner in [
+        ("store", "CaseAlias", customer), ("pc_storex", "casealias", customer),
+        ("store", "OwnerAlias", other), ("pc_storex", "owneralias", customer),
+        ("store", "FreshAlias", customer), ("annual_pass", "旧青禾", other),
+    ]:
+        db.server_side(
+            "INSERT INTO crm_source_customer_aliases(organization_id,source_key,source_name,customer_id,created_by) "
+            f"SELECT organization_id,'{source}','{name}','{owner}',created_by "
+            "FROM customer_source_cards WHERE id='legacy-store-card-1'")
+
+
 def main():
     RUNTIME.mkdir(exist_ok=True)
     FIXTURES.mkdir(exist_ok=True)
@@ -210,6 +303,8 @@ def main():
     seed_legacy(database)
     add_legacy_store_rows(database)
     legacy = Mysql(database, DEFAULT_OPTION_FILE)
+    add_collision_rows(legacy)
+    check_migration_conflicts(database, legacy, check)
     preserved = {
         "customers": legacy.rows("SELECT id,name,kind FROM customers ORDER BY id"),
         "contacts": legacy.rows("SELECT id,customer_id,name,phone,email FROM customer_contacts ORDER BY id"),
@@ -220,9 +315,31 @@ def main():
 
     with running_database(database, PORT, RUNTIME / "simplify-store-crm-chapter1-service.log"):
         db = Mysql(database, DEFAULT_OPTION_FILE)
-        check("V55/V56 migrate successfully",
-              db.rows("SELECT version FROM flyway_schema_history WHERE version IN ('55','56') "
-                      "AND success=1 ORDER BY version") == [["55"], ["56"]])
+        check("V55/V56/V57 migrate successfully",
+              db.rows("SELECT version FROM flyway_schema_history WHERE version IN ('55','56','57') "
+                      "AND success=1 ORDER BY version") == [["55"], ["56"], ["57"]])
+        check("disjoint grants preserve the active identity and original intervals",
+              db.rows("SELECT id FROM crm_field_grants WHERE id IN "
+                      "('legacy-grant-store-saved','canonical-member_saved','canonical-activity_count','legacy-activity_count') "
+                      "ORDER BY id") == [["canonical-activity_count"], ["legacy-grant-store-saved"]]
+              and db.scalar("SELECT COUNT(*) FROM crm_field_grants WHERE id IN "
+                            "('legacy-grant-store-saved','canonical-activity_count') "
+                            "AND effective_from>DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 2 DAY) "
+                            "AND expires_at>DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 29 DAY)") == 2
+              and db.scalar("SELECT COUNT(*) FROM crm_grant_audit WHERE id IN "
+                            "('legacy-grant-store-saved','canonical-member_saved','canonical-activity_count','legacy-activity_count')") == 4)
+        check("overlapping store grant windows merge continuously",
+              db.scalar("SELECT COUNT(*) FROM crm_field_grants WHERE id='canonical-member_expiry' "
+                        "AND effective_from<DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 9 DAY) "
+                        "AND expires_at>DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 29 DAY)") == 1)
+        check("live legacy order replaces occupied tombstone with audit evidence",
+              db.scalar("SELECT COUNT(*) FROM customer_source_details WHERE id='legacy-store-detail-new' "
+                        "AND detail_key='DEMO-ORDER-003' AND deleted_at IS NULL") == 1
+              and db.scalar("SELECT COUNT(*) FROM crm_record_audit WHERE object_id='canonical-deleted-probe' "
+                            "AND JSON_EXTRACT(snapshot_json,'$.deletedAt') IS NOT NULL") == 1
+              and db.scalar("SELECT COUNT(*) FROM customer_source_details WHERE detail_key='old-order-key'") == 0)
+        # Keep the original permission projection checks isolated to their one granted field.
+        db.server_side("DELETE FROM crm_field_grants WHERE id IN ('canonical-activity_count','canonical-member_expiry')")
         check("only the store source is active", db.rows(
             "SELECT source_key FROM customer_sources WHERE active=1") == [["store"]])
         check("store import columns remain available while grantable fields stay fixed",
@@ -433,6 +550,151 @@ def main():
         status, result = call(base, "POST", "/api/v1/admin/crm/imports", at, key="preview-invalid-file01",
                               parts=[("file", (invalid.name, invalid.read_bytes()))])
         check("invalid workbook bytes are rejected", status == 400, result)
+        def upload(label, rows):
+            book = write_workbook(FIXTURES / (label + ".xlsx"), [("订单", rows)])
+            return call(base, "POST", "/api/v1/admin/crm/imports", at, key="preview-" + label,
+                        parts=[("file", (book.name, book.read_bytes()))])
+
+        def confirm(label, batch):
+            return call(base, "POST", f"/api/v1/admin/crm/imports/{batch['id']}/confirm", at, {},
+                        key="confirm-" + label, match=f'"{batch["rowVersion"]}"')
+
+        check("resolved historical aliases consolidate to the intended identity",
+              db.rows("SELECT source_key,customer_id FROM crm_source_customer_aliases WHERE source_name='旧青禾'")
+              == [["store", customer_id]])
+        alias_sheet = [["用户名称", "订单编号", "支付状态", "实付金额"],
+                       ["旧青禾", "VERIFY-LEGACY-ALIAS-001", "已支付", "123"]]
+        status, historical = upload("historical-alias", alias_sheet)
+        check("corrected historical alias previews the intended customer",
+              status == 200 and historical["confirmable"]
+              and [c["customerId"] for c in historical["preview"]["customers"]] == [customer_id])
+        check("corrected historical alias confirms the intended order ownership",
+              confirm("historical-alias", historical)[0] == 200
+              and db.rows("SELECT c.customer_id FROM customer_source_details d JOIN customer_source_cards c "
+                          "ON d.organization_id=c.organization_id AND d.card_id=c.id "
+                          "WHERE d.detail_key='VERIFY-LEGACY-ALIAS-001'") == [[customer_id]])
+        status, repeated_alias = upload("historical-alias-repeat", alias_sheet)
+        check("corrected historical alias reimport is unchanged",
+              status == 200 and repeated_alias["confirmable"]
+              and repeated_alias["preview"]["totals"]["unchangedDetails"] == 1
+              and confirm("historical-alias-repeat", repeated_alias)[0] == 200)
+        status, stale_alias = upload("historical-alias-stale", alias_sheet)
+        check("historical alias produces a fresh confirmable preview", status == 200 and stale_alias["confirmable"])
+        other_customer = db.rows("SELECT id FROM customers WHERE name='林舟'")[0][0]
+        db.server_side(f"UPDATE crm_source_customer_aliases SET customer_id='{other_customer}' "
+                       "WHERE source_key='store' AND source_name='旧青禾'")
+        status, stale_result = confirm("historical-alias-stale", stale_alias)
+        check("changed historical alias rejects stale confirmation without moving the order",
+              status == 409 and stale_result.get("code") == "IMPORT_PREVIEW_STALE"
+              and db.rows("SELECT c.customer_id FROM customer_source_details d JOIN customer_source_cards c "
+                          "ON d.organization_id=c.organization_id AND d.card_id=c.id "
+                          "WHERE d.detail_key='VERIFY-LEGACY-ALIAS-001'") == [[customer_id]])
+        db.server_side(f"UPDATE crm_source_customer_aliases SET customer_id='{customer_id}' "
+                       "WHERE source_key='store' AND source_name='旧青禾'")
+
+        exact_aliases = [["CaseAlias", customer_id], ["casealias", customer_id],
+                         ["OwnerAlias", other_customer], ["owneralias", customer_id]]
+        alias_query = ("SELECT source_name,customer_id FROM crm_source_customer_aliases WHERE source_key='store' "
+                       "AND source_name IN ('CaseAlias','casealias','OwnerAlias','owneralias') ORDER BY BINARY source_name")
+        check("migration preserves all exact case variants and retires non-store aliases",
+              db.rows(alias_query) == sorted(exact_aliases)
+              and db.scalar("SELECT COUNT(*) FROM crm_source_customer_aliases WHERE source_key<>'store'") == 0)
+        customer_count = db.scalar("SELECT COUNT(*) FROM customers")
+        for index, (name, owner) in enumerate(exact_aliases):
+            order = f"VERIFY-CASE-ALIAS-{index}"
+            status, case_batch = upload(f"case-alias-{index}", [alias_sheet[0], [name, order, "已支付", "123"]])
+            check("exact historical name matches its intended customer: " + name,
+                  status == 200 and case_batch["confirmable"]
+                  and [c["customerId"] for c in case_batch["preview"]["customers"]] == [owner])
+            check("exact historical name confirms its intended order: " + name,
+                  confirm(f"case-alias-{index}", case_batch)[0] == 200
+                  and db.rows("SELECT c.customer_id FROM customer_source_details d JOIN customer_source_cards c "
+                              "ON d.organization_id=c.organization_id AND d.card_id=c.id "
+                              f"WHERE d.detail_key='{order}'") == [[owner]])
+        check("case-variant imports preserve both aliases without creating duplicate customers",
+              db.rows(alias_query) == sorted(exact_aliases) and db.scalar("SELECT COUNT(*) FROM customers") == customer_count)
+
+        status, fresh = upload("fresh-case-alias", [alias_sheet[0], ["freshalias", "VERIFY-FRESH-CASE", "已支付", "30"]])
+        check("an unmatched exact name can create its own customer beside a case variant",
+              status == 200 and fresh["confirmable"] and fresh["preview"]["customers"][0]["newCustomer"]
+              and confirm("fresh-case-alias", fresh)[0] == 200)
+        fresh_customer = db.rows("SELECT id FROM customers WHERE BINARY name='freshalias'")[0][0]
+        check("new case-variant import leaves the historical alias and its customer intact",
+              fresh_customer != customer_id and db.scalar("SELECT COUNT(*) FROM customers") == customer_count + 1
+              and db.rows("SELECT source_name,customer_id FROM crm_source_customer_aliases WHERE source_key='store' "
+                          "AND source_name IN ('FreshAlias','freshalias') ORDER BY BINARY source_name")
+              == [["FreshAlias", customer_id], ["freshalias", fresh_customer]]
+              and db.rows("SELECT c.customer_id FROM customer_source_details d JOIN customer_source_cards c "
+                          "ON d.organization_id=c.organization_id AND d.card_id=c.id "
+                          "WHERE d.detail_key='VERIFY-FRESH-CASE'") == [[fresh_customer]])
+        status, renamed_match = call(base, "POST", "/api/v1/crm/customers", ft,
+                                     {"kind": "personal", "name": "FreshAlias"}, key="create-exact-alias-conflict")
+        check("create a current exact name conflicting with its historical alias", status == 200)
+        current_id = renamed_match["id"]
+        status, alias_choice = upload("exact-alias-choice", [alias_sheet[0], ["FreshAlias", "VERIFY-ALIAS-CHOICE", "已支付", "20"]])
+        check("conflicting exact current and historical names need an explicit selection",
+              status == 200 and not alias_choice["confirmable"]
+              and any(i["code"] == "ALIAS_CONFLICT" for i in alias_choice["preview"]["issues"]))
+        status, chosen_alias = call(base, "PUT", f"/api/v1/admin/crm/imports/{alias_choice['id']}/resolutions", at,
+                                    {"resolutions": [{"rowNo": 2, "customerId": current_id}]},
+                                    key="resolve-exact-alias-choice", match=f'"{alias_choice["rowVersion"]}"')
+        check("authorized exact alias reassignment preserves the separate case variant",
+              status == 200 and chosen_alias["confirmable"]
+              and confirm("exact-alias-choice", chosen_alias)[0] == 200
+              and db.rows("SELECT source_name,customer_id FROM crm_source_customer_aliases WHERE source_key='store' "
+                          "AND source_name IN ('FreshAlias','freshalias') ORDER BY BINARY source_name")
+              == [["FreshAlias", current_id], ["freshalias", fresh_customer]])
+
+        headers = ["用户名称", "订单编号", "会员权益已省金额"]
+        snapshot = lambda: db.rows("SELECT id,customer_id,summary_json FROM customer_source_cards ORDER BY id")
+        before = snapshot()
+        before_details = db.scalar("SELECT COUNT(*) FROM customer_source_details")
+        status, alias_conflict = upload("alias-conflict", [headers, ["青禾文创", "ALIAS-1", "80"],
+                                                          ["旧青禾", "ALIAS-2", "90"]])
+        check("alias cumulative conflict locates both original rows",
+              status == 200 and not alias_conflict["confirmable"]
+              and any(i["code"] == "SUMMARY_CONFLICT" and i.get("details") == [2, 3]
+                      for i in alias_conflict["preview"]["issues"]), alias_conflict.get("preview"))
+        check("alias conflict confirmation writes nothing",
+              confirm("alias-conflict", alias_conflict)[0] == 409 and snapshot() == before
+              and db.scalar("SELECT COUNT(*) FROM customer_source_details") == before_details)
+        status, resolved = call(base, "PUT", f"/api/v1/admin/crm/imports/{alias_conflict['id']}/resolutions", at,
+                                {"resolutions": [{"rowNo": 3, "fields": {"member_saved": "80"}}]},
+                                key="resolve-alias-conflict", match=f'"{alias_conflict["rowVersion"]}"')
+        check("resolved alias rows share one card with separate orders", status == 200 and resolved["confirmable"]
+              and len(resolved["preview"]["customers"]) == 1 and confirm("alias-resolved", resolved)[0] == 200
+              and db.scalar("SELECT COUNT(*) FROM customer_source_details WHERE detail_key IN ('ALIAS-1','ALIAS-2')") == 2)
+        before = snapshot()
+        before_details = db.scalar("SELECT COUNT(*) FROM customer_source_details")
+        status, missing = upload("missing-order-cell", [headers, ["青禾文创", "", "60"]])
+        check("summary-only row requires an order number", status == 200 and not missing["confirmable"]
+              and any(i["code"] == "DETAIL_KEY_REQUIRED" and i["rowNo"] == 2
+                      for i in missing["preview"]["rowIssues"]), missing.get("preview"))
+        check("missing order confirmation writes nothing", confirm("missing-order-cell", missing)[0] == 409
+              and snapshot() == before and db.scalar("SELECT COUNT(*) FROM customer_source_details") == before_details)
+        status, corrected = upload("corrected-order-cell", [headers, ["青禾文创", "ALIAS-3", "60"]])
+        check("corrected required order can be confirmed", status == 200 and corrected["confirmable"]
+              and confirm("corrected-order-cell", corrected)[0] == 200)
+        # Historical alias and current name can point to a customer with no existing store card.
+        org, school, founder_id = db.rows("SELECT organization_id,id,created_by FROM customers WHERE name='远山学校'")[0]
+        check("alias fixture starts without a store card",
+              db.scalar(f"SELECT COUNT(*) FROM customer_source_cards WHERE customer_id='{school}' AND source_key='store'") == 0)
+        db.server_side("INSERT INTO crm_source_customer_aliases(organization_id,source_key,source_name,customer_id,created_by) "
+                       f"VALUES('{org}','store','旧远山学校','{school}','{founder_id}')")
+        status, identical = upload("alias-no-card", [headers, ["远山学校", "ALIAS-SCHOOL-1", "80"],
+                                                    ["旧远山学校", "ALIAS-SCHOOL-2", "80"]])
+        check("equal alias values preview one new card", status == 200 and identical["confirmable"]
+              and len(identical["preview"]["customers"]) == 1)
+        status, explicitly_matched = call(base, "PUT", f"/api/v1/admin/crm/imports/{identical['id']}/resolutions", at,
+                                          {"resolutions": [{"rowNo": 3, "customerId": school}]},
+                                          key="resolve-alias-no-card", match=f'"{identical["rowVersion"]}"')
+        check("explicit alias selection confirms one card, two orders and one summary",
+              status == 200 and explicitly_matched["confirmable"]
+              and confirm("alias-no-card", explicitly_matched)[0] == 200
+              and db.scalar(f"SELECT COUNT(*) FROM customer_source_cards WHERE customer_id='{school}' AND source_key='store'") == 1
+              and db.scalar("SELECT COUNT(*) FROM customer_source_details WHERE detail_key IN "
+                            "('ALIAS-SCHOOL-1','ALIAS-SCHOOL-2')") == 2
+              and call(base, "GET", f"/api/v1/crm/customers/{school}", ft)[1]["storeSummary"]["memberSaved"] == "80.00")
         status, conflict = call(base, "POST", "/api/v1/admin/crm/imports", at, key="preview-summary-conf-01",
                                 parts=[("file", ("summary-conflict.xlsx", write_workbook(
                                     FIXTURES / "summary-conflict.xlsx",
