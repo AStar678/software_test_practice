@@ -2,14 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pandora_employee/core/config/app_config.dart';
 
 void main() {
-  test('默认后端保留明确的 HTTPS 6644 端口', () {
-    final config = AppConfig.fromEnvironment(debugOverride: true);
-    final uri = Uri.parse(config.apiBaseUrl);
-    expect(uri.scheme, 'https');
-    expect(uri.host, '8.141.96.122');
-    expect(uri.port, 6644);
-    expect(uri.path, '/api/v1');
-    expect(config.isTransportAllowed, isTrue);
+  test('debug 和 release 默认使用潘多拉公网 HTTPS 地址', () {
+    for (final isDebug in [true, false]) {
+      final config = AppConfig.fromEnvironment(debugOverride: isDebug);
+      expect(config.apiBaseUrl, 'https://47.93.226.110/api/v1');
+      expect(config.isDebug, isDebug);
+      expect(config.isTransportAllowed, isTrue);
+    }
   });
 
   test('课程演示接受宿主机与无证书服务器HTTP；可选release保持HTTPS', () {

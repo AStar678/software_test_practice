@@ -7,6 +7,7 @@ class AppConfig {
   final String apiBaseUrl;
   final bool isDebug;
 
+  static const String _defaultBaseUrl = 'https://47.93.226.110/api/v1';
   static const String _definedBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const String _definedReleaseBaseUrl = String.fromEnvironment(
     'RELEASE_API_BASE_URL',
@@ -14,21 +15,15 @@ class AppConfig {
 
   /// 默认值与 release 规则：
   /// - debug/课程演示使用显式 `--dart-define=API_BASE_URL=...`；
-  /// - debug 默认连接现有服务器的 HTTPS 6644 入口；
-  /// - 可选 release 使用 RELEASE_API_BASE_URL，必须为 HTTPS。
+  /// - debug 和 release 默认连接潘多拉公网 HTTPS 入口；
+  /// - release 可用 RELEASE_API_BASE_URL 覆盖，必须为 HTTPS。
   factory AppConfig.fromEnvironment({bool? debugOverride}) {
     final isDebug = debugOverride ?? kDebugMode;
     final configured = isDebug ? _definedBaseUrl : _definedReleaseBaseUrl;
     if (configured.isNotEmpty) {
       return AppConfig(apiBaseUrl: _normalize(configured), isDebug: isDebug);
     }
-    if (isDebug) {
-      return const AppConfig(
-        apiBaseUrl: 'https://8.141.96.122:6644/api/v1',
-        isDebug: true,
-      );
-    }
-    return const AppConfig(apiBaseUrl: '', isDebug: false);
+    return AppConfig(apiBaseUrl: _defaultBaseUrl, isDebug: isDebug);
   }
 
   bool get isConfigured => apiBaseUrl.isNotEmpty;
