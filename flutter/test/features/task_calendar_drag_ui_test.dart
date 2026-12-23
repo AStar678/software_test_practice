@@ -28,14 +28,12 @@ Finder realCellHeader(String date) => find
     )
     .hitTestable();
 
-Finder placeholderHeader(String date) => find
-    .descendant(
-      of: find.byWidgetPredicate(
-        (widget) => widget is InkWell && widget.onTap == null,
-      ),
-      matching: dateHeader(date),
-    )
-    .hitTestable();
+/// 月历中不属于当月的补位格没有日期内容，用同一周两个相邻的当月日期推算其中心点。
+Offset fillerCellAt(WidgetTester tester, String first, String second) {
+  final current = tester.getCenter(realCellHeader(first));
+  final nextCenter = tester.getCenter(realCellHeader(second));
+  return current - Offset(nextCenter.dx - current.dx, 0);
+}
 
 Future<void> pumpHandoff(WidgetTester tester) async {
   for (var frame = 0; frame < 5; frame++) {
@@ -555,7 +553,7 @@ void main() {
     await invalid.moveTo(Offset(viewport.center.dx, viewport.top - 2));
     await tester.pump();
     expect(dropOutline(), findsNothing);
-    await invalid.moveTo(tester.getCenter(placeholderHeader('2026-11-30')));
+    await invalid.moveTo(fillerCellAt(tester, '2026-12-01', '2026-12-02'));
     await tester.pump();
     expect(dropOutline(), findsNothing);
     await invalid.up();

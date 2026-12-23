@@ -210,9 +210,14 @@ public class OrganizationService {
         allowed(input,Set.of("displayName","phone","placementType","departmentId","teamId","positionId","hireDate","idCardNo"));
         LocalDate today=companyToday(actor);
         String idCard=IdCardNumbers.normalize(input.get("idCardNo"),today);
-        identity.requireAvailable(actor,idCard,null);
+        String phone=EmployeeProfileFields.loginPhone(input.get("phone"));
+        // 离职员工保留在 users/principals 中作为历史记录；再次入职沿用原员工 ID 并恢复在任状态，
+        // 避免手机号与身份证号的唯一约束把同一人挡在门外，也保留其历史任务与合同关系。
+        String existingId=rehireCandidate(actor.organizationId(),phone,idCard);
+        String id=existingId==null?Db.id():existingId;
+        boolean rehire=existingId!=null;
+        identity.requireAvailable(actor,idCard,id);
         var draft=plans.draft(actor);
-        String id=Db.id();
         String placementType=text(input.get("placementType"),"组织身份",32);
         if(!PLACEMENT_TYPES.contains(placementType)) throw bad("组织身份无效");
         boolean creatingFounder="founder".equals(placementType);
@@ -242,17 +247,18 @@ public class OrganizationService {
         if(!"employee".equals(placementType) && !creatingFounder) {
             String unitColumn="department_head".equals(placementType)?"department_id":"team_id";
             String unitId="department_head".equals(placementType)?departmentId:teamId;
-            if(db.find("SELECT employee_id FROM employee_placements WHERE organization_id=? AND placement_type=? AND "+unitColumn+"=?",
-                    actor.organizationId(),placementType,unitId)!=null)
+            if(db.find("SELECT employee_id FROM employee_placements WHERE organization_id=? AND placement_type=? AND "+unitColumn+"=? AND employee_id<>?",
+                    actor.organizationId(),placementType,unitId,id)!=null)
                 throw new ApiException(409,"ORGANIZATION_PLAN_REQUIRED","该负责人位置已被占用，请到组织调整办理负责人变更");
         }
         var plan=new LinkedHashMap<String,Object>();
         for(String key:List.of("departments","teams","placements","expectedEmployees")) plan.put(key,draft.get(key));
         // Draft lists are local copies; cancellation or failed final validation leaves the DB untouched.
         var places=new ArrayList<>((List<Map<String,Object>>)draft.get("placements"));
+        places.removeIf(existing -> id.equals(s(existing,"employeeId")));
         var placement=new LinkedHashMap<String,Object>();placement.put("employeeId",id);
         for(String field:List.of("placementType","departmentId","teamId","positionId")) placement.put(field,input.get(field));
-        places.add(placement);plan.put("placements",places);plan.put("reason","新增员工");
+        places.add(placement);plan.put("placements",places);plan.put("reason",rehire?"员工再次入职":"新增员工");
         if(creatingFounder) plan.put("founderEmployeeId",id);
         var addition=new LinkedHashMap<String,Object>();addition.put("id",id);addition.put("displayName",input.get("displayName"));
         addition.put("phone",input.get("phone"));addition.put("hireDate",input.get("hireDate"));addition.put("idCardNo",idCard);
@@ -267,10 +273,30 @@ public class OrganizationService {
             throw error;
         }
         var passwords=(Map<String,String>)outcome.oneTimeOnly().get("initialPasswords");
-        // A new employee starts at org_version 1 and the placement write increments it once, so the
-        // employee's own version is 2 and is what the created response's ETag represents.
-        return new Writes.Outcome(Map.of("userId",id,"rowVersion",2,"mustChangePassword",true),
+        // A new employee starts at org_version 1 and the placement write increments it once; a rehired
+        // employee keeps advancing from the archived version. Always publish the stored version.
+        long rowVersion=n(db.one("SELECT org_version FROM users WHERE organization_id=? AND id=?",actor.organizationId(),id),"orgVersion");
+        return new Writes.Outcome(Map.of("userId",id,"rowVersion",rowVersion,"mustChangePassword",true),
                 Map.of("initialPassword",passwords.get(id)));
+    }
+
+    /**
+     * 仅匹配已停用（离职）员工：手机号或身份证号任一命中即可沿用原员工记录。若两项分别指向不同的
+     * 离职员工，则视为身份冲突，要求管理员核对资料，避免把两个历史人员合并。
+     */
+    private String rehireCandidate(String org,String phone,String idCard) {
+        var phoneRow=db.find("SELECT u.id FROM users u JOIN principals p ON p.organization_id=u.organization_id AND p.id=u.id "
+                + "AND p.account_type='employee' WHERE u.organization_id=? AND u.login_phone=? AND (u.active=0 OR p.active=0)",
+                org,phone);
+        var cardRow=db.find("SELECT d.employee_id FROM employee_identity_documents d JOIN users u "
+                + "ON u.organization_id=d.organization_id AND u.id=d.employee_id JOIN principals p "
+                + "ON p.organization_id=u.organization_id AND p.id=u.id AND p.account_type='employee' "
+                + "WHERE d.organization_id=? AND d.id_card_no=? AND (u.active=0 OR p.active=0)",org,idCard);
+        String byPhone=phoneRow==null?null:s(phoneRow,"id");
+        String byCard=cardRow==null?null:s(cardRow,"employeeId");
+        if(byPhone!=null && byCard!=null && !byPhone.equals(byCard))
+            throw new ApiException(409,"REHIRE_IDENTITY_CONFLICT","手机号与身份证号分别对应不同的离职员工，请核对资料");
+        return byPhone!=null?byPhone:byCard;
     }
 
     public Map<String,Object> administrator(Actor actor) {

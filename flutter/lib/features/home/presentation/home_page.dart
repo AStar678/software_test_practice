@@ -14,6 +14,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/fading_name_text.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../daily_items/presentation/daily_items_calendar.dart';
+import '../../notifications/presentation/notifications_providers.dart';
 import '../domain/home_data.dart';
 import 'home_copy.dart';
 import 'home_providers.dart';
@@ -26,16 +27,47 @@ class HomePage extends ConsumerStatefulWidget {
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends ConsumerState<HomePage> {
+class _HomePageState extends ConsumerState<HomePage>
+    with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   final _calendarKey = GlobalKey<DailyItemsCalendarState>();
   final _visibleMonth = ValueNotifier<CompanyDate?>(null);
+  Timer? _unreadTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _unreadTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) {
+        unawaited(ref.read(unreadNotificationCountProvider.notifier).refresh());
+      }
+    });
+  }
 
   @override
   void dispose() {
+    _unreadTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
     _visibleMonth.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(ref.read(unreadNotificationCountProvider.notifier).refresh());
+    }
+  }
+
+  Future<void> _refreshUnread() async {
+    await ref.read(unreadNotificationCountProvider.notifier).refresh();
+  }
+
+  Future<void> _openNotifications() async {
+    await context.push(AppRoutes.notifications);
+    if (mounted) await _refreshUnread();
   }
 
   void _setAnchor(CompanyDate date) =>
@@ -49,8 +81,12 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Future<void> _refresh() async {
-    await ref.read(homeDataProvider.notifier).refresh();
-    await _calendarKey.currentState?.refreshVisible();
+    await Future.wait([
+      ref.read(homeDataProvider.notifier).refresh(),
+      _refreshUnread(),
+      if (_calendarKey.currentState != null)
+        _calendarKey.currentState!.refreshVisible(),
+    ]);
   }
 
   @override
@@ -64,6 +100,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     });
     final home = ref.watch(homeDataProvider);
     final businessDate = ref.watch(businessDateProvider);
+    final unreadCount =
+        ref.watch(unreadNotificationCountProvider).asData?.value ?? 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -71,8 +109,14 @@ class _HomePageState extends ConsumerState<HomePage> {
         actions: [
           IconButton(
             tooltip: '通知',
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () => context.push(AppRoutes.notifications),
+            icon: Badge(
+              key: const ValueKey('home-notification-dot'),
+              isLabelVisible: unreadCount > 0,
+              smallSize: 8,
+              backgroundColor: PandoraColors.overdue,
+              child: const Icon(Icons.notifications_none),
+            ),
+            onPressed: _openNotifications,
           ),
         ],
       ),

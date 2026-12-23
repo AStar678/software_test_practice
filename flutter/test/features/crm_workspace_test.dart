@@ -2013,16 +2013,27 @@ void main() {
       await tester.ensureVisible(find.text('选择').at(index));
       await tester.tap(find.text('选择').at(index));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('grant-time-date')));
+      await tester.tap(find.byKey(const ValueKey('grant-time-date')));
+      await tester.pumpAndSettle();
       tester
           .widget<CalendarDatePicker>(find.byType(CalendarDatePicker))
-        .onDateChanged(DateTime(day.year, day.month, day.day));
+          .onDateChanged(DateTime(day.year, day.month, day.day));
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('grant-time-time')));
+      await tester.tap(find.byKey(const ValueKey('grant-time-time')));
       await tester.pumpAndSettle();
       final time = tester
           .widget<TimePickerDialog>(find.byType(TimePickerDialog))
           .initialTime;
       await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('grant-time-confirm')),
+      );
+      await tester.tap(find.byKey(const ValueKey('grant-time-confirm')));
       await tester.pumpAndSettle();
       return zone.at(day, hour: time.hour, minute: time.minute).toUtc();
     }
@@ -2046,6 +2057,84 @@ void main() {
       expect(grant['effectiveFrom'], from.toIso8601String());
       expect(grant['expiresAt'], until.toIso8601String());
     }
+  });
+
+  testWidgets('grant time presets fill validity without extra dialogs', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final backend = FakeBackend();
+    backend.on(
+      'GET',
+      '/crm/customers',
+      (_) => FakeResponse({
+        'items': [
+          {'id': 'c1', 'name': '客户甲', 'kind': 'company'},
+        ],
+      }),
+    );
+    backend.on(
+      'GET',
+      '/crm/grants',
+      (_) => FakeResponse({
+        'employees': [
+          {'id': 'u1', 'displayName': '员工甲'},
+        ],
+        'customers': [
+          {'id': 'c1', 'name': '客户甲', 'kind': 'company'},
+        ],
+        'sources': [],
+        'profileFields': [
+          {'key': 'name', 'label': '客户名称'},
+        ],
+        'contactFields': [],
+        'items': [],
+      }),
+    );
+    backend.on('PUT', '/crm/grants', (_) => FakeResponse({}));
+    final container = buildTestContainer(
+      backend: backend,
+      user: employeeUser(role: 'founder'),
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const CrmGrantsView()));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '员工');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('员工甲'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('下一步'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('客户甲'));
+    await tester.pumpAndSettle();
+    expect(find.text('立即生效'), findsOneWidget);
+    expect(find.text('长期有效'), findsOneWidget);
+
+    await tester.tap(find.text('选择').at(0));
+    await tester.pumpAndSettle();
+    expect(find.text('设置生效时间'), findsOneWidget);
+    await tester.tap(find.text('1 小时后'));
+    await tester.pumpAndSettle();
+    expect(find.text('设置生效时间'), findsNothing);
+    expect(find.text('立即生效'), findsNothing);
+
+    await tester.tap(find.text('选择').at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('7 天后'));
+    await tester.pumpAndSettle();
+    expect(find.text('长期有效'), findsNothing);
+
+    await tester.tap(find.text('保存授权'));
+    await tester.pumpAndSettle();
+    final grant =
+        (backend.requestsFor('PUT', '/crm/grants').single.jsonBody['grants']
+            as List)
+            .cast<Map<String, Object?>>()
+            .single;
+    final from = DateTime.parse(grant['effectiveFrom']! as String);
+    final until = DateTime.parse(grant['expiresAt']! as String);
+    expect(until.difference(from), const Duration(days: 7));
   });
 
   testWidgets(

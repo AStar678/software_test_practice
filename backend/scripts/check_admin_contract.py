@@ -360,7 +360,7 @@ def run_checks(f: Fixture, check, report: dict) -> None:
 
     # --- Employee pages never carry management endpoints; only admin.html is allowed to use them.
     root = BASE.parent
-    employee_pages = [root / 'index.html'] + sorted(root.glob('潘多拉-*.js'))
+    employee_pages = [root / 'index.html']
     offenders = [page.name for page in employee_pages if '/api/v1/admin' in page.read_text(errors='ignore')]
     check('employee pages contain no management API path', not offenders, offenders)
     admin_markup = (root / 'admin.html').read_text()

@@ -269,6 +269,7 @@ class _NotificationsListState extends ConsumerState<_NotificationsList> {
         _unreadCount = page.unreadCount;
         _loading = false;
       });
+      ref.read(unreadNotificationCountProvider.notifier).sync(page.unreadCount);
     } catch (error) {
       if (!mounted || generation != _generation) return;
       setState(() {
@@ -327,6 +328,7 @@ class _NotificationsListState extends ConsumerState<_NotificationsList> {
         _nextOffset = next;
         _loading = false;
       });
+      ref.read(unreadNotificationCountProvider.notifier).sync(unread);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _scroll.hasClients) {
           _scroll.jumpTo(offset.clamp(0, _scroll.position.maxScrollExtent));

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/company/company_date.dart';
+import '../../core/company/company_time.dart';
 import '../../core/errors/app_error.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
@@ -47,6 +48,14 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
   DateTime? effective;
   DateTime? expires;
   bool includeName = false;
+
+  static const _categories = <String>[
+    'profile',
+    'contact',
+    'source',
+    'customer_task',
+    'follow_up',
+  ];
 
   @override
   void initState() {
@@ -175,32 +184,29 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
 
   Future<void> pickDateTime(bool from) async {
     final zone = ref.read(companyTimeZoneProvider);
-    final now = zone.toLocal(DateTime.now());
-    final initial = zone.toLocal((from ? effective : expires) ?? now);
-    final date = await showDatePicker(
+    final now = DateTime.now().toUtc();
+    final choice = await showModalBottomSheet<_GrantTimeChoice>(
       context: context,
-      initialDate: DateTime(initial.year, initial.month, initial.day),
-      firstDate: now.subtract(const Duration(days: 365)),
-      lastDate: now.add(const Duration(days: 3650)),
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _GrantTimeSheet(
+        zone: zone,
+        from: from,
+        initial: from ? effective : expires,
+        base: from ? now : (effective ?? now),
+      ),
     );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-    );
-    if (time == null || !mounted) return;
-    final value = zone
-        .at(
-          CompanyDate(date.year, date.month, date.day),
-          hour: time.hour,
-          minute: time.minute,
-        )
-        .toUtc();
+    if (choice == null || !mounted) return;
     setState(() {
       if (from) {
-        effective = value;
+        effective = choice.value;
       } else {
-        expires = value;
+        expires = choice.value;
+      }
+      if (saveError) {
+        saveError = false;
+        error = null;
       }
     });
   }
@@ -235,6 +241,7 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
     }
     setState(() {
       busy = true;
+      saveError = false;
       error = null;
     });
     try {
@@ -279,6 +286,7 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
       setState(() {
         busy = false;
         saveError = false;
+        error = null;
         step = 1;
         selectedEmployees = [];
         selectedActions
@@ -346,24 +354,25 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
       );
     }
     if (!current) {
-      Widget stage(String title, Widget body, {VoidCallback? back}) =>
-          PandoraPage(
-            title: title,
-            showBack: true,
-            onBack: back,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (error != null)
-                  ErrorView(
-                    error: error!,
-                    title: saveError ? '无法保存' : null,
-                    onRetry: saveError ? grant : load,
-                  ),
-                body,
-              ],
-            ),
-          );
+      Widget stage(
+        String title,
+        Widget body, {
+        VoidCallback? back,
+        Widget? footer,
+      }) => PandoraPage(
+        title: title,
+        showBack: true,
+        onBack: back,
+        footer: footer,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (error != null && !saveError)
+              ErrorView(error: error!, onRetry: load),
+            body,
+          ],
+        ),
+      );
       return NavigatorPopHandler<Object?>(
         enabled: step > 1,
         onPopWithResult: (_) => setState(() => step--),
@@ -376,6 +385,7 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
                 '选择员工',
                 _employeeStep(),
                 back: () => Navigator.of(context).maybePop(),
+                footer: _employeeFooter(),
               ),
             ),
             if (step >= 2)
@@ -394,6 +404,7 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
                   '给予授权',
                   _optionsStep(),
                   back: () => setState(() => step = 2),
+                  footer: _optionsFooter(),
                 ),
               ),
           ],
@@ -542,17 +553,20 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
   List<PersonSummary> get people =>
       employees.map(PersonSummary.fromJson).toList();
 
-  Widget _employeeStep() => Column(
-    children: [
-      AssigneePicker(
-        candidates: people,
-        selected: selectedEmployees,
-        showOrder: false,
-        allowReorder: false,
-        selectedLabel: '已选员工',
-        onChanged: (people) => setState(() => selectedEmployees = people),
-      ),
-      FilledButton(
+  Widget _employeeStep() => AssigneePicker(
+    candidates: people,
+    selected: selectedEmployees,
+    showOrder: false,
+    allowReorder: false,
+    selectedLabel: '已选员工',
+    onChanged: (people) => setState(() => selectedEmployees = people),
+  );
+
+  Widget _employeeFooter() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+    child: SizedBox(
+      width: double.infinity,
+      child: FilledButton(
         onPressed: selectedEmployees.isEmpty
             ? null
             : () {
@@ -561,11 +575,12 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
               },
         child: const Text('下一步'),
       ),
-    ],
+    ),
   );
 
   Widget _customerStep() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TextFormField(
           initialValue: customerQuery,
@@ -581,12 +596,19 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
           onFieldSubmitted: loadCustomers,
         ),
         if (searchingCustomers) const LinearProgressIndicator(),
-        ListTile(
-          title: const Text('全公司客户'),
-          onTap: () => setState(() {
-            customer = null;
-            step = 3;
-          }),
+        const SizedBox(height: 8),
+        Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: ListTile(
+            leading: const Icon(Icons.apartment_outlined),
+            title: const Text('全公司客户'),
+            subtitle: const Text('不限定客户，覆盖全部客户'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => setState(() {
+              customer = null;
+              step = 3;
+            }),
+          ),
         ),
         for (final row in customerResults)
           ListTile(
@@ -605,6 +627,11 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
               customer = row;
               step = 3;
             }),
+          ),
+        if (!searchingCustomers && customerResults.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: Text('没有找到匹配的客户')),
           ),
       ],
     );
@@ -675,151 +702,741 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
   List<String> get availableActions =>
       category == 'follow_up' ? const ['read', 'create'] : const ['read'];
 
-  Widget _optionsStep() {
-    final zone = ref.watch(companyTimeZoneProvider);
-    final categories = <String>[
-      'profile',
-      'contact',
-      'source',
-      'customer_task',
-      'follow_up',
-    ];
-    if (!categories.contains(category)) category = 'profile';
-    return Column(
-      children: [
-        ListTile(
-          title: Text(
-            '员工（${selectedEmployees.length} 人）：\n${selectedEmployees.map((person) => [person.displayName, person.positionPath].where((value) => value.isNotEmpty).join(' · ')).join('\n')}',
-          ),
-          subtitle: Text(
-            '客户：${customer == null ? '全公司客户' : crmText(customer!['name'])}',
-          ),
-        ),
-        DropdownButtonFormField<String>(
-          initialValue: category,
-          decoration: const InputDecoration(labelText: '授权项'),
-          items: [
-            for (final item in categories)
-              DropdownMenuItem(
-                value: item,
-                child: Text(crmGrantCategoryLabels[item] ?? item),
-              ),
-          ],
-          onChanged: (value) => setState(() {
-            category = value ?? 'profile';
-            sourceKey = null;
-            fieldKey = null;
-            selectedActions
-              ..clear()
-              ..add('read');
-          }),
-        ),
-        if (category == 'source')
-          DropdownButtonFormField<String>(
-            initialValue: sourceKey,
-            decoration: const InputDecoration(labelText: '信息来源'),
-            items: [
-              for (final source in sources)
-                DropdownMenuItem(
-                  value: crmText(source['key']),
-                  child: Text(crmText(source['name'])),
-                ),
-            ],
-            onChanged: (value) => setState(() {
-              sourceKey = value;
-              fieldKey = null;
-            }),
-          ),
-        if (category == 'profile' ||
-            category == 'contact' ||
-            category == 'source')
-          DropdownButtonFormField<String>(
-            key: ValueKey((category, sourceKey)),
-            initialValue: fieldKey ?? '',
-            decoration: const InputDecoration(labelText: '字段（不选表示整个记录集合）'),
-            items: [
-              const DropdownMenuItem(value: '', child: Text('整个记录集合')),
-              for (final field in fields)
-                DropdownMenuItem(
-                  value: crmText(field['key']),
-                  child: Text(
-                    crmText(field['label']).isEmpty
-                        ? '资料字段'
-                        : crmText(field['label']),
+  Widget _sectionCard({
+    required String title,
+    required IconData icon,
+    required List<Widget> children,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 18, color: scheme.primary),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: textTheme.labelLarge?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-            ],
-            onChanged: (value) => setState(
-              () => fieldKey = value == null || value.isEmpty ? null : value,
+              ],
             ),
-          ),
-        for (final action in availableActions)
-          CheckboxListTile(
-            value: selectedActions.contains(action),
-            title: Text(crmGrantActionLabels[action] ?? action),
-            onChanged: busy
-                ? null
-                : (checked) => setState(() {
-                    if (checked == true) {
-                      selectedActions.add(action);
-                    } else {
-                      selectedActions.remove(action);
-                    }
-                  }),
-          ),
+            const SizedBox(height: 8),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _summaryCard() {
+    final customerName = customer == null
+        ? '全公司客户'
+        : crmText(customer!['name']);
+    return _sectionCard(
+      title: '授权对象',
+      icon: Icons.people_outline,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final person in selectedEmployees)
+              Chip(
+                label: Text(
+                  [
+                    person.displayName,
+                    person.positionPath,
+                  ].where((value) => value.isNotEmpty).join(' · '),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            const Icon(Icons.apartment_outlined, size: 18),
+            const SizedBox(width: 8),
+            Expanded(child: Text('客户：$customerName')),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _validityCard(CompanyTimeZone zone) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final invalidRange =
+        expires != null &&
+        effective != null &&
+        !expires!.isAfter(effective!);
+    return _sectionCard(
+      title: '有效期',
+      icon: Icons.event_available_outlined,
+      children: [
         ListTile(
+          contentPadding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
           title: Text('生效时间（${zone.name}）'),
           subtitle: Text(
             effective == null ? '立即生效' : zone.formatDateTime(effective!),
+            style: textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          leading: effective == null
-              ? null
-              : IconButton(
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (effective != null)
+                IconButton(
                   tooltip: '立即生效',
-                  icon: const Icon(Icons.clear),
-                  onPressed: () => setState(() => effective = null),
+                  icon: const Icon(Icons.close),
+                  onPressed: busy
+                      ? null
+                      : () => setState(() {
+                          effective = null;
+                          if (saveError) {
+                            saveError = false;
+                            error = null;
+                          }
+                        }),
                 ),
-          trailing: TextButton(
-            onPressed: () => pickDateTime(true),
-            child: const Text('选择'),
+              TextButton(
+                onPressed: busy ? null : () => pickDateTime(true),
+                child: const Text('选择'),
+              ),
+            ],
           ),
         ),
+        const Divider(height: 1),
         ListTile(
+          contentPadding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
           title: Text('到期时间（${zone.name}）'),
           subtitle: Text(
             expires == null ? '长期有效' : zone.formatDateTime(expires!),
-          ),
-          leading: expires == null
-              ? null
-              : IconButton(
-                  tooltip: '长期有效',
-                  icon: const Icon(Icons.clear),
-                  onPressed: () => setState(() => expires = null),
-                ),
-          trailing: TextButton(
-            onPressed: () => pickDateTime(false),
-            child: const Text('选择'),
-          ),
-        ),
-        if (needsName)
-          CheckboxListTile(
-            value: includeName,
-            title: const Text('同时授予客户名称查看权'),
-            subtitle: Text(
-              includeName
-                  ? '随本次授权一起提交'
-                  : (selectedEmployees.every(_nameCoveredByExisting)
-                        ? '已有名称授权可覆盖本次范围和期限'
-                        : '本次客户范围和期限需要同时授予客户名称查看权'),
+            style: textTheme.bodyMedium?.copyWith(
+              color: invalidRange ? scheme.error : scheme.onSurface,
+              fontWeight: FontWeight.w600,
             ),
-            onChanged: (value) => setState(() => includeName = value ?? false),
           ),
-        if (busy) const LinearProgressIndicator(),
-        FilledButton(
-          onPressed: busy || selectedActions.isEmpty ? null : grant,
-          child: const Text('保存授权'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (expires != null)
+                IconButton(
+                  tooltip: '长期有效',
+                  icon: const Icon(Icons.close),
+                  onPressed: busy
+                      ? null
+                      : () => setState(() {
+                          expires = null;
+                          if (saveError) {
+                            saveError = false;
+                            error = null;
+                          }
+                        }),
+                ),
+              TextButton(
+                onPressed: busy ? null : () => pickDateTime(false),
+                child: const Text('选择'),
+              ),
+            ],
+          ),
         ),
+        if (invalidRange) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, size: 18, color: scheme.error),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '到期时间必须晚于生效时间',
+                  style: textTheme.bodySmall?.copyWith(color: scheme.error),
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
+    );
+  }
+
+  Widget _optionsStep() {
+    final zone = ref.watch(companyTimeZoneProvider);
+    final activeCategory = _categories.contains(category)
+        ? category
+        : 'profile';
+    final fieldOptions = fields;
+    final fieldValue =
+        fieldOptions.any((field) => crmText(field['key']) == fieldKey)
+        ? (fieldKey ?? '')
+        : '';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _summaryCard(),
+        const SizedBox(height: 12),
+        _sectionCard(
+          title: '授权内容',
+          icon: Icons.key_outlined,
+          children: [
+            DropdownButtonFormField<String>(
+              key: ValueKey('grant-category-$activeCategory'),
+              initialValue: activeCategory,
+              isExpanded: true,
+              menuMaxHeight: 320,
+              decoration: const InputDecoration(labelText: '授权项'),
+              items: [
+                for (final item in _categories)
+                  DropdownMenuItem(
+                    value: item,
+                    child: Text(crmGrantCategoryLabels[item] ?? item),
+                  ),
+              ],
+              onChanged: busy
+                  ? null
+                  : (value) {
+                      if (value == null) return;
+                      setState(() {
+                        category = value;
+                        sourceKey = null;
+                        fieldKey = null;
+                        selectedActions
+                          ..clear()
+                          ..add('read');
+                        if (saveError) {
+                          saveError = false;
+                          error = null;
+                        }
+                      });
+                    },
+            ),
+            if (activeCategory == 'source') ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: const ValueKey('grant-source'),
+                initialValue: sourceKey,
+                isExpanded: true,
+                menuMaxHeight: 320,
+                decoration: const InputDecoration(labelText: '信息来源'),
+                items: [
+                  for (final source in sources)
+                    DropdownMenuItem(
+                      value: crmText(source['key']),
+                      child: Text(crmText(source['name'])),
+                    ),
+                ],
+                onChanged: busy
+                    ? null
+                    : (value) => setState(() {
+                        sourceKey = value;
+                        fieldKey = null;
+                        if (saveError) {
+                          saveError = false;
+                          error = null;
+                        }
+                      }),
+              ),
+            ],
+            if (activeCategory == 'profile' ||
+                activeCategory == 'contact' ||
+                activeCategory == 'source') ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: ValueKey('grant-field-$activeCategory-$sourceKey'),
+                initialValue: fieldValue,
+                isExpanded: true,
+                menuMaxHeight: 320,
+                decoration: const InputDecoration(
+                  labelText: '字段（不选表示整个记录集合）',
+                ),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('整个记录集合')),
+                  for (final field in fieldOptions)
+                    DropdownMenuItem(
+                      value: crmText(field['key']),
+                      child: Text(
+                        crmText(field['label']).isEmpty
+                            ? '资料字段'
+                            : crmText(field['label']),
+                      ),
+                    ),
+                ],
+                onChanged: busy
+                    ? null
+                    : (value) => setState(() {
+                        fieldKey = value == null || value.isEmpty ? null : value;
+                        if (saveError) {
+                          saveError = false;
+                          error = null;
+                        }
+                      }),
+              ),
+            ],
+            const SizedBox(height: 4),
+            for (final action in availableActions)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: selectedActions.contains(action),
+                title: Text(crmGrantActionLabels[action] ?? action),
+                onChanged: busy
+                    ? null
+                    : (checked) => setState(() {
+                        if (checked == true) {
+                          selectedActions.add(action);
+                        } else {
+                          selectedActions.remove(action);
+                        }
+                      }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _validityCard(zone),
+        if (needsName) ...[
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
+            child: CheckboxListTile(
+              value: includeName,
+              title: const Text('同时授予客户名称查看权'),
+              subtitle: Text(
+                includeName
+                    ? '随本次授权一起提交'
+                    : (selectedEmployees.every(_nameCoveredByExisting)
+                          ? '已有名称授权可覆盖本次范围和期限'
+                          : '本次客户范围和期限需要同时授予客户名称查看权'),
+              ),
+              onChanged: busy
+                  ? null
+                  : (value) => setState(() => includeName = value ?? false),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _optionsFooter() {
+    final scheme = Theme.of(context).colorScheme;
+    final validation =
+        saveError && error is ApiException && (error as ApiException).isValidation;
+    final message = saveError && error != null ? userMessageFor(error!) : null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (busy)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: LinearProgressIndicator(),
+            ),
+          if (message != null)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 20,
+                    color: scheme.onErrorContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!validation)
+                          Text(
+                            '无法保存',
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(color: scheme.onErrorContainer),
+                          ),
+                        Text(
+                          message,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: scheme.onErrorContainer),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!validation)
+                    TextButton(
+                      onPressed: busy ? null : grant,
+                      child: const Text('重试'),
+                    ),
+                ],
+              ),
+            ),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: busy || selectedActions.isEmpty ? null : grant,
+              child: const Text('保存授权'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GrantTimeChoice {
+  const _GrantTimeChoice(this.value);
+  final DateTime? value;
+}
+
+class _GrantTimePreset {
+  const _GrantTimePreset({
+    required this.key,
+    required this.label,
+    this.detail,
+    this.value,
+    this.clear = false,
+  });
+
+  final String key;
+  final String label;
+  final String? detail;
+  final DateTime? value;
+  final bool clear;
+}
+
+class _GrantTimeSheet extends StatefulWidget {
+  const _GrantTimeSheet({
+    required this.zone,
+    required this.from,
+    required this.initial,
+    required this.base,
+  });
+
+  final CompanyTimeZone zone;
+  final bool from;
+  final DateTime? initial;
+  final DateTime base;
+
+  @override
+  State<_GrantTimeSheet> createState() => _GrantTimeSheetState();
+}
+
+class _GrantTimeSheetState extends State<_GrantTimeSheet> {
+  late DateTime _draftLocal;
+
+  CompanyTimeZone get zone => widget.zone;
+
+  @override
+  void initState() {
+    super.initState();
+    final anchor = zone.toLocal(widget.initial ?? widget.base);
+    if (widget.from) {
+      final add = 10 - anchor.minute % 10;
+      _draftLocal = DateTime(
+        anchor.year,
+        anchor.month,
+        anchor.day,
+        anchor.hour,
+        anchor.minute,
+      ).add(Duration(minutes: add == 10 ? 0 : add));
+    } else {
+      final next = anchor.add(const Duration(days: 7));
+      _draftLocal = DateTime(
+        next.year,
+        next.month,
+        next.day,
+        next.hour,
+        next.minute,
+      );
+    }
+  }
+
+  DateTime _toUtc(DateTime local) => zone
+      .at(
+        CompanyDate(local.year, local.month, local.day),
+        hour: local.hour,
+        minute: local.minute,
+      )
+      .toUtc();
+
+  String _two(int value) => value.toString().padLeft(2, '0');
+
+  List<_GrantTimePreset> _presets() {
+    final nowLocal = zone.toLocal(DateTime.now());
+    DateTime utc(DateTime local) => _toUtc(local);
+    if (widget.from) {
+      final inHour = nowLocal.add(const Duration(hours: 1));
+      final tomorrow = DateTime(
+        nowLocal.year,
+        nowLocal.month,
+        nowLocal.day + 1,
+        9,
+      );
+      final week = nowLocal.add(const Duration(days: 7));
+      return [
+        const _GrantTimePreset(
+          key: 'immediate',
+          label: '立即生效',
+          detail: '保存后立即开始生效',
+          clear: true,
+        ),
+        _GrantTimePreset(
+          key: 'one-hour',
+          label: '1 小时后',
+          detail: zone.formatDateTime(utc(inHour)),
+          value: utc(inHour),
+        ),
+        _GrantTimePreset(
+          key: 'tomorrow-morning',
+          label: '明天 09:00',
+          detail: zone.formatDateTime(utc(tomorrow)),
+          value: utc(tomorrow),
+        ),
+        _GrantTimePreset(
+          key: 'seven-days',
+          label: '7 天后',
+          detail: zone.formatDateTime(utc(week)),
+          value: utc(week),
+        ),
+      ];
+    }
+    final baseLocal = zone.toLocal(widget.base);
+    DateTime addDays(int days) =>
+        DateTime(baseLocal.year, baseLocal.month, baseLocal.day + days, baseLocal.hour, baseLocal.minute);
+    final oneYear = DateTime(
+      baseLocal.year + 1,
+      baseLocal.month,
+      baseLocal.day,
+      baseLocal.hour,
+      baseLocal.minute,
+    );
+    return [
+      const _GrantTimePreset(
+        key: 'forever',
+        label: '长期有效',
+        detail: '不设置到期时间',
+        clear: true,
+      ),
+      _GrantTimePreset(
+        key: 'one-day',
+        label: '1 天后',
+        detail: zone.formatDateTime(utc(addDays(1))),
+        value: utc(addDays(1)),
+      ),
+      _GrantTimePreset(
+        key: 'seven-days',
+        label: '7 天后',
+        detail: zone.formatDateTime(utc(addDays(7))),
+        value: utc(addDays(7)),
+      ),
+      _GrantTimePreset(
+        key: 'thirty-days',
+        label: '30 天后',
+        detail: zone.formatDateTime(utc(addDays(30))),
+        value: utc(addDays(30)),
+      ),
+      _GrantTimePreset(
+        key: 'ninety-days',
+        label: '90 天后',
+        detail: zone.formatDateTime(utc(addDays(90))),
+        value: utc(addDays(90)),
+      ),
+      _GrantTimePreset(
+        key: 'one-year',
+        label: '1 年后',
+        detail: zone.formatDateTime(utc(oneYear)),
+        value: utc(oneYear),
+      ),
+    ];
+  }
+
+  bool _presetSelected(_GrantTimePreset preset) {
+    final current = widget.initial;
+    if (preset.clear) return current == null;
+    if (current == null || preset.value == null) return false;
+    return current.toUtc() == preset.value!.toUtc();
+  }
+
+  Future<void> _pickDate() async {
+    final today = zone.toLocal(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _draftLocal,
+      firstDate: DateTime(today.year - 1, today.month, today.day),
+      lastDate: DateTime(today.year + 10, today.month, today.day),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _draftLocal = DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        _draftLocal.hour,
+        _draftLocal.minute,
+      );
+    });
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_draftLocal),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _draftLocal = DateTime(
+        _draftLocal.year,
+        _draftLocal.month,
+        _draftLocal.day,
+        picked.hour,
+        picked.minute,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final presets = _presets();
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.86;
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            0,
+            16,
+            16 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                widget.from ? '设置生效时间' : '设置到期时间',
+                style: theme.textTheme.titleLarge,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '时区：${zone.name}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '常用选项',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final preset in presets)
+                    Tooltip(
+                      message: preset.detail ?? preset.label,
+                      child: ChoiceChip(
+                        key: ValueKey('grant-time-preset-${preset.key}'),
+                        label: Text(preset.label),
+                        selected: _presetSelected(preset),
+                        onSelected: (_) => Navigator.of(context).pop(
+                          _GrantTimeChoice(preset.clear ? null : preset.value),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const Divider(height: 24),
+              Text(
+                '自定义时间',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('grant-time-date'),
+                      onPressed: _pickDate,
+                      icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                      label: Text(
+                        '${_draftLocal.year}-${_two(_draftLocal.month)}-${_two(_draftLocal.day)}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('grant-time-time'),
+                      onPressed: _pickTime,
+                      icon: const Icon(Icons.access_time_outlined, size: 18),
+                      label: Text(
+                        '${_two(_draftLocal.hour)}:${_two(_draftLocal.minute)}',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '将设置为 ${zone.formatDateTime(_toUtc(_draftLocal))}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const ValueKey('grant-time-confirm'),
+                onPressed: () => Navigator.of(
+                  context,
+                ).pop(_GrantTimeChoice(_toUtc(_draftLocal))),
+                child: const Text('确定'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

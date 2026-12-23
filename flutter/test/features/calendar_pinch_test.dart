@@ -386,7 +386,7 @@ void main() {
   testWidgets('跨月边界：十一月最后一周在十二月块上方仍保持周内位置', (tester) async {
     await pumpDense(tester);
     expect(find.text('2026年12月'), findsOneWidget, reason: '相邻月块同时可见');
-    final decFirstRowTop = weekRowTopOf(tester, '2026-11-30', index: 1);
+    final decFirstRowTop = weekRowTopOf(tester, '2026-12-01');
     expect(decFirstRowTop, greaterThan(0), reason: '十二月首周在视口内');
     expect(
       decFirstRowTop,
@@ -450,9 +450,8 @@ void main() {
     final center = Offset(195, headerRect(tester, '2026-12-07').top);
     double rowNow() => weekRowHeightAround(
       tester,
-      '2026-11-30',
+      '2026-12-01',
       '2026-12-07',
-      previousIndex: 1,
     );
     final rowBefore = rowNow();
 
@@ -490,9 +489,8 @@ void main() {
       final center = Offset(195, headerRect(tester, '2026-12-07').top);
       double rowHeight() => weekRowHeightAround(
         tester,
-        '2026-11-30',
+        '2026-12-01',
         '2026-12-07',
-        previousIndex: 1,
       );
       final initialHeight = rowHeight();
       final first = await tester.startGesture(
@@ -529,14 +527,12 @@ void main() {
   testWidgets('斜向捏合跨过旧竖直阈值不突跳且内容跟随中心', (tester) async {
     await pumpDense(tester);
     final center = Offset(195, headerRect(tester, '2026-12-07').top);
-    final rowBefore = weekRowHeightAround(tester, '2026-11-30', '2026-12-07',
-        previousIndex: 1);
+    final rowBefore = weekRowHeightAround(tester, '2026-12-01', '2026-12-07');
     expect(center.dy, lessThan(900), reason: '十二月七日周行在视口内');
     double rowNow() => weekRowHeightAround(
       tester,
-      '2026-11-30',
+      '2026-12-01',
       '2026-12-07',
-      previousIndex: 1,
     );
     // 周高以起手行高为基准随纵差线性变化：rowBefore + (86 × 比例 − 86)。
     double expectedHeight(double ratio) => rowBefore + (86 * ratio - 86);
@@ -615,7 +611,7 @@ void main() {
 
   testWidgets('双指中心落在月标题固定布局时锚定固定头部', (tester) async {
     await pumpDense(tester);
-    final decFirstRowTop = weekRowTopOf(tester, '2026-11-30', index: 1);
+    final decFirstRowTop = weekRowTopOf(tester, '2026-12-01');
     // 中心落在十二月月标题/周标题区域，位于首周行之上。
     final center = Offset(195, decFirstRowTop - 14);
     expect(
@@ -628,7 +624,7 @@ void main() {
       '2026-12-07',
       '2026-12-14',
     );
-    final headerBefore = headerRect(tester, '2026-11-30', index: 1).top;
+    final headerBefore = headerRect(tester, '2026-12-01').top;
 
     final fingers = await startPinch(tester, center);
     await movePinch(tester, fingers, const Offset(0, -70), const Offset(0, 70));
@@ -644,15 +640,15 @@ void main() {
       reason: '周高实际变化',
     );
     expect(
-      headerRect(tester, '2026-11-30', index: 1).top,
+      headerRect(tester, '2026-12-01').top,
       closeTo(headerBefore, 2),
       reason: '固定月标题/周标题不随周高缩放，首周行顶保持固定',
     );
 
-    final lastInGesture = headerRect(tester, '2026-11-30', index: 1).top;
+    final lastInGesture = headerRect(tester, '2026-12-01').top;
     await endPinch(tester, fingers);
     expect(
-      headerRect(tester, '2026-11-30', index: 1).top,
+      headerRect(tester, '2026-12-01').top,
       closeTo(lastInGesture, 1),
     );
     expect(tester.takeException(), isNull);

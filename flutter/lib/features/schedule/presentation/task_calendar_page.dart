@@ -16,6 +16,7 @@ import '../../../core/preferences/app_preferences.dart';
 import '../../../core/providers.dart';
 import '../../../core/router/read_context.dart';
 import '../../../core/theme/pandora_theme.dart';
+import '../../../core/widgets/calendar_scroll_controller.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/fading_name_text.dart';
 import '../../../core/widgets/state_views.dart';
@@ -85,10 +86,11 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
   bool get _current => mounted && _epoch == ref.read(accountEpochProvider);
   double get _scale => MediaQuery.textScalerOf(context).scale(10) / 10;
   double get _weekExtent => _weekHeight * _scale;
-  final _scroll = ScrollController();
+  final _scroll = CalendarScrollController();
   final _currentMonthKey = GlobalKey();
   AppPreferences? _preferences;
   Timer? _preferenceTimer;
+  Timer? _autoRefreshTimer;
   CompanyDate? _drawerDay;
   List<TaskRecord> _drawerTasks = const [];
   bool _dayViewMode = true;
@@ -136,12 +138,16 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_loadVisibleMonths);
     _scroll.addListener(_invalidateMonthTarget);
+    _autoRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (_current) unawaited(_autoRefresh());
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_current) unawaited(_restorePreferences());
     });
   }
 
   void _resetMonths(CompanyDate date) {
+    _scroll.clearWindowShift();
     _months = CompanyCalendarGrid.continuousMonths(
       date,
       monthsBefore: 1,
@@ -208,6 +214,7 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
     _saveCurrentPosition();
     if (_preferences != null) unawaited(_saveWeekHeight());
     _preferenceTimer?.cancel();
+    _autoRefreshTimer?.cancel();
     _dragTimer?.cancel();
     _dragOverlay?.remove();
     _dayReturnFocus.dispose();
@@ -222,7 +229,10 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) return;
+    if (state == AppLifecycleState.resumed) {
+      if (_current) unawaited(_autoRefresh());
+      return;
+    }
     if (_dragSelection == null && _axisDrag == null && _weekHold == null) return;
     _cancelActiveDrag();
   }
@@ -374,23 +384,21 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
         unawaited(_loadMonth(month));
       }
     }
-    var shift = 0.0;
     final nearStart = _scroll.offset < _monthExtent / 2;
     final nearEnd =
         _scroll.position.maxScrollExtent - _scroll.offset < _monthExtent / 2;
     if (!nearStart && !nearEnd) return;
     _changingWindow = true;
-    final oldOffset = _scroll.offset;
     setState(() {
       if (nearStart) {
         _months.insert(0, _months.first.addMonths(-1));
-        shift += _monthExtent;
+        _scroll.shiftWindowBy(_monthExtent);
       } else {
         _months.add(_months.last.addMonths(1));
       }
       if (_months.length > 12 && _dragSelection == null && _axisDrag == null) {
         final removed = nearStart ? _months.removeLast() : _months.removeAt(0);
-        if (!nearStart) shift -= _monthExtent;
+        if (!nearStart) _scroll.shiftWindowBy(-_monthExtent);
         _tasks.remove(_key(removed));
         _errors.remove(_key(removed));
         _dayKeys.removeWhere((key, _) => key.startsWith(_key(removed)));
@@ -398,9 +406,6 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_current || !_scroll.hasClients) return;
-      _scroll.jumpTo(
-        (oldOffset + shift).clamp(0, _scroll.position.maxScrollExtent),
-      );
       _changingWindow = false;
       _loadVisibleMonths();
     });
@@ -706,6 +711,48 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
     await _loadAround(_anchor, force: true);
   }
 
+  /// 后台静默刷新当前可见月份、展开周与当天清单，不显示加载态、不打断手势。
+  Future<void> _autoRefresh() async {
+    if (!_current ||
+        _restoring ||
+        _changingWindow ||
+        _pinching ||
+        _gestureSuppressed ||
+        _dragSelection != null ||
+        _axisDrag != null ||
+        _weekHold != null) {
+      return;
+    }
+    final months = <String, CompanyDate>{};
+    if (_scroll.hasClients && _scroll.position.hasViewportDimension) {
+      final first = ((_scroll.offset - 8) / _monthExtent).floor().clamp(
+        0,
+        _months.length - 1,
+      );
+      final last =
+          ((_scroll.offset + _scroll.position.viewportDimension) / _monthExtent)
+              .ceil()
+              .clamp(first + 1, _months.length);
+      for (var index = first; index < last; index++) {
+        months[_key(_months[index])] = _months[index];
+      }
+    } else {
+      for (final month in _months) {
+        months[_key(month)] = month;
+      }
+    }
+    if (_drawerDay case final day?) months[_key(day)] = day.firstDayOfMonth;
+    if (_expandedWeek case (_, final start)) {
+      for (final month in _weekMonths(start)) {
+        months[_key(month)] = month;
+      }
+    }
+    for (final month in months.values) {
+      if (!_current) return;
+      await _loadMonth(month, silent: true);
+    }
+  }
+
   Future<void> _loadHolidays(int year, {bool refresh = false}) async {
     if ((!refresh &&
             (_holidays.containsKey(year) || _holidayErrors.contains(year))) ||
@@ -757,7 +804,7 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
     }
   }
 
-  Future<void> _loadMonth(CompanyDate month) async {
+  Future<void> _loadMonth(CompanyDate month, {bool silent = false}) async {
     final key = _key(month);
     if (!_current || _loading.contains(key)) return;
     final generation = _queryGeneration;
@@ -767,10 +814,12 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
     final to = month.lastDayOfMonth.addDays(7);
     unawaited(_loadHolidays(from.year));
     if (to.year != from.year) unawaited(_loadHolidays(to.year));
-    setState(() {
-      _loading.add(key);
-      _errors.remove(key);
-    });
+    if (!silent) {
+      setState(() {
+        _loading.add(key);
+        _errors.remove(key);
+      });
+    }
     try {
       final rows = await ref
           .read(scheduleApiProvider)
@@ -792,6 +841,8 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
       if (_drawerDay case final day? when _key(day) == key) _refreshDrawer();
     } catch (error) {
       if (!_current || generation != _queryGeneration) return;
+      // 静默刷新失败保留已有数据，等待下一次自动刷新或手动重试。
+      if (silent) return;
       setState(() {
         _errors[key] = error;
         _loading.remove(key);
@@ -1998,6 +2049,10 @@ class _MonthBlock extends StatelessWidget {
                                 child: Builder(
                                   builder: (context) {
                                     final day = week.days[i];
+                                    // 月历只显示当月日期；展开周视图仍显示整周 7 天。
+                                    if (!expanded && !day.inMonth) {
+                                      return const SizedBox.shrink();
+                                    }
                                     final isToday = day.date == businessDate;
                                     final holiday =
                                         holidaysByDate[day.date.iso];

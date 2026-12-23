@@ -92,25 +92,45 @@ public class OrganizationPlans {
         versions(departments,previousDepartments,"id",false);versions(teams,previousTeams,"id",false);
         versions(placements,previousPlacements,"employeeId",false);
         List<Map<String,Object>> additions=input.containsKey("newEmployees")?rows(input,"newEmployees",Set.of("id","displayName","phone","hireDate","idCardNo"),"新员工"):List.of();
-        Set<String> employeeIds=new HashSet<>();employees.forEach(person->employeeIds.add(s(person,"id")));
+        Set<String> additionIds=new HashSet<>();
         Set<String> phones=new HashSet<>();
         String zone=s(db.one("SELECT time_zone FROM organizations WHERE id=?",org),"timeZone");
         java.time.LocalDate today=clock.instant().atZone(java.time.ZoneId.of(zone)).toLocalDate();
         for(var person:additions) {
             String id=identifier(person.get("id"),"新员工标识");
-            if(!employeeIds.add(id) || db.find("SELECT id FROM principals WHERE id=?",id)!=null) throw bad("新员工标识已被使用");
+            if(!additionIds.add(id)) throw bad("新员工标识已被使用");
+            int existingIndex=-1;
+            for(int i=0;i<employees.size();i++) if(id.equals(s(employees.get(i),"id"))) { existingIndex=i; break; }
+            boolean rehire=existingIndex>=0;
+            if(rehire) {
+                // 仅允许恢复已停用的本公司员工账号（离职后再入职），不覆盖在任员工或其他主体。
+                var principal=db.find("SELECT account_type,organization_id FROM principals WHERE id=?",id);
+                if(Access.enabled(employees.get(existingIndex)) || principal==null
+                        || !"employee".equals(s(principal,"accountType")) || !org.equals(s(principal,"organizationId")))
+                    throw bad("新员工标识已被使用");
+            } else if(db.find("SELECT id FROM principals WHERE id=?",id)!=null) {
+                throw bad("新员工标识已被使用");
+            }
             person.put("id",id);person.put("displayName",EmployeeProfileFields.name(person.get("displayName")));
             // Onboarding always records a validated identity document in the same transaction.
             String idCard=IdCardNumbers.normalize(person.get("idCardNo"),today);
-            identity.requireAvailable(actor,idCard,id);
+            identity.requireAvailable(actor,idCard,rehire?id:null);
             person.put("idCardNo",idCard);
             String phone=EmployeeProfileFields.loginPhone(person.get("phone"));
-            if(!phones.add(phone) || db.find("SELECT id FROM users WHERE login_phone=?",phone)!=null)
+            var phoneOwner=db.find("SELECT id FROM users WHERE login_phone=?",phone);
+            if(!phones.add(phone) || phoneOwner!=null && !(rehire && id.equals(s(phoneOwner,"id"))))
                 throw new ApiException(409,"PHONE_TAKEN","员工手机号已被使用");
             person.put("phone",phone);
             // Same ISO/company-today/null rule as the direct administrative creation path.
             person.put("hireDate",parseHireDate(person.get("hireDate"),today));
-            employees.add(Map.of("id",id,"organizationId",org,"active",true));
+            if(rehire) {
+                var activeRow=new LinkedHashMap<>(employees.get(existingIndex));
+                activeRow.put("active",true);
+                employees.set(existingIndex,activeRow);
+                person.put("rehire",true);
+            } else {
+                employees.add(Map.of("id",id,"organizationId",org,"active",true));
+            }
         }
         var titles=db.list("SELECT * FROM positions WHERE organization_id=? ORDER BY id",org);
         var finalTree=CompanyTree.validate(org,founder,employees,departments,teams,titles,placements);
@@ -125,10 +145,19 @@ public class OrganizationPlans {
         Map<String,String> passwords=new LinkedHashMap<>();
         for(var person:additions) {
             String employeeId=s(person,"id"),password=Credentials.generate();
-            db.update("INSERT INTO principals(id,organization_id,account_type) VALUES(?,?,'employee')",employeeId,org);
-            db.update("INSERT INTO users(id,organization_id,password_hash,display_name,phone,login_phone,hire_date,must_change_password) VALUES(?,?,?,?,?,?,?,TRUE)",
-                    employeeId,org,AuthService.PASSWORDS.encode(password),s(person,"displayName"),s(person,"phone"),s(person,"phone"),
-                    person.get("hireDate")==null?null:java.sql.Date.valueOf((java.time.LocalDate)person.get("hireDate")));
+            java.sql.Date hireDate=person.get("hireDate")==null?null:java.sql.Date.valueOf((java.time.LocalDate)person.get("hireDate"));
+            if(Boolean.TRUE.equals(person.get("rehire"))) {
+                db.update("UPDATE principals SET active=TRUE WHERE organization_id=? AND id=? AND account_type='employee'",org,employeeId);
+                db.update("UPDATE users SET active=TRUE,reviewer_available=TRUE,password_hash=?,display_name=?,phone=?,login_phone=?,"
+                                + "hire_date=?,must_change_password=TRUE,credential_version=credential_version+1,"
+                                + "profile_version=profile_version+1,org_version=org_version+1 WHERE organization_id=? AND id=?",
+                        AuthService.PASSWORDS.encode(password),s(person,"displayName"),s(person,"phone"),s(person,"phone"),
+                        hireDate,org,employeeId);
+            } else {
+                db.update("INSERT INTO principals(id,organization_id,account_type) VALUES(?,?,'employee')",employeeId,org);
+                db.update("INSERT INTO users(id,organization_id,password_hash,display_name,phone,login_phone,hire_date,must_change_password) VALUES(?,?,?,?,?,?,?,TRUE)",
+                        employeeId,org,AuthService.PASSWORDS.encode(password),s(person,"displayName"),s(person,"phone"),s(person,"phone"),hireDate);
+            }
             passwords.put(employeeId,password);
             if(person.get("idCardNo")!=null) identity.put(actor,employeeId,s(person,"idCardNo"));
         }

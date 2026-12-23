@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Verify the employee/admin web resource graph and, optionally, the packaged Spring Boot jar.
+"""Verify the administrator web resource graph and, optionally, the packaged Spring Boot jar.
 
-Chapter 10.1 requires that the HTML actually loads every module in the intended order, that the
-cache-busting version of each referenced file matches its content, that the Maven resource list ships
-every referenced file, and that the packaged artifact really contains those bytes.
+The legacy employee web console has been removed: index.html now redirects to admin.html and the
+employee experience lives in the Flutter app. This check keeps the administrator console self-contained
+and proves the Maven resource whitelist ships every referenced file without resurrecting old modules.
 
-    python3 scripts/check_web_resources.py --repo .. \
-        --jar target/pandora-backend-0.1.0.jar --output ../audit/2026-10-25/chapter10-web-resources.json
+    python3 scripts/check_web_resources.py --repo .. --jar target/pandora-backend-0.1.0.jar
 """
 from __future__ import annotations
 
@@ -14,16 +13,38 @@ import argparse
 import hashlib
 import json
 import re
-import sys
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
 RESULTS: list[dict] = []
 SCRIPT_ORDER = [
-    "潘多拉-交互原型.js", "潘多拉-api.js", "潘多拉-任务接入.js", "潘多拉-工作区接入.js",
-    "潘多拉-日程视图.js", "潘多拉-任务表单.js", "潘多拉-个人资料.js", "潘多拉-标签评论.js",
+    "admin/core.js",
+    "admin/employees.js",
+    "admin/organization.js",
+    "admin/company.js",
+    "admin/hr.js",
+    "admin/store-import.js",
+    "admin/boot.js",
+]
+REQUIRED_FILES = [
+    "admin.html",
+    "index.html",
+    *SCRIPT_ORDER,
+    "admin/admin.css",
+    "admin/潘多拉-手账主题.css",
+    "admin/潘多拉-手账标记.svg",
+]
+REMOVED_LEGACY_FILES = [
+    "潘多拉-交互原型.html",
+    "潘多拉-交互原型.js",
+    "潘多拉-交互原型.css",
+    "潘多拉-api.js",
+    "潘多拉-个人资料.js",
     "潘多拉-每日事项.js",
+    "潘多拉-日程视图.js",
+    "潘多拉-任务表单.js",
+    "潘多拉-标签评论.js",
 ]
 
 
@@ -61,50 +82,76 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
     repo = args.repo.resolve()
-    employee = repo / "潘多拉-交互原型.html"
     admin = repo / "admin.html"
+    index = repo / "index.html"
     pom = repo / "backend" / "pom.xml"
-    html = employee.read_text(encoding="utf-8")
     admin_html = admin.read_text(encoding="utf-8")
+    index_html = index.read_text(encoding="utf-8")
     pom_text = pom.read_text(encoding="utf-8")
 
-    refs = references(html)
+    missing_required = [name for name in REQUIRED_FILES if not (repo / name).is_file()]
+    check("10.1 the administrator console and its own assets exist", not missing_required, {"missing": missing_required})
+
+    refs = references(admin_html)
     names = [without_query(path)[0] for _, path in refs]
-    check("10.1 the employee page references real local resources only",
-          all((repo / name).is_file() for name in names), {"missing": [name for name in names if not (repo / name).is_file()]})
+    check(
+        "10.1 the administrator page references real local resources only",
+        all((repo / name).is_file() for name in names),
+        {"missing": [name for name in names if not (repo / name).is_file()]},
+    )
+    check(
+        "10.1 the administrator page does not depend on removed employee modules",
+        not any(name.startswith("潘多拉-") for name in names),
+        {"references": names},
+    )
     matches = []
     for _, path in refs:
         name, version = without_query(path)
         if not name.endswith((".css", ".js", ".svg", ".png", ".jpg", ".jpeg", ".webp")):
             continue
         actual = hashlib.sha256((repo / name).read_bytes()).hexdigest()[:12]
-        matches.append({"file": name, "query": version, "sha256Prefix": actual,
-                        "matches": version is None or version == actual})
-    check("10.1 every cache-busting version equals the current file hash",
-          all(row["matches"] for row in matches), {"mismatched": [row for row in matches if not row["matches"]]})
+        matches.append({
+            "file": name,
+            "query": version,
+            "sha256Prefix": actual,
+            "matches": version is None or version == actual,
+        })
+    check(
+        "10.1 every cache-busting version equals the current file hash",
+        all(row["matches"] for row in matches),
+        {"mismatched": [row for row in matches if not row["matches"]], "files": matches},
+    )
     scripts = [without_query(path)[0] for kind, path in refs if kind == "script"]
-    positions = [scripts.index(name) for name in SCRIPT_ORDER if name in scripts]
-    check("10.1 the later modules load in dependency order so their overrides win",
-          len(positions) == len(SCRIPT_ORDER) and positions == sorted(positions),
-          {"scripts": scripts, "expected": SCRIPT_ORDER})
-    check("10.1 the employee page loads the independent daily-item calendar last",
-          "潘多拉-每日事项.js" in scripts and "潘多拉-每日事项.css" in names, {"scripts": scripts})
-    check("10.1 the employee page loads the shared tag/comment and profile modules",
-          "潘多拉-标签评论.js" in scripts and "潘多拉-个人资料.js" in scripts, {"scripts": scripts})
-    check("10.1 the employee page no longer references an Android-only theme override",
-          "android-material.css" not in html, {"found": "android-material.css" in html})
-    check("10.1 the administrator page is standalone and loads no employee module",
-          "潘多拉-交互原型.js" not in admin_html and "潘多拉-api.js" not in admin_html,
-          {"employeeScripts": [name for name in ("潘多拉-交互原型.js", "潘多拉-api.js") if name in admin_html]})
-    check("10.1 the administrator page starts with its own login and management tabs",
-          all(label in admin_html for label in ("任务历史", "通知管理", "员工", "组织", "管理员账号"))
-          and 'id="tab-roles"' not in admin_html,
-          {"tabs": [label for label in ("员工", "任务历史", "通知管理") if label in admin_html]})
-    missing_from_pom = [name for name in set(names) if name not in pom_text]
-    check("10.1 every referenced web file is in the explicit Maven resource list",
-          not missing_from_pom, {"missing": missing_from_pom})
-    check("10.1 the packaged resource list includes the administrator page",
-          "<include>admin.html</include>" in pom_text, {"pom": str(pom)})
+    check(
+        "10.1 the administrator modules load in dependency order",
+        scripts == SCRIPT_ORDER,
+        {"scripts": scripts, "expected": SCRIPT_ORDER},
+    )
+    check(
+        "10.1 index.html redirects to the administrator console without legacy modules",
+        "admin.html" in index_html
+        and "潘多拉-" not in index_html
+        and all(name not in index_html for name in REMOVED_LEGACY_FILES),
+        {"index": index_html.strip()[:300]},
+    )
+    check(
+        "10.1 the administrator page has no retired role/scope editor",
+        all(marker not in admin_html for marker in ("角色与授权", "updateRoleScopes", "grantRoles", "fManager", "fLevel")),
+        {},
+    )
+    required_includes = ["<include>index.html</include>", "<include>admin.html</include>",
+                         "<include>admin/**/*.css</include>", "<include>admin/**/*.js</include>",
+                         "<include>admin/**/*.svg</include>"]
+    check(
+        "10.1 the Maven resource whitelist covers the administrator console",
+        all(token in pom_text for token in required_includes),
+        {"missing": [token for token in required_includes if token not in pom_text]},
+    )
+    check(
+        "10.1 the Maven resource whitelist no longer ships legacy employee pages",
+        "潘多拉-交互原型" not in pom_text and "潘多拉-api.js" not in pom_text,
+        {},
+    )
 
     if args.jar:
         jar = args.jar.resolve()
@@ -118,17 +165,23 @@ def main() -> int:
                     entry = "BOOT-INF/classes/static/" + name
                     if entry in packed and archive.read(entry) != (repo / name).read_bytes():
                         differing.append(name)
-                check("10.1 the built jar contains every referenced web resource",
-                      not missing, {"missing": sorted(missing)})
-                check("10.1 packaged resources are byte-identical to the sources", not differing,
-                      {"differing": sorted(differing)})
-                check("10.1 the built jar serves the administrator page",
-                      "BOOT-INF/classes/static/admin.html" in packed
-                      and "任务历史".encode() in archive.read("BOOT-INF/classes/static/admin.html"))
-                check("10.1 the built jar serves the updated employee profile module",
-                      "BOOT-INF/classes/static/潘多拉-个人资料.js" in packed
-                      and "p-edit-profile".encode() in archive.read("BOOT-INF/classes/static/潘多拉-个人资料.js")
-                      and "p-open-teams".encode() not in archive.read("BOOT-INF/classes/static/潘多拉-个人资料.js"))
+                check("10.1 the built jar contains every referenced web resource", not missing, {"missing": sorted(missing)})
+                check("10.1 packaged resources are byte-identical to the sources", not differing, {"differing": sorted(differing)})
+                legacy_packed = [name for name in REMOVED_LEGACY_FILES if "BOOT-INF/classes/static/" + name in packed]
+                check("10.1 the built jar does not ship removed employee web modules", not legacy_packed, {"legacy": legacy_packed})
+                required_static = {"BOOT-INF/classes/static/" + name for name in REQUIRED_FILES}
+                check(
+                    "10.1 the built jar serves the administrator entry and redirect",
+                    {"BOOT-INF/classes/static/admin.html", "BOOT-INF/classes/static/index.html"} <= packed
+                    and all(entry in packed for entry in required_static),
+                    {"missing": sorted(required_static - packed)},
+                )
+                if "BOOT-INF/classes/static/admin.html" in packed:
+                    check(
+                        "10.1 the built jar contains the current administrator markup",
+                        "admin/hr.js".encode() in archive.read("BOOT-INF/classes/static/admin.html"),
+                        {},
+                    )
 
     passed = sum(1 for row in RESULTS if row["pass"])
     print(f"\n{passed}/{len(RESULTS)} checks passed")
@@ -136,7 +189,9 @@ def main() -> int:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps({
             "generatedAt": datetime.now(timezone.utc).isoformat(),
-            "passed": passed, "total": len(RESULTS), "checks": RESULTS,
+            "passed": passed,
+            "total": len(RESULTS),
+            "checks": RESULTS,
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"wrote {args.output}")
     return 0 if passed == len(RESULTS) else 1
