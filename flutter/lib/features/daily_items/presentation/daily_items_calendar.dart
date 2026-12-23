@@ -11,6 +11,7 @@ import '../../../core/errors/app_error.dart';
 import '../../../core/preferences/app_preferences.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/pandora_theme.dart';
+import '../../../core/widgets/calendar_scroll_controller.dart';
 import '../../../core/widgets/fading_name_text.dart';
 import '../domain/daily_item.dart';
 import '../domain/month_layout.dart';
@@ -73,7 +74,8 @@ class DailyItemsCalendar extends ConsumerStatefulWidget {
 
 class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
     with WidgetsBindingObserver {
-  final _scroll = ScrollController();
+  final _scroll = CalendarScrollController();
+  final _scrollBands = ValueNotifier<(int, int)>((0, 0));
   final _viewportKey = GlobalKey();
   final List<CompanyDate> _months = [];
   AppPreferences? _preferences;
@@ -107,6 +109,7 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
   }
 
   void _resetWindow(CompanyDate date) {
+    _scroll.clearWindowShift();
     _months.clear();
     for (var delta = -1; delta <= 1; delta++) {
       _months.add(date.firstDayOfMonth.addMonths(delta));
@@ -146,6 +149,7 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
     _autoScroll?.cancel();
     _persistAnchor();
     _scroll.dispose();
+    _scrollBands.dispose();
     super.dispose();
   }
 
@@ -210,11 +214,12 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
     // the only visible week may instead be the one already partly clipped.
     (CompanyDate, double)? partial;
     (CompanyDate, double)? visible;
-    for (var index = 0; index < _months.length && visible == null; index++) {
-      final month = _months[index];
-      for (var week = 0; week < CalendarMetrics.weekCount(month); week++) {
+    var monthTop = 0.0;
+    for (final month in _months) {
+      final weekCount = CalendarMetrics.weekCount(month);
+      for (var week = 0; week < weekCount; week++) {
         final top =
-            _monthTop(index) +
+            monthTop +
             CalendarMetrics.monthHeaderHeight +
             week * CalendarMetrics.weekHeight;
         if (top >= end) break;
@@ -227,12 +232,18 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
         }
         partial = row;
       }
+      if (visible != null) break;
+      monthTop +=
+          CalendarMetrics.monthHeaderHeight +
+          weekCount * CalendarMetrics.weekHeight +
+          8;
     }
     final anchor = visible ?? partial;
     if (anchor == null) return;
+    final changed = _anchor != anchor.$1;
     _anchor = anchor.$1;
     _anchorOffset = anchor.$2;
-    widget.onAnchorChanged?.call(_anchor);
+    if (changed) widget.onAnchorChanged?.call(_anchor);
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 180), _persistAnchor);
   }
@@ -244,7 +255,21 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
     unawaited(prefs.setString('dailyItems.anchorOffset', '$_anchorOffset'));
   }
 
+  (int, int) _bandsFor(double offset, double height) => (
+    (offset / CalendarMetrics.weekHeight).floor(),
+    ((offset + height) / CalendarMetrics.weekHeight).ceil(),
+  );
+
+  void _updateScrollBands() {
+    if (!_scroll.hasClients || !_scroll.position.hasContentDimensions) return;
+    _scrollBands.value = _bandsFor(
+      _scroll.offset,
+      _scroll.position.viewportDimension,
+    );
+  }
+
   void _onScroll() {
+    _updateScrollBands();
     if (_restoring || !_ready) return;
     _captureAnchor();
     if (_scroll.offset < 80) {
@@ -257,23 +282,24 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
   void _extend({required bool before}) {
     if (_restoring || !_scroll.hasClients) return;
     _restoring = true;
-    var offset = _scroll.offset;
     setState(() {
       if (before) {
         final month = _months.first.previousMonthFirst;
         _months.insert(0, month);
-        offset += CalendarMetrics.monthHeight(month);
+        _scroll.shiftWindowBy(CalendarMetrics.monthHeight(month));
         if (_months.length > 12 && _moving == null) _months.removeLast();
       } else {
         _months.add(_months.last.nextMonthFirst);
         if (_months.length > 12 && _moving == null) {
-          offset -= CalendarMetrics.monthHeight(_months.removeAt(0));
+          _scroll.shiftWindowBy(
+            -CalendarMetrics.monthHeight(_months.removeAt(0)),
+          );
         }
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
-      _scroll.jumpTo(offset.clamp(0, _scroll.position.maxScrollExtent));
+      _updateScrollBands();
       _restoring = false;
     });
   }
@@ -532,7 +558,7 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
                   child: Stack(
                     children: [
                       ListenableBuilder(
-                        listenable: _scroll,
+                        listenable: _scrollBands,
                         builder: (context, _) => ListView.builder(
                           key: const ValueKey('daily-calendar-scroll'),
                           controller: _scroll,
@@ -540,8 +566,8 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
                               ? const ClampingScrollPhysics()
                               : const NeverScrollableScrollPhysics(),
                           padding: EdgeInsets.zero,
-                          // Month extents are known, so offscreen cells need no build.
-                          scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+                          // Stage nearby month blocks without constructing all their cells.
+                          scrollCacheExtent: const ScrollCacheExtent.pixels(64),
                           itemCount: _months.length,
                           itemExtentBuilder: (index, _) =>
                               CalendarMetrics.monthHeight(_months[index]),
@@ -553,9 +579,11 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
                           },
                           itemBuilder: (context, index) {
                             final month = _months[index];
-                            final visibleTop =
-                                (_scroll.hasClients ? _scroll.offset : 0.0) -
-                                _monthTop(index);
+                            final monthTop = _monthTop(index);
+                            final (firstBand, lastBand) = _bandsFor(
+                              _scroll.hasClients ? _scroll.offset : 0.0,
+                              viewportHeight,
+                            );
                             return DailyItemsMonthBlock(
                               key: ValueKey(month.iso),
                               month: month,
@@ -566,8 +594,14 @@ class DailyItemsCalendarState extends ConsumerState<DailyItemsCalendar>
                               visibleRange: moving != null
                                   ? null
                                   : (
-                                      top: visibleTop,
-                                      bottom: visibleTop + viewportHeight,
+                                      top:
+                                          firstBand *
+                                              CalendarMetrics.weekHeight -
+                                          monthTop,
+                                      bottom:
+                                          lastBand *
+                                              CalendarMetrics.weekHeight -
+                                          monthTop,
                                     ),
                               moving: moving != null && delta != null
                                   ? moving.shifted(delta)

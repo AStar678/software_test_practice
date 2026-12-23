@@ -29,16 +29,24 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
   final ScrollController _scrollController = ScrollController();
   final _calendarKey = GlobalKey<DailyItemsCalendarState>();
-  CompanyDate? _visibleDate;
+  final _visibleMonth = ValueNotifier<CompanyDate?>(null);
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _visibleMonth.dispose();
     super.dispose();
   }
 
   void _setAnchor(CompanyDate date) =>
       _calendarKey.currentState?.goToDate(date);
+
+  CompanyDate _anchorDate(CompanyDate fallback) =>
+      _calendarKey.currentState?.anchorDate ?? fallback;
+
+  void _onAnchorChanged(CompanyDate date) {
+    _visibleMonth.value = date.firstDayOfMonth;
+  }
 
   Future<void> _refresh() async {
     await ref.read(homeDataProvider.notifier).refresh();
@@ -56,7 +64,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     });
     final home = ref.watch(homeDataProvider);
     final businessDate = ref.watch(businessDateProvider);
-    final anchor = _visibleDate ?? businessDate;
 
     return Scaffold(
       appBar: AppBar(
@@ -104,15 +111,23 @@ class _HomePageState extends ConsumerState<HomePage> {
                       children: [
                         LayoutId(
                           id: _DailyItemsPart.header,
-                          child: _DailyItemsHeader(
-                            businessDate: businessDate,
-                            anchor: anchor,
-                            onPrevious: () => _setAnchor(anchor.addMonths(-1)),
-                            onNext: () => _setAnchor(anchor.addMonths(1)),
-                            onToday: () => _setAnchor(businessDate),
-                            onPick: () => _openMonthPicker(anchor),
-                            onAdd: () => context.push(
-                              '${AppRoutes.dailyItemNew}?date=${businessDate.iso}',
+                          child: ValueListenableBuilder(
+                            valueListenable: _visibleMonth,
+                            builder: (context, month, _) => _DailyItemsHeader(
+                              businessDate: businessDate,
+                              anchor: month ?? businessDate,
+                              onPrevious: () => _setAnchor(
+                                _anchorDate(businessDate).addMonths(-1),
+                              ),
+                              onNext: () => _setAnchor(
+                                _anchorDate(businessDate).addMonths(1),
+                              ),
+                              onToday: () => _setAnchor(businessDate),
+                              onPick: () =>
+                                  _openMonthPicker(_anchorDate(businessDate)),
+                              onAdd: () => context.push(
+                                '${AppRoutes.dailyItemNew}?date=${businessDate.iso}',
+                              ),
                             ),
                           ),
                         ),
@@ -123,11 +138,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                             businessDate: businessDate,
                             onDaySelected: (day) =>
                                 context.push(AppRoutes.dailyItemDay(day.iso)),
-                            onAnchorChanged: (day) {
-                              if (mounted && day != _visibleDate) {
-                                setState(() => _visibleDate = day);
-                              }
-                            },
+                            onAnchorChanged: _onAnchorChanged,
                           ),
                         ),
                       ],
