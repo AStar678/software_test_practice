@@ -126,6 +126,8 @@ void main() {
       },
     );
     await pumpCalendarAt(tester, backend, '2026-01-01');
+    expect(find.text('休'), findsWidgets, reason: '月历格子只显示休/班标记');
+    expect(find.text('休 元旦'), findsNothing, reason: '节日名称在点开当天后才显示');
 
     await openBar(tester, 't-ny', expectedTitle: '2026-01-01 完整清单');
     expect(find.text('休 元旦'), findsOneWidget);

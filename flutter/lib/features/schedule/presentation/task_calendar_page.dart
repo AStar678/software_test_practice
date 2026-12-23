@@ -2035,8 +2035,9 @@ class _MonthBlock extends StatelessWidget {
                                                     child: Tooltip(
                                                       message:
                                                           '${holiday.name} · ${holiday.isOffDay ? '休' : '班'}',
+                                                      // 月历格子只显示休/班标记，节日名称在点开当天后的清单头部显示。
                                                       child: Text(
-                                                        '${holiday.isOffDay ? '休' : '班'} ${holiday.name}',
+                                                        holiday.isOffDay ? '休' : '班',
                                                         maxLines: 1,
                                                         overflow: TextOverflow
                                                             .ellipsis,
