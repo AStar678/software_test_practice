@@ -138,8 +138,83 @@ async function main(){
     assert(await waitFor(browser,"$('messageDialog').open"));
     await ev("$('messageAccept').click();true");
     assert(await waitFor(browser,"!state.token&&!$('login').hidden&&$('loginError').textContent&&$('loginSaveStatus').textContent.includes('组织方案已保存，但刷新失败')"));
+
+    // ---- Onboarding cleanup and stale preview regression (V-001).
+    await ev(`(()=>{
+      window.__cleanupMock={pending:false,forbidden:false,success:false,resolve:null};
+      window.__cleanupSetFile=()=>{
+        const input=document.getElementById('oContractFile');const dt=new DataTransfer();
+        dt.items.add(new File(['pdf'],'contract.pdf',{type:'application/pdf'}));
+        input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));return input.files.length;
+      };
+      window.__cleanupState=()=>{
+        state.token='cleanup-token';state.epoch=(state.epoch||0)+1;state.sessionPurpose='hr';state.user={displayName:'人事'};
+        state.structure={departments:[{id:'d',name:'研发部'}],teams:[{id:'t',name:'一组',departmentId:'d'}],positions:[{id:'p',name:'工程师'}],placements:[],expectedEmployees:[],employees:[],organization:{name:'测试公司',founderEmployeeId:null}};
+        $('login').hidden=true;$('console').hidden=false;state.tabs=HR_TABS;renderTabs();return true;
+      };
+      window.__cleanupFill=()=>{
+        $('oDisplayName').value='敏感姓名';$('oPhone').value='13800000009';$('oIdCard').value='110105199203040023';
+        $('oHireDate').value='2026-12-01';$('oPlacement').value='employee';
+        $('oDepartment').value='d';$('oDepartment').onchange();$('oTeam').value='t';$('oPosition').value='p';
+        $('oContractCode').value='CLEAN-1';$('oContractStart').value='2026-12-01';$('oContractEnd').value='2027-12-01';
+        $('oRegularSalary').value='保密薪资';$('oContractSigned').checked=true;window.__cleanupSetFile();
+        state.onboardingPreview={fields:{regularSalary:'保密薪资'},mediaType:'application/pdf',sha256:'hash',filled:{oRegularSalary:'保密薪资'}};
+        $('oContractStatus').textContent='合同字段已识别，请核对员工资料、日期、补充条款和签署文件。';$('onboardingError').textContent='错误';return true;
+      };
+      window.__cleanupCleared=()=>!$('onboardingDialog').open&&!$('oDisplayName').value&&!$('oPhone').value&&!$('oIdCard').value&&!$('oHireDate').value&&!$('oRegularSalary').value&&!$('oContractCode').value&&!$('oContractFile').files.length&&!$('oContractSigned').checked&&state.onboardingPreview==null&&!$('onboardingError').textContent&&!$('oContractStatus').textContent.includes('已识别');
+      window.fetch=(url,opts={})=>{
+        const path=String(url),respond=(body,status=200)=>Promise.resolve(new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}}));
+        if(window.__cleanupMock.pending&&path.includes('/hr/onboarding/preview'))return new Promise(resolve=>{window.__cleanupMock.resolve=(body,status=200)=>resolve(new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}}));});
+        if(window.__cleanupMock.forbidden&&path.includes('/hr/onboarding/preview'))return respond({code:'HR_ACCESS_REQUIRED',message:'当前账号没有人事工作区权限'},403);
+        if(window.__cleanupMock.success&&path.endsWith('/hr/onboarding')&&opts.method==='POST')return respond({userId:'new-emp',employeeId:'new-emp',contractId:'new-contract',rowVersion:1},201);
+        if(path.includes('/admin/organization-plans')&&opts.method==='GET')return respond({departments:[{id:'d',name:'研发部'}],teams:[{id:'t',name:'一组',departmentId:'d'}],positions:[{id:'p',name:'工程师'}],placements:[],expectedEmployees:[],employees:[],organization:{name:'测试公司',founderEmployeeId:null}});
+        return respond({items:[],total:0});
+      };
+      return true;
+    })()`);
+    await ev('window.__cleanupState()');
+    await ev('openOnboarding()');
+    assert(await waitFor(browser,"$('onboardingDialog').open"));
+    await ev('window.__cleanupFill()');
+    await ev("$('onboardingCancel').click();true");
+    assert(await ev('window.__cleanupCleared()'),'cancel must clear onboarding data');
+    await ev('window.__cleanupState()');
+    await ev('openOnboarding()');
+    assert(await waitFor(browser,"$('onboardingDialog').open"));
+    await ev('window.__cleanupFill()');
+    await ev("$('onboardingDialog').dispatchEvent(new Event('cancel',{cancelable:true}));true");
+    assert(await ev('window.__cleanupCleared()'),'dialog cancel must clear onboarding data');
+    await ev('window.__cleanupState()');
+    await ev('openOnboarding()');
+    assert(await waitFor(browser,"$('onboardingDialog').open"));
+    await ev('window.__cleanupMock.pending=true;window.__cleanupSetFile();previewOnboardingContract();true');
+    assert(await waitFor(browser,"typeof window.__cleanupMock.resolve==='function'"));
+    await ev("$('onboardingCancel').click();true");
+    await ev("window.__cleanupMock.pending=false;window.__cleanupMock.resolve({fields:{employeeName:'延迟姓名',regularSalary:'延迟薪资'},mediaType:'application/pdf',sha256:'late'});true");
+    await sleep(120);
+    assert(await ev('window.__cleanupCleared()'),'stale preview must not repopulate onboarding data');
+    await ev('window.__cleanupState()');
+    await ev('openOnboarding()');
+    assert(await waitFor(browser,"$('onboardingDialog').open"));
+    await ev('window.__cleanupFill()');
+    await ev("$('logout').click();true");
+    assert(await waitFor(browser,"!state.token&&!$('login').hidden"));
+    assert(await ev('window.__cleanupCleared()'),'logout must clear onboarding data');
+    await ev('window.__cleanupState()');
+    await ev('openOnboarding()');
+    assert(await waitFor(browser,"$('onboardingDialog').open"));
+    await ev("window.__cleanupMock.forbidden=true;window.__cleanupFill();previewOnboardingContract();true");
+    assert(await waitFor(browser,"!state.token&&!$('login').hidden"));
+    assert(await ev('window.__cleanupCleared()'),'HR 403 must clear onboarding data');
+    await ev('window.__cleanupState();window.__cleanupMock.forbidden=false;window.__cleanupMock.success=true;true');
+    await ev('openOnboarding()');
+    assert(await waitFor(browser,"$('onboardingDialog').open"));
+    await ev('window.__cleanupFill();true');
+    await ev("$('onboardingSave').click();true");
+    assert(await waitFor(browser,"!$('onboardingDialog').open&&!$('onboardingSave').disabled"));
+    assert(await ev('window.__cleanupCleared()'),'successful onboarding must clear onboarding data');
     assert.equal(browser.errors.length,0,JSON.stringify(browser.errors));
-    console.log('PASS browser: search ordering, reminder scope and cancellation, effective expiry, plan review, and save recovery');
+    console.log('PASS browser: search ordering, reminder scope and cancellation, effective expiry, plan review, save recovery, and onboarding cleanup');
   }finally{browser.kill();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

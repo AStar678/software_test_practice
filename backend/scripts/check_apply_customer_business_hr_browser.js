@@ -276,6 +276,8 @@ const fixture = JSON.parse(process.env.PANDORA_CUSTOMER_HR_BROWSER || "{}");
       document.getElementById('onboardingSave').click();true`);
     check("browser onboarding with the delivered DOCX creates the employee and contract",
       await waitFor(browser, "!document.getElementById('onboardingDialog').open && state.hrEmployees.some(e=>e.displayName==='林晓岚')", 30000));
+    check("successful onboarding clears entered data, file selection and preview",
+      await evaluate("document.getElementById('oDisplayName').value==='' && document.getElementById('oPhone').value==='' && document.getElementById('oIdCard').value==='' && document.getElementById('oRegularSalary').value==='' && document.getElementById('oContractCode').value==='' && document.getElementById('oContractFile').files.length===0 && !document.getElementById('oContractSigned').checked && state.onboardingPreview===null && document.getElementById('onboardingError').textContent===''"));
     await evaluate("document.querySelector('[data-tab=hr-employees]').click();true");
     await waitFor(browser, "document.querySelector('#hrRows').textContent.includes('林晓岚')");
     await evaluate(`(()=>{const row=Array.from(document.querySelectorAll('#hrRows tr')).find(r=>r.textContent.includes('林晓岚'));row.querySelector('[data-hr-open]').click();return true})()`);
