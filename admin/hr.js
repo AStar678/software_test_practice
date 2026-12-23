@@ -76,12 +76,17 @@ async function multipartPost(path, form, options = {}) {
   const headers = { Authorization: 'Bearer ' + state.token };
   if (options.key) headers['Idempotency-Key'] = options.key;
   if (options.ifMatch) headers['If-Match'] = options.ifMatch;
+  const epoch = state.epoch || 0;
   const response = await fetch('/api/v1' + path, { method: 'POST', headers, body: form });
   const text = await response.text();
   const payload = text ? JSON.parse(text) : {};
-  if (!response.ok) throw Object.assign(new Error(payload.message || '请求失败'), {
-    status: response.status, code: payload.code, message: payload.message, details: payload
-  });
+  if (!response.ok) {
+    const error = Object.assign(new Error(payload.message || '请求失败'), {
+      status: response.status, code: payload.code, message: payload.message, details: payload, epoch
+    });
+    if (response.status === 401 || (response.status === 403 && state.sessionPurpose === 'hr')) exitAdminSession(error);
+    throw error;
+  }
   return { body: payload, headers: response.headers };
 }
 async function downloadTemplate() {
@@ -94,6 +99,7 @@ async function downloadTemplate() {
     z.href = url; z.download = '劳动合同模板-v2.docx'; z.click(); URL.revokeObjectURL(url);
   } catch (error) { fail(error); }
 }
+let onboardingPreviewSequence = 0;
 function resetOnboardingContract() {
   $('oContractFile').value = '';
   $('oContractCode').value = '';
@@ -103,6 +109,20 @@ function resetOnboardingContract() {
   $('oContractSigned').checked = false;
   state.onboardingPreview = null;
   $('oContractStatus').textContent = '请选择合同 DOCX 或已签扫描 PDF，识别后核对字段。';
+}
+function resetOnboardingForm() {
+  onboardingPreviewSequence++;
+  $('oDisplayName').value = ''; $('oPhone').value = ''; $('oIdCard').value = ''; $('oHireDate').value = '';
+  $('oPlacement').value = 'employee'; $('oDepartment').value = ''; $('oTeam').value = ''; $('oPosition').value = '';
+  $('oMode').innerHTML = ''; $('oMode').hidden = true; $('oModeLabel').hidden = true;
+  resetOnboardingContract();
+  $('onboardingError').textContent = '';
+  clearEmployeeFieldErrors('o');
+  $('onboardingSave').disabled = false;
+}
+function closeOnboarding() {
+  resetOnboardingForm();
+  $('onboardingDialog').close();
 }
 function ensureFounderPlacement() {
   const select = $('oPlacement');
@@ -126,9 +146,7 @@ function syncOnboardingMode() {
 }
 async function openOnboarding() {
   if (!state.structure) return;
-  $('oDisplayName').value = ''; $('oPhone').value = ''; $('oIdCard').value = ''; $('oHireDate').value = '';
-  $('oPlacement').value = 'employee'; $('oDepartment').value = ''; $('oTeam').value = ''; $('oPosition').value = '';
-  resetOnboardingContract(); $('onboardingError').textContent = ''; clearEmployeeFieldErrors('o'); $('onboardingSave').disabled = false;
+  resetOnboardingForm();
   if (state.sessionPurpose === 'hr') {
     $('oMode').hidden = true; $('oModeLabel').hidden = true; $('oMode').innerHTML = '';
   } else {
@@ -152,9 +170,11 @@ async function previewOnboardingContract() {
   const file = $('oContractFile').files && $('oContractFile').files[0];
   if (!file) { $('oContractStatus').textContent = '请先选择合同 DOCX 或 PDF。'; return; }
   const form = new FormData(); form.append('file', file);
+  const sequence = ++onboardingPreviewSequence;
   $('oContractStatus').textContent = '正在读取合同字段…';
   try {
     const result = (await multipartPost(onboardingPreviewPath(), form)).body;
+    if (sequence !== onboardingPreviewSequence || !$('onboardingDialog').open) return;
     clearRecognitionValues(state.onboardingPreview);
     const recognized = result.fields || {};
     const { conflicts, filled } = fillRecognition(recognized, ONBOARDING_RECOGNITION_IDS);
@@ -163,6 +183,7 @@ async function previewOnboardingContract() {
       ? '识别结果与已填写内容不一致：' + conflicts.join('、') + '，请核对后重新选择文件或修正。'
       : '合同字段已识别，请核对员工资料、日期、补充条款和签署文件。';
   } catch (error) {
+    if (sequence !== onboardingPreviewSequence) return;
     $('oContractStatus').textContent = safeAdminMessage(error);
   }
 }
@@ -199,28 +220,32 @@ async function submitOnboarding() {
   const form = new FormData();
   form.append('payload', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
   form.append('file', $('oContractFile').files[0]);
+  const epoch = state.epoch || 0;
   $('onboardingSave').disabled = true;
   try {
     const result = (await multipartPost(onboardingPath(''), form, { key: newKey() })).body;
-    $('onboardingDialog').close();
+    closeOnboarding();
     if (state.sessionPurpose === 'hr') await reloadHrPersonnel();
     else { clearEmployeeFilters(); await reloadAll(); }
     if (result.initialPassword) showEmployeePasswords([{ name: payload.displayName, password: result.initialPassword }]);
     ok('入职完成，员工账号、组织位置和签署合同已生效');
   } catch (error) {
+    if (epoch !== (state.epoch || 0)) return;
     $('onboardingError').textContent = safeAdminMessage(error) + (error.code === 'ORGANIZATION_PLAN_REQUIRED' ? ' 已填写的员工资料保留，可修改后重试。' : '');
   } finally { $('onboardingSave').disabled = false; }
 }
 
 $('employeeNew').onclick=openOnboarding;
 $('onboardingSave').onclick=submitOnboarding;
-$('onboardingCancel').onclick=()=>$('onboardingDialog').close();
+$('onboardingCancel').onclick=closeOnboarding;
+$('onboardingDialog').addEventListener('cancel',event=>{event.preventDefault();closeOnboarding();});
 $('oDepartment').onchange=()=>{onboardingTeamOptions();};
 $('oPlacement').onchange=toggleOnboardingPlacement;
 $('oMode').onchange=syncOnboardingMode;
 $('oContractTemplate').onclick=downloadTemplate;
 $('oContractPreview').onclick=previewOnboardingContract;
 $('oContractFile').onchange=()=>{
+  onboardingPreviewSequence++;
   const hadPreview=!!state.onboardingPreview;
   if(hadPreview){clearRecognitionValues(state.onboardingPreview);state.onboardingPreview=null;$('oContractSigned').checked=false;}
   $('oContractStatus').textContent=hadPreview?'已更换合同文件，旧识别结果已清除，请重新识别并核对。':'已选择文件，请识别并核对合同字段。';
