@@ -25,7 +25,7 @@ import static cn.pandora.common.Db.*;
 public class DemoSeed implements ApplicationRunner {
     public static final int ORDER=0;
     private static final String ORG="10000000-0000-0000-0000-000000000001";
-    private static final int MANIFEST=10;
+    private static final int MANIFEST=11;
     private final Db db;
     private final TaskService tasks;
     private final WorkspaceService workspace;
@@ -186,10 +186,21 @@ public class DemoSeed implements ApplicationRunner {
             remember("company-item-" + (i + 1), "home-item", s(item, "id"));
         }
         for (String key : List.of("upper", "middle", "product-head-1", "employee")) {
-            for (int offset = 0; offset < 3; offset++) {
-                var log = workspace.createLog(actors.get(key), Map.of("businessDate", today.minusDays(offset).toString(),
-                        "body", "《星尘》制作日志：" + displayName(key) + " 同步第 " + (3 - offset) + " 天的分镜与合成进展。"));
-                remember("log-" + key + "-" + offset, "log", s(log, "logId"));
+            for (int offset = 2; offset <= 4; offset++) {
+                String logKey = "log-" + key + "-" + offset;
+                String body = "《星尘》制作日志：" + displayName(key) + " 同步第 " + (5 - offset) + " 天的分镜与合成进展。";
+                LocalDate date = today.minusDays(offset);
+                String id;
+                if (offset == 2) {
+                    id = s(workspace.createLog(actors.get(key), Map.of("businessDate", date.toString(), "body", body)), "logId");
+                } else {
+                    // Historical entries were written at 17:00 company time and follow normal freeze rules.
+                    id = stable(logKey);
+                    var written = java.sql.Timestamp.from(date.atTime(17, 0).atZone(ZoneId.of("Asia/Shanghai")).toInstant());
+                    db.update("INSERT INTO work_logs(id,organization_id,author_id,business_date,body,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+                            id, ORG, stable(key), date, body, written, written);
+                }
+                remember(logKey, "log", id);
             }
         }
         for (String key : List.of("upper", "middle", "product-head-1", "employee")) {
@@ -291,16 +302,20 @@ public class DemoSeed implements ApplicationRunner {
         db.update("INSERT INTO tags(id,organization_id,name,color) VALUES(?,?,'动画联动','#D8EAF4')", linkedTag, ORG);
         remember("tag-focus", "tag", tag);
         remember("tag-animation", "tag", linkedTag);
-        /* 两种颜色的公司共用标签，供任务和日志的有序引用：两条正常任务与两篇近期日志各带两个
-           标签，首标签决定任务取色；其余任务和日志保留单标签/无标签对照，不增加主线任务数量。 */
-        var employeeLog = db.one("SELECT id,row_version FROM work_logs WHERE organization_id=? AND author_id=? AND business_date=?",
-                ORG, stable("employee"), today);
-        workspace.changeLog(actors.get("employee"), s(employeeLog, "id"), "\"" + n(employeeLog, "rowVersion") + "\"",
-                Map.of("tagIds", List.of(tag, linkedTag)));
-        var middleLog = db.one("SELECT id,row_version FROM work_logs WHERE organization_id=? AND author_id=? AND business_date=?",
-                ORG, stable("middle"), today);
-        workspace.changeLog(actors.get("middle"), s(middleLog, "id"), "\"" + n(middleLog, "rowVersion") + "\"",
-                Map.of("tagIds", List.of(linkedTag, tag)));
+        String[] names = {"导演审片", "剧本研讨", "原画制作", "合成交付"};
+        String[] colors = {"#F8E6A1", "#CBE9CB", "#DFCFF7", "#FACDA9"};
+        for (int i = 0; i < leads.length; i++) {
+            String key = "tag-" + leads[i];
+            db.update("INSERT INTO tags(id,organization_id,name,color) VALUES(?,?,?,?)", stable(key), ORG, names[i], colors[i]);
+            remember(key, "tag", stable(key));
+            String taskId = s(db.one("SELECT object_id FROM demo_seed_keys WHERE seed_key=?", "task-" + leads[i] + "-5"), "objectId");
+            command(leads[i], taskId, Map.of("command", "change", "tagIds", List.of(stable(key)), "reason", names[i]), true);
+        }
+        for (String lead : List.of("employee", "middle")) {
+            String logId = s(db.one("SELECT object_id FROM demo_seed_keys WHERE seed_key=?", "log-" + lead + "-2"), "objectId");
+            workspace.changeLog(actors.get(lead), logId, "\"1\"",
+                    Map.of("tagIds", lead.equals("employee") ? List.of(tag, linkedTag) : List.of(linkedTag, tag)));
+        }
         String compositing = s(db.one("SELECT object_id FROM demo_seed_keys WHERE seed_key=?", "task-employee-3"), "objectId");
         command("middle", doing, Map.of("command", "change", "tagIds", List.of(tag, linkedTag), "reason", "重点镜头跟进"), true);
         command("employee", compositing, Map.of("command", "change", "tagIds", List.of(linkedTag, tag), "reason", "合成与镜头联动"), true);
@@ -329,6 +344,15 @@ public class DemoSeed implements ApplicationRunner {
                 studio,ORG,"青禾文创","021-55550001","hello@qinghe.demo.example.test","商城企业采购",founder);
         db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,service_need,created_by) VALUES(?,?,'company',?,?,?,?,?)",
                 school,ORG,"远山学校","021-55550002","office@yuanshan.demo.example.test","商城团体采购",founder);
+        for (String name : List.of("安澜影业", "北岸画室", "晨星文化", "东岭剧院", "飞鸟动画",
+                "谷雨传媒", "海风书店", "锦城剧社", "昆山乐团", "流云美术馆", "木棉出版",
+                "南桥书院", "平川设计", "秋水艺术", "日升剧团", "松林影像", "天河创意",
+                "微光绘本", "星原剧场", "云杉展览", "竹里工坊")) {
+            String key = "customer-list-" + name;
+            db.update("INSERT INTO customers(id,organization_id,kind,name,created_by) VALUES(?,?,'company',?,?)",
+                    stable(key), ORG, name, founder);
+            remember(key, "customer", stable(key));
+        }
         remember("customer-personal","customer",personal);remember("customer-studio","customer",studio);remember("customer-school","customer",school);
         db.update("INSERT INTO customer_contacts(id,organization_id,customer_id,name,title,phone,email) VALUES(?,?,?,?,?,?,?)",
                 stable("contact-studio"),ORG,studio,"周宁","行政负责人","021-55550001","ning@qinghe.demo.example.test");
@@ -361,7 +385,7 @@ public class DemoSeed implements ApplicationRunner {
         String linkedTask=s(db.one("SELECT object_id FROM demo_seed_keys WHERE seed_key=?","task-employee-3"),"objectId");
         db.update("UPDATE task_versions v JOIN tasks t ON t.organization_id=v.organization_id AND t.current_version_id=v.id "
                 + "SET v.customer_id=? WHERE v.organization_id=? AND t.id=?",studio,ORG,linkedTask);
-        db.update("UPDATE tasks SET execution_state='done' WHERE organization_id=? AND id=?",ORG,linkedTask);
+        command("employee", linkedTask, Map.of("command", "complete", "completionNote", "镜头合成校对完成。"), true);
         db.update("UPDATE organizations SET customer_business_version=customer_business_version+1,"
                 + "customer_link_version=customer_link_version+1 WHERE id=?",ORG);
 

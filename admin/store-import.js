@@ -77,7 +77,9 @@ async function crmImportLoad() {
   crmImportView++;
   $('crmImportError').textContent = '';
   try {
+    const generation = tabGeneration;
     const batches = await crmImportRequest('GET', '?limit=10');
+    if (generation !== tabGeneration) return;
     const box = $('crmImportBatches');
     box.replaceChildren();
     const items = batches.items || [];
@@ -108,7 +110,10 @@ async function crmImportLoad() {
       };
       box.append(button);
     }
-  } catch (error) { crmImportError(error); }
+  } catch (error) {
+    if (!error.stale && state.activeTab === 'crm-import') tabFailure();
+    crmImportError(error);
+  }
 }
 
 async function crmImportInspect() {

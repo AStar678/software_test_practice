@@ -9,7 +9,9 @@ import sys
 import uuid
 from migration_precheck import BASE, Mysql, DEFAULT_OPTION_FILE, fixed_precheck
 from fixed_model_fixture import Fixture, quote
-from prepare_demo import prepare,database_env
+from prepare_demo import prepare,database_env,SUPPORTED_MANIFEST
+from urllib.request import urlopen
+from urllib.parse import quote as urlquote
 from check_helpers import running_database
 
 OUTPUT=BASE.parent/'output/task-creation-refinement/final-demo.json'
@@ -44,7 +46,7 @@ def main():
         check('two preparations preserve all business and HR rows, placements, stable seed keys and IDs',before==snapshot())
         check('two preparations preserve original business date, seed completion and counts',manifest['businessDate']==repeat['businessDate'] and manifest['counts']==repeat['counts'])
         check('repeat preparation reports the current manifest version from the stored identity',
-              manifest['manifestVersion']==5 and repeat['manifestVersion']==5, manifest.get('manifestVersion'))
+              manifest['manifestVersion']==SUPPORTED_MANIFEST and repeat['manifestVersion']==SUPPORTED_MANIFEST, manifest.get('manifestVersion'))
         repeated=subprocess.run([sys.executable,str(BASE/'scripts/prepare_demo.py'),'--database',name,
                                  '--demo-marker','owned-demo-v3','--port','18194',
                                  '--output',str(OUTPUT.with_name('demo-repeat-manifest.json'))],
@@ -111,6 +113,12 @@ def main():
         check('dedicated handover and formal takeover retain real separate histories',db.scalar('SELECT COUNT(*) FROM handover_requests')>0 and db.scalar('SELECT COUNT(*) FROM task_business_transfers')==1)
         f=Fixture(port=18195);f.database=name;f.db=db;f.base='http://127.0.0.1:18195/api/v1';f.identities=manifest['identities']
         with running_database(name,18195,OUTPUT.with_name('demo-restart-service.log'),True) as process:
+            def static(path):
+                with urlopen('http://127.0.0.1:18195'+urlquote(path)) as response:
+                    return response.read()
+            check('root serves admin and explicit employee site remains available',
+                  static('/')==static('/admin.html') and b'login' in static('/')
+                  and static('/潘多拉-交互原型.html')!=static('/') and static('/admin/core.js') and static('/health'))
             tokens={}
             for key,identity in manifest['identities'].items():
                 status,session=f.login(key,'111');tokens[key]=session.get('token')
@@ -128,6 +136,10 @@ def main():
                 token=hr_token,key='final-hr-'+uuid.uuid4().hex,version=hr_file.get('profileRowVersion'))
             check('the demo HR head edits a personnel record before repeat preparation',
                   status==200 and hr_saved.get('duties')=='重复准备保留的人事编辑',hr_saved)
+            tabs=subprocess.run(['node',str(BASE/'scripts/check_admin_tabs.js')],
+                env={**os.environ,'PANDORA_DEMO_FIXTURE':json.dumps({'base':'http://127.0.0.1:18195','identities':manifest['identities']})},
+                capture_output=True,text=True,timeout=100)
+            check('administrator and authorized HR tabs refresh safely',tabs.returncode==0,tabs.stdout+tabs.stderr)
             browser=subprocess.run(['node',str(BASE/'scripts/check_demo_roles_browser.js')],
                 env={**os.environ,'PANDORA_DEMO_FIXTURE':json.dumps({'base':'http://127.0.0.1:18195','identities':manifest['identities'],'objects':manifest['objects']})},
                 capture_output=True,text=True)
@@ -143,8 +155,8 @@ def main():
             check('demo catalogue carries at least two shared tags with distinguishable colours',
                   status==200 and {focus_tag,linked_tag} <= {row.get('id') for row in catalogue.get('items',[])} and len(colours)>=2,
                   sorted(colours))
-            for log_key,who,expected in (('log-employee-0','employee',[focus_tag,linked_tag]),
-                                         ('log-middle-0','middle',[linked_tag,focus_tag])):
+            for log_key,who,expected in (('log-employee-2','employee',[focus_tag,linked_tag]),
+                                         ('log-middle-2','middle',[linked_tag,focus_tag])):
                 status,tagged_log=call('GET','/work-logs/'+manifest['objects'][log_key]['id'],who=who)
                 check('demo log '+log_key+' reads its seeded shared tag collection in order',
                       status==200 and tagged_log.get('tagIds')==expected
@@ -190,9 +202,29 @@ def main():
                       status==200 and len(items.get('items',[]))>=2 and status2==200 and len(logs.get('items',[]))>=3
                       and status3==200 and len(notes.get('items',[]))>=1,
                       {'items':len(items.get('items',[])),'logs':len(logs.get('items',[])),'notes':len(notes.get('items',[]))})
-            check('default demo keeps freeze/delete-rebuild edge samples out of the mainline',
+            check('only historical logs have aged beyond the freeze window',
                   db.scalar('SELECT COUNT(*) FROM work_logs WHERE deleted_at IS NOT NULL')==0
-                  and db.scalar('SELECT COUNT(*) FROM work_logs WHERE created_at < UTC_TIMESTAMP(6)-INTERVAL 25 HOUR')==0)
+                  and db.scalar('SELECT COUNT(*) FROM work_logs WHERE created_at < UTC_TIMESTAMP(6)-INTERVAL 25 HOUR')==8)
+            day=dt.date.fromisoformat(manifest['businessDate'])
+            colours=set()
+            for who in ('upper','middle','product-head-1','employee'):
+                def date(days):
+                    return str(day-dt.timedelta(days=days))
+                logs=call('GET','/work-logs?scope=self&limit=100',who=who)[1]['items']
+                check(who+' historical slots', [x['businessDate'] for x in logs]==[date(i) for i in (2,3,4)])
+                for i in (0,1,5):
+                    status,body=call('POST','/work-logs',{'businessDate':date(i),'body':'现场日志'},who)
+                    check(who+' write boundary '+str(i),status in (200,201) if i<2 else status in (400,422),status)
+                single=call('GET','/tasks/'+task(who+'-5'),who=who)[1]
+                check(who+' published single tag',len(single['tags'])==1 and not single['pending'])
+                colours.add(single['tags'][0]['color'])
+            check('four distinct single tag colours',len(colours)==4)
+            customers=call('GET','/crm/customers?limit=50')[1]['items']
+            limited=call('GET','/crm/customers?limit=50',who='employee')[1]['items']
+            check('founder sees list and employee sees studio only',len(customers)==24 and len(limited)==1 and limited[0]['name']=='青禾文创',len(customers))
+            check('synthetic companies have no detail cards or contacts',
+                  db.scalar("SELECT COUNT(*) FROM demo_seed_keys k LEFT JOIN customer_source_cards c ON c.customer_id=k.object_id LEFT JOIN customer_contacts p ON p.customer_id=k.object_id WHERE k.seed_key LIKE 'customer-list-%' AND c.id IS NULL AND p.id IS NULL")==21)
+
             for who,expected in (('upper',1),('middle',1),('product-head-1',1),('employee',1)):
                 check(who+' has one independent calendar pin and one independent table pin',
                       db.scalar('SELECT COUNT(*) FROM user_task_pins p JOIN demo_seed_keys k ON k.object_id=p.task_id AND k.object_type=\'task\' WHERE p.user_id='+quote(ids[who]))==expected
@@ -217,6 +249,41 @@ def main():
                   sorted(key for key in objects if key.startswith('task-')))
             check('the default demo keeps a small cross-month task for realistic range coverage',
                   'task-cross-month' in objects, objects.get('task-cross-month'))
+            def pending(who):
+                return call('GET','/approval-requests?mine=reviewer&limit=1&offset=1',who=who)[1]['pendingCount']
+            # Simulate an external placement change only in this throwaway fixture.
+            def team(who):
+                return db.rows('SELECT team_id FROM employee_placements WHERE employee_id='+quote(ids[who]))[0][0]
+            def move_to(team_id):
+                db.server_side('UPDATE employee_placements SET team_id='+quote(team_id)+' WHERE employee_id='+quote(ids['employee']))
+            old=team('employee')
+            before_move=pending('product-head-1'),pending('product-head-2')
+            try:
+                move_to(team('product-head-2'))
+                after_move=pending('product-head-1'),pending('product-head-2')
+                check('pending counts follow live reassignment across pages',
+                      before_move[0]>=2 and after_move==(before_move[0]-2,before_move[1]+2),[before_move,after_move])
+            finally:
+                move_to(old)
+            def leaf():
+                return call('GET','/tasks/table?q='+urlquote('台词标注')+'&limit=1',who='employee')[1]['items'][0]
+            manager='product-head-1'
+            parent=task('chain-team')
+            original=call('GET','/tasks/'+parent,who=manager)[1]
+            check('parent outside page',leaf()['parentTaskTitle']==original['title'])
+            check('no parent',not plain.get('parentTaskId') and not plain.get('parentTaskTitle'))
+            reviewerBefore=pending('middle')
+            applicantBefore=pending(manager)
+            status,proposal=call('PATCH','/tasks/'+parent,{'command':'change','title':'更新镜头清单','assigneeIds':[ids['colleague']],'reason':'交接'},manager,original['rowVersion'])
+            check('pending rename hidden',proposal.get('outcome')=='pending' and leaf()['parentTaskTitle']==original['title'],status)
+            check('reviewer count independent of page and applicant',pending('middle')==reviewerBefore+1 and pending(manager)==applicantBefore)
+            path='/approval-requests/'+proposal['requestId']
+            review=call('GET',path,who='middle')[1]
+            check('external approval',call('PATCH',path,{'decision':'approve'},'middle',review['rowVersion'])[0]==200)
+            hidden=leaf()
+            check('revoked parent fully hidden',hidden['parentUnavailable'] and not hidden.get('parentTaskId') and not hidden.get('parentTaskTitle'))
+            current=call('GET','/tasks/'+parent,who=manager)[1]
+            check('resolved history excluded and applicant refreshed',pending('middle')==reviewerBefore and not current['pending'] and current['title']=='更新镜头清单')
             changed=call('GET','/tasks/'+task('takeover'),who='colleague')[1]
             status,result=call('PATCH','/tasks/'+task('takeover'),{'command':'change','description':'Persisted real demo edit','reason':'restart persistence'},'colleague',changed['rowVersion'])
             check('taken-over task edit requires operator manager',status==200 and result.get('outcome')=='pending')
@@ -228,6 +295,7 @@ def main():
             status,result=call('PATCH','/admin/account',{'accountName':'demo-admin-edited','displayName':'Edited demo admin'},'admin',account['rowVersion'])
             check('administrator can persist a real account-name edit before repeat preparation',status==200)
         prepare(name,'owned-demo-v3',False,18194)
+        check('eight manual logs survive repeat preparation',db.scalar("SELECT COUNT(*) FROM work_logs WHERE body='现场日志'")==8)
         check('repeat preparation preserves a real user edit instead of resetting demo data',db.rows('SELECT v.description FROM tasks t JOIN task_versions v ON v.id=t.current_version_id WHERE t.id='+quote(task('takeover')))==[['Persisted real demo edit']])
         check('repeat preparation preserves independent administrator account edits',db.rows('SELECT account_name,display_name FROM admin_accounts')==[['demo-admin-edited','Edited demo admin']])
         check('repeat preparation preserves the demo HR personnel edit',
@@ -241,10 +309,10 @@ def main():
         try:prepare(name,'owned-demo-v3',False,18194)
         except ValueError as error:
             check('an older manifest version is refused with the supported and stored versions',
-                  'supported manifest version 5' in str(error) and 'stored version: 3' in str(error),str(error))
+                  f'supported manifest version {SUPPORTED_MANIFEST}' in str(error) and 'stored version: 3' in str(error),str(error))
             check('refusing an older demo version leaves every business and HR row unchanged',old_version==snapshot())
         else:check('an older manifest version is refused with the supported and stored versions',False)
-        db.server_side('UPDATE demo_database_identity SET manifest_version=5 WHERE singleton=1')
+        db.server_side(f'UPDATE demo_database_identity SET manifest_version={SUPPORTED_MANIFEST} WHERE singleton=1')
         report['businessDate']=manifest['businessDate'];report['counts']=manifest['counts'];report['result']='PASS'
     except Exception as error:
         report['result']='FAIL';report['errorType']=type(error).__name__;raise

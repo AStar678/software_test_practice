@@ -26,6 +26,7 @@ class TaskRecord {
     this.tags = const [],
     this.tagIds = const [],
     this.parentTaskId,
+    this.parentTaskTitle,
     this.customerId,
     this.customerName,
     this.canClearCustomerLink = false,
@@ -74,6 +75,7 @@ class TaskRecord {
   final List<TaskTag> tags;
   final List<String> tagIds;
   final String? parentTaskId;
+  final String? parentTaskTitle;
   final String? customerId;
   final String? customerName;
   final bool canClearCustomerLink;
@@ -222,6 +224,7 @@ class TaskRecord {
       tags: tags,
       tagIds: _stringList(json['tagIds']),
       parentTaskId: _string(json['parentTaskId']),
+      parentTaskTitle: _string(json['parentTaskTitle']),
       customerId: _string(customer['id']),
       customerName: _string(customer['name']),
       canClearCustomerLink: json['canClearCustomerLink'] == true,

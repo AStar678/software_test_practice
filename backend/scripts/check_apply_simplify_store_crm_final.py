@@ -218,7 +218,9 @@ def main():
             # Cross the former 200-row limit using distinct valid rows in a single request.
             founder_id = db.rows("SELECT founder_employee_id FROM organizations")[0][0]
             employees = [row["id"] for row in view["employees"] if row["id"] != founder_id]
-            customers = [row[0] for row in db.rows("SELECT id FROM customers")]
+            # Keep the valid-batch fixture within the API limit as the catalogue grows.
+            customer_limit = 600 // (3 * len(employees))
+            customers = [row[0] for row in db.rows(f"SELECT id FROM customers ORDER BY id LIMIT {customer_limit}")]
             large = [dict(grant, customerId=customer)
                      for employee in employees for customer in customers
                      for grant in (name(employee), follow(employee, "read"), follow(employee, "create"))]

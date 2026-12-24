@@ -14,6 +14,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/fading_name_text.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../daily_items/presentation/daily_items_calendar.dart';
+import '../../shell/entry_badges.dart';
 import '../domain/home_data.dart';
 import 'home_copy.dart';
 import 'home_providers.dart';
@@ -49,6 +50,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Future<void> _refresh() async {
+    ref.read(unreadBadge.notifier).refresh();
     await ref.read(homeDataProvider.notifier).refresh();
     await _calendarKey.currentState?.refreshVisible();
   }
@@ -71,7 +73,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         actions: [
           IconButton(
             tooltip: '通知',
-            icon: const Icon(Icons.notifications_none),
+            icon: const EntryBadge(Icons.notifications_none),
             onPressed: () => context.push(AppRoutes.notifications),
           ),
         ],

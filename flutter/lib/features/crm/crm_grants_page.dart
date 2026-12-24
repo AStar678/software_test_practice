@@ -685,17 +685,70 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
       'follow_up',
     ];
     if (!categories.contains(category)) category = 'profile';
+    Widget heading(String label) => Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 8),
+      child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+    );
+    Widget timeRow(bool start) {
+      final value = start ? effective : expires;
+      final fallback = start ? '立即生效' : '长期有效';
+      return Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(start ? '生效时间' : '到期时间'),
+                Text(value == null ? fallback : zone.formatDateTime(value)),
+              ],
+            ),
+          ),
+          if (value != null)
+            IconButton(
+              tooltip: fallback,
+              icon: const Icon(Icons.clear),
+              onPressed: () => setState(() {
+                if (start) {
+                  effective = null;
+                } else {
+                  expires = null;
+                }
+              }),
+            ),
+          TextButton(
+            onPressed: () => pickDateTime(start),
+            child: const Text('选择'),
+          ),
+        ],
+      );
+    }
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListTile(
-          title: Text(
-            '员工（${selectedEmployees.length} 人）：\n${selectedEmployees.map((person) => [person.displayName, person.positionPath].where((value) => value.isNotEmpty).join(' · ')).join('\n')}',
-          ),
-          subtitle: Text(
-            '客户：${customer == null ? '全公司客户' : crmText(customer!['name'])}',
-          ),
+        heading('授权对象'),
+        Text('客户：${customer == null ? '全公司客户' : crmText(customer!['name'])}'),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text('员工（${selectedEmployees.length} 人）'),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final person in selectedEmployees)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  [
+                    person.displayName,
+                    person.positionPath,
+                  ].where((value) => value.isNotEmpty).join(' · '),
+                ),
+              ),
+          ],
         ),
+        heading('授权范围'),
         DropdownButtonFormField<String>(
+          isExpanded: true,
+          itemHeight: null,
           initialValue: category,
           decoration: const InputDecoration(labelText: '授权项'),
           items: [
@@ -714,8 +767,11 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
               ..add('read');
           }),
         ),
+        const SizedBox(height: 18),
         if (category == 'source')
           DropdownButtonFormField<String>(
+            isExpanded: true,
+            itemHeight: null,
             initialValue: sourceKey,
             decoration: const InputDecoration(labelText: '信息来源'),
             items: [
@@ -730,15 +786,18 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
               fieldKey = null;
             }),
           ),
+        if (category == 'source') const SizedBox(height: 18),
         if (category == 'profile' ||
             category == 'contact' ||
             category == 'source')
           DropdownButtonFormField<String>(
+            isExpanded: true,
+            itemHeight: null,
             key: ValueKey((category, sourceKey)),
             initialValue: fieldKey ?? '',
-            decoration: const InputDecoration(labelText: '字段（不选表示整个记录集合）'),
+            decoration: const InputDecoration(labelText: '字段'),
             items: [
-              const DropdownMenuItem(value: '', child: Text('整个记录集合')),
+              const DropdownMenuItem(value: '', child: Text('全部字段')),
               for (final field in fields)
                 DropdownMenuItem(
                   value: crmText(field['key']),
@@ -753,6 +812,7 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
               () => fieldKey = value == null || value.isEmpty ? null : value,
             ),
           ),
+        heading('操作权限'),
         for (final action in availableActions)
           CheckboxListTile(
             value: selectedActions.contains(action),
@@ -767,40 +827,6 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
                     }
                   }),
           ),
-        ListTile(
-          title: Text('生效时间（${zone.name}）'),
-          subtitle: Text(
-            effective == null ? '立即生效' : zone.formatDateTime(effective!),
-          ),
-          leading: effective == null
-              ? null
-              : IconButton(
-                  tooltip: '立即生效',
-                  icon: const Icon(Icons.clear),
-                  onPressed: () => setState(() => effective = null),
-                ),
-          trailing: TextButton(
-            onPressed: () => pickDateTime(true),
-            child: const Text('选择'),
-          ),
-        ),
-        ListTile(
-          title: Text('到期时间（${zone.name}）'),
-          subtitle: Text(
-            expires == null ? '长期有效' : zone.formatDateTime(expires!),
-          ),
-          leading: expires == null
-              ? null
-              : IconButton(
-                  tooltip: '长期有效',
-                  icon: const Icon(Icons.clear),
-                  onPressed: () => setState(() => expires = null),
-                ),
-          trailing: TextButton(
-            onPressed: () => pickDateTime(false),
-            child: const Text('选择'),
-          ),
-        ),
         if (needsName)
           CheckboxListTile(
             value: includeName,
@@ -814,6 +840,13 @@ class _CrmGrantsViewState extends ConsumerState<CrmGrantsView>
             ),
             onChanged: (value) => setState(() => includeName = value ?? false),
           ),
+        heading('有效期限'),
+        Text('公司时区 · ${zone.name}'),
+        const SizedBox(height: 12),
+        timeRow(true),
+        const Divider(),
+        timeRow(false),
+        const SizedBox(height: 16),
         if (busy) const LinearProgressIndicator(),
         FilledButton(
           onPressed: busy || selectedActions.isEmpty ? null : grant,

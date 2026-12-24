@@ -7,7 +7,7 @@ fs.mkdirSync(out,{recursive:true});
 const report={checks:[]};
 function check(name,pass,evidence){report.checks.push({name,pass:!!pass,evidence});console.log((pass?'PASS ':'FAIL ')+name+(pass?'':' '+JSON.stringify(evidence)));if(!pass)throw Error(name+' '+JSON.stringify(evidence));}
 async function main(){
- const b=await openBrowser(f.base+'/',{width:390,height:844,mobile:true}),ev=b.evaluate;
+ const b=await openBrowser(f.base+'/潘多拉-交互原型.html',{width:390,height:844,mobile:true}),ev=b.evaluate;
  async function idle(){return waitFor(b,'Pandora.ready&&Pandora.idle()',25000);}
  async function login(who){
   await waitFor(b,"!!document.getElementById('backend-login')",25000);

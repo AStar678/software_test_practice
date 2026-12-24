@@ -39,6 +39,8 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
   @override
   void initState() {
     super.initState();
+    // A second route can enter while an earlier consumer still holds the same task.
+    ref.invalidate(taskDetailProvider(widget.taskId));
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -78,6 +80,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage>
       ),
       body: SafeArea(
         child: detail.when(
+          skipLoadingOnRefresh: false,
           data: (task) => _TaskDetailBody(task: task, readContext: readContext),
           loading: () => const LoadingView(),
           error: (error, _) => ErrorView(
@@ -174,7 +177,7 @@ class _TaskDetailBodyState extends ConsumerState<_TaskDetailBody> {
           doing: task.doing,
           pending: task.pending,
           priority: task.priority,
-          allDay: task.allDay,
+          allDay: false, // 全天含义仅在时间行显示。
           executionRound: task.executionRound,
         ),
         const SizedBox(height: 12),

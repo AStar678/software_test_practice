@@ -167,8 +167,8 @@ ProviderContainer buildTestContainer({
   );
   final container = ProviderContainer(
     overrides: [
-      if (accountEpoch != null)
-        accountEpochProvider.overrideWith((ref) => accountEpoch()),
+      // The authenticated fixture is already at epoch 1 before the stream's first frame.
+      accountEpochProvider.overrideWith((ref) => accountEpoch?.call() ?? 1),
       appConfigProvider.overrideWithValue(
         const AppConfig(apiBaseUrl: 'https://test.local/api/v1', isDebug: true),
       ),

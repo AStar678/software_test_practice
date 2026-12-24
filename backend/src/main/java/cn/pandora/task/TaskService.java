@@ -187,6 +187,12 @@ public class TaskService {
                 // schedule or a dedicated diff.
                 view.remove("pendingSchedule");
                 view.remove("pendingRequestId");
+                // taskView already redacts inaccessible parents. Use only the effective batch version.
+                String parentId = s(view, "parentTaskId");
+                if (parentId != null) {
+                    var parent = batch.tasks.get(parentId);
+                    view.put("parentTaskTitle", s(batch.versions.get(s(parent, "currentVersionId")), "title"));
+                }
                 items.add(view);
             }
             Map<String, Object> result = new LinkedHashMap<>();
@@ -864,6 +870,9 @@ public class TaskService {
                 List<Map<String,Object>> items=new ArrayList<>();
                 for(var request:pageRequests) items.add(requestView(actor,request,task(actor,s(request,"taskId"),false),false));
                 Map<String,Object> page=new LinkedHashMap<>();page.put("items",items);page.put("total",visible.size());
+                if ("reviewer".equals(selectedMine)) {
+                    page.put("pendingCount", visible.stream().filter(r -> "pending".equals(s(r, "status"))).count());
+                }
                 page.put("nextCursor",end<visible.size()?Integer.toString(end):null);return page;
             });
         });

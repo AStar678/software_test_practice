@@ -4,11 +4,12 @@ import '../../tasks/data/tasks_api.dart';
 import '../domain/approval_request.dart';
 
 class ApprovalPage {
-  const ApprovalPage({required this.items, required this.total, this.nextOffset});
+  const ApprovalPage({required this.items, required this.total, this.nextOffset, this.pendingCount});
 
   final List<ApprovalRequest> items;
   final int total;
   final int? nextOffset;
+  final int? pendingCount;
 }
 
 /// 申请与审核端点：列表用 offset 分页；裁决使用申请自身 ETag，绝不套任务版本。
@@ -31,7 +32,8 @@ class ApprovalsApi {
         return ApprovalPage(
           items: items,
           total: (map['total'] as num?)?.toInt() ?? items.length,
-          nextOffset: (map['nextOffset'] as num?)?.toInt(),
+          nextOffset: int.tryParse('${map['nextOffset'] ?? map['nextCursor']}'),
+          pendingCount: (map['pendingCount'] as num?)?.toInt(),
         );
       },
     );

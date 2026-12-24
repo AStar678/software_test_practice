@@ -15,6 +15,7 @@ import '../profile/presentation/profile_pages.dart';
 import '../profile/presentation/profile_providers.dart';
 import '../schedule/presentation/task_calendar_page.dart';
 import '../work_logs/presentation/work_logs_page.dart';
+import 'entry_badges.dart';
 
 /// 公司页：本人任务日历、任务表单、申请和创建入口。
 class CompanyPage extends StatelessWidget {
@@ -78,6 +79,7 @@ class _MePageState extends ConsumerState<MePage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     ref.listenTabRefresh(AppTab.me, () {
+      ref.read(unreadBadge.notifier).refresh();
       ref.invalidate(selfProfileProvider);
       ref.invalidate(crmSummaryProvider);
     });
@@ -139,7 +141,7 @@ class _MePageState extends ConsumerState<MePage> with WidgetsBindingObserver {
                     const Divider(height: 1),
                   ],
                   ListTile(
-                    leading: const Icon(Icons.notifications_outlined),
+                    leading: const EntryBadge(Icons.notifications_outlined),
                     title: const Text('通知中心'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () =>

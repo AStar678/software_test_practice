@@ -59,6 +59,7 @@ function resetPlan() {
   // Invalid legacy mappings are deliberately presented as unfilled positions for controlled repair.
   source.employees.filter(e=>e.active&&!state.planDraft.placements.some(p=>p.employeeId===e.id)).forEach(e=>
     state.planDraft.placements.push({employeeId:e.id,placementType:e.id===source.organization.founderEmployeeId?'founder':'employee',departmentId:null,teamId:null,positionId:null}));
+  state.planBaseline = JSON.stringify(state.planDraft);
   state.planRemovedUnits=new Map();
   $('planReason').value='';$('planError').textContent='';renderPlan();
 }
@@ -194,11 +195,6 @@ function planChangeSummary(source,draft) {
   }
   if(!lines.length)return [];
   return [`原因：${draft.reason||'未填写'}`,`变更数量：部门 ${departments}，团队 ${teams}，调动 ${transfers}，主管 ${managers}`, ...lines];
-}
-async function loadAdminAccount() {
-  if(state.user?.mustChangePassword)return;
-  try{const account=(await api('GET','/api/v1/admin/account')).body;state.adminAccount=account;$('adminAccountName').value=account.accountName;$('adminDisplayName').value=account.displayName;}
-  catch(error){$('adminAccountError').textContent=safeAdminMessage(error);}
 }
 $('planReload').onclick=async()=>{if(await askConfirmation('放弃全部未保存调整？',{title:'放弃调整',confirmText:'放弃调整'})){state.planDraft=null;await reloadAll();}};
 $('planReadAgain').onclick=()=>refreshAfterSave('组织方案','planReadAgain');

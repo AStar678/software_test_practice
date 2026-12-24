@@ -95,18 +95,14 @@ class TasksApi {
 
   final ApiClient _client;
 
-  Future<TaskRecord> detail(String id) async {
+  Future<TaskRecord> detail(String id, {bool Function()? isCurrent}) async {
     final result = await _client.get<TaskRecord>(
       '/tasks/$id',
-      versionKey: VersionRegistry.task(id),
-      decode: (json) {
-        final record = TaskRecord.fromJson(asJsonMap(json));
-        if (record.pending) {
-          // 待审任务不应出现在普通日历；页面仍需展示冻结信息。
-        }
-        return record;
-      },
+      decode: (json) => TaskRecord.fromJson(asJsonMap(json)),
     );
+    if (isCurrent == null || isCurrent()) {
+      _client.versions.put(VersionRegistry.task(id), result.etag);
+    }
     return result.data;
   }
 

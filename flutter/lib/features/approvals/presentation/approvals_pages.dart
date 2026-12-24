@@ -11,6 +11,7 @@ import '../../../core/theme/pandora_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../home/presentation/home_providers.dart';
+import '../../shell/entry_badges.dart';
 import '../../tasks/domain/task_record.dart';
 import '../../tasks/presentation/task_providers.dart';
 import '../domain/approval_request.dart';
@@ -49,6 +50,7 @@ class _ApprovalsPageState extends ConsumerState<ApprovalsPage> {
   Future<void> _load(int tab, {required bool reset}) async {
     final state = _tabs[tab]!;
     if (state.loading) return;
+    if (tab == 1 && reset) ref.read(reviewBadge.notifier).refresh();
     final generation = reset ? state.generation + 1 : state.generation;
     setState(() {
       state.loading = true;
@@ -433,6 +435,7 @@ class _ApprovalDetailPageState extends ConsumerState<ApprovalDetailPage> {
       keys.complete('approval:${request.requestId}');
       if (!mounted) return;
       ref.read(taskTableRevisionProvider.notifier).markChanged();
+      ref.read(reviewBadge.notifier).refresh(afterWrite: true);
       ref.invalidate(taskDetailProvider(request.taskId));
       ref.invalidate(homeDataProvider);
       setState(() => _deciding = false);

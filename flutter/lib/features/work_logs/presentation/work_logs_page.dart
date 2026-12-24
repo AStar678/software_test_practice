@@ -675,8 +675,8 @@ class _WorkLogEditorPageState extends ConsumerState<WorkLogEditorPage> {
               taskId: _taskId,
               tagIds: _tagIds,
               tags: [
-                for (final tag in _catalog)
-                  if (_tagIds.contains(tag.id)) tag,
+                for (final id in _tagIds)
+                  ?_catalog.where((tag) => tag.id == id).firstOrNull,
               ],
               base: _existing,
               idempotencyKey: key,

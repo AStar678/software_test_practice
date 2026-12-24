@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:pandora_employee/core/providers.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,6 +44,7 @@ Map<String, Object?> tableTask(int index, {bool canPin = true}) => {
   'executionRound': 1,
   'progressNote': index % 4 == 0 ? '进展 $index' : '',
   'parentTaskId': index == 2 ? 'parent-1' : null,
+  if (index == 2) 'parentTaskTitle': '跨页父任务',
   'tags': [
     {'id': 'tag1', 'name': '标签一'},
   ],
@@ -133,6 +137,64 @@ Future<void> pumpRoutedTable(WidgetTester tester, FakeBackend backend) async {
 }
 
 void main() {
+  testWidgets('断网重试、账号切换和撤权不会恢复旧详情或版本', (tester) async {
+    final backend=tableBackend();
+    var epoch=1;
+    final container=buildTestContainer(backend:backend,user:employeeUser(),accountEpoch:()=>epoch);
+    addTearDown(container.dispose);
+    final delayed=Completer<FakeResponse>();
+    backend.on('GET','/tasks/t0',(_)=>delayed.future);
+    backend.on('GET','/tasks/t0/comments',(_)=>FakeResponse({'items':[]}));
+    await tester.pumpWidget(wrapWithScope(container,const TaskDetailPage(taskId:'t0')));
+    await tester.pump();
+    backend.on('GET','/tasks/t0',(_)=>FakeResponse({},status:503));
+    epoch++;
+    container.invalidate(accountEpochProvider);
+    await tester.pumpAndSettle();
+    expect(find.text('重试'),findsOneWidget);
+    backend.on('GET','/tasks/t0',(_)=>FakeResponse({...tableTask(0),'title':'最新任务'},etag:'"2"'));
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    delayed.complete(FakeResponse({...tableTask(0),'pending':true},etag:'"1"'));
+    await tester.pumpAndSettle();
+    expect(find.text('最新任务'),findsOneWidget);
+    expect(container.read(apiClientProvider).versions['task:t0'],'"2"');
+    backend.on('GET','/tasks/t0',(_)=>FakeResponse({},status:403));
+    await tester.tap(find.byTooltip('刷新任务'));
+    await tester.pumpAndSettle();
+    expect(find.text('最新任务'),findsNothing);
+    expect(find.text('删除任务'),findsNothing);
+  });
+
+  for (final approved in [true, false]) {
+    testWidgets('外部裁决后重进详情 approved=$approved', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final backend = tableBackend(total: 1);
+      var pending = true;
+      backend.on('GET', '/tasks/t0', (_) => FakeResponse({
+        ...tableTask(0),
+        'title': !pending && approved ? '新标题' : '原标题',
+        'pending': pending,
+        'frozen': pending,
+      }));
+      backend.on('GET', '/tasks/t0/comments', (_) => FakeResponse({'items': []}));
+      await pumpRoutedTable(tester, backend);
+      Future<void> enter() async {
+        await tester.tap(find.byKey(const ValueKey('task-table-row-t0')));
+        await tester.pumpAndSettle();
+      }
+      await enter();
+      expect(find.text('待审核'), findsWidgets);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      pending = false;
+      await enter();
+      expect(find.text('待审核'), findsNothing);
+      expect(find.text(approved ? '新标题' : '原标题'), findsOneWidget);
+      expect(backend.requestsFor('GET', '/tasks/t0'), hasLength(2));
+    });
+  }
+
   testWidgets('任务表单 50 条分页、页码稳定且后页置顶回第一组', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final backend = tableBackend();
@@ -174,10 +236,10 @@ void main() {
     expect(find.text('原创建者'), findsOneWidget);
     expect(find.text('创建时间'), findsOneWidget);
     expect(find.text('说明'), findsOneWidget);
-    expect(find.text('完成标准'), findsOneWidget);
+    expect(find.text('完成标准'), findsNothing);
     expect(find.text('开始时间'), findsOneWidget);
     expect(find.text('截止时间'), findsOneWidget);
-    expect(find.text('全天'), findsOneWidget);
+    expect(find.text('全天'), findsNothing);
     expect(find.text('执行状态'), findsOneWidget);
     expect(find.text('是否完成'), findsOneWidget);
     expect(find.text('紧急程度'), findsOneWidget);
@@ -435,7 +497,8 @@ void main() {
           {
             ...tableTask(4),
             'title': '受限父任务',
-            'parentTaskId': 'secret-parent',
+            'parentTaskId': null,
+            'parentTaskTitle': 'secret-parent',
             'parentUnavailable': true,
             'executionState': 'todo',
           },
@@ -468,6 +531,9 @@ void main() {
     expect(find.text('已逾期'), findsOneWidget, reason: '已完成任务不计逾期');
     expect(find.text('已完成'), findsOneWidget);
 
+    expect(find.text('跨页父任务'), findsOneWidget);
+    expect(find.text('parent-1'), findsNothing);
+    expect(find.text('—'), findsWidgets);
     // 无权父任务不泄露标识。
     expect(find.text('无权查看'), findsOneWidget);
     expect(find.textContaining('secret-parent'), findsNothing);
@@ -783,7 +849,10 @@ void main() {
     await tester.tap(find.text('知道了'));
     await tester.pumpAndSettle();
     expect(find.byType(TaskDetailPage), findsOneWidget);
-    expect(find.text('全天'), findsOneWidget);
+    expect(find.textContaining('2026-11-11（全天）'), findsWidgets);
+    expect(find.text('标签一'), findsOneWidget);
+    expect(find.text('待开始'), findsOneWidget);
+    expect(find.text('全天'), findsNothing);
     expect(tableRequests(), hasLength(1));
 
     await tester.pageBack();
