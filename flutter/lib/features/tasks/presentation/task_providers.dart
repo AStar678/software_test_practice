@@ -25,10 +25,10 @@ class TaskTableRevision extends Notifier<int> {
 }
 
 /// 任务详情按 ID 缓存；写后显式失效再重取，不用本地猜测拼造最终状态。
-final taskDetailProvider = FutureProvider.family<TaskRecord, String>((ref, id) async {
+final taskDetailProvider = FutureProvider.autoDispose.family<TaskRecord, String>((ref, id) async {
   ref.watch(accountEpochProvider);
-  return ref.watch(tasksApiProvider).detail(id);
-});
+  return ref.watch(tasksApiProvider).detail(id, isCurrent: () => ref.mounted);
+}, retry: (_, _) => null);
 
 final taskTagsProvider = FutureProvider<List<TaskTag>>((ref) async {
   ref.watch(accountEpochProvider);
@@ -39,5 +39,5 @@ final taskCustomerProjectionProvider = FutureProvider.autoDispose
     .family<TaskRecord?, String>((ref, id) async {
   final summary = ref.watch(crmSummaryViewProvider);
   if (summary.isLoading || summary.asData?.value['entryVisible'] != true) return null;
-  return ref.watch(tasksApiProvider).detail(id);
+  return ref.watch(tasksApiProvider).detail(id, isCurrent: () => false);
 }, retry: (_, _) => null);

@@ -66,6 +66,41 @@ Future<void> pumpEditor(WidgetTester tester, FakeBackend backend) async {
 }
 
 void main() {
+  for (final editing in [false,true]) {
+    testWidgets('日志保存勾选顺序 editing=$editing', (tester) async {
+      final backend=FakeBackend();
+      configureCommon(backend);
+      backend.on('GET','/tags',(_)=>FakeResponse({'items':[
+        {'id':'a','name':'甲','color':'#FFCCCC'},
+        {'id':'c','name':'丙','color':'#CCFFCC'},
+      ]}));
+      backend.on('GET','/work-logs',(_)=>FakeResponse({'items':[]}));
+      backend.on('GET','/work-logs/old',(_)=>FakeResponse({
+        ...logJson('old','2026-11-10'),
+        'tags':[{'id':'x','name':'目录外','deleted':true}],
+        'tagIds':['x'],
+      },etag:'"1"'));
+      final method=editing?'PATCH':'POST';
+      final path=editing?'/work-logs/old':'/work-logs';
+      backend.on(method,path,(_)=>FakeResponse(logJson('saved','2026-11-10')));
+      final container=buildTestContainer(backend:backend,user:employeeUser());
+      addTearDown(container.dispose);
+      await tester.pumpWidget(wrapWithScope(container,WorkLogEditorPage(logId:editing?'old':null)));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first,'制作进展');
+      for (final id in [if(editing)'x','c','a','c','c']) {
+        final target=find.byKey(ValueKey('tag-tile-$id'));
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(find.text('保存日志'));
+      await tester.tap(find.text('保存日志'));
+      await tester.pumpAndSettle();
+      expect(backend.requestsFor(method,path).single.jsonBody['tagIds'],['a','c']);
+    });
+  }
+
   testWidgets('日志列表只读本人范围并按业务日期展示相对日期', (tester) async {
     final backend = FakeBackend();
     backend.on(

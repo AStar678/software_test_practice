@@ -7,6 +7,7 @@ import '../../../core/errors/app_error.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/pandora_theme.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../shell/entry_badges.dart';
 import '../domain/notification_record.dart';
 import 'notifications_providers.dart';
 
@@ -287,6 +288,7 @@ class _NotificationsListState extends ConsumerState<_NotificationsList> {
   /// Refresh in place: keep the visible rows and offset until the new pages
   /// arrive, then restore the previous scroll position.
   Future<void> _refreshPreserving() async {
+    ref.read(unreadBadge.notifier).refresh();
     final target = _items.length;
     final offset = _scroll.hasClients ? _scroll.offset : 0.0;
     if (target == 0) {

@@ -22,11 +22,11 @@ class TagSelector extends StatelessWidget {
   List<TaskTag> get _visible {
     final result = <TaskTag>[];
     final seen = <String>{};
-    for (final tag in selected) {
-      if (seen.add(tag.id)) result.add(tag);
-    }
     for (final tag in catalog) {
       if (!tag.deleted && seen.add(tag.id)) result.add(tag);
+    }
+    for (final tag in selected) {
+      if (seen.add(tag.id)) result.add(tag);
     }
     return result;
   }
@@ -95,16 +95,17 @@ class _TagTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: selected ? accent : accent.withValues(alpha: .55),
-              width: selected ? 3 : 1,
+              width: 2,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (selected) ...[
-                Icon(Icons.check_circle, size: 14, color: accent),
-                const SizedBox(width: 4),
-              ],
+              SizedBox.square(
+                dimension: 14,
+                child: selected ? Icon(Icons.check_circle, size: 14, color: accent) : null,
+              ),
+              const SizedBox(width: 4),
               Text(
                 tag.deleted ? '${tag.name}（已删除）' : tag.name,
                 style: TextStyle(

@@ -25,10 +25,8 @@ enum _TableColumnId {
   creator,
   createdAt,
   description,
-  acceptance,
   start,
   due,
-  allDay,
   executionState,
   done,
   priority,
@@ -74,10 +72,8 @@ class _TaskTablePageState extends ConsumerState<TaskTablePage> {
       sortKey: 'createdAt',
     ),
     _TableColumn(_TableColumnId.description, '说明', 190),
-    _TableColumn(_TableColumnId.acceptance, '完成标准', 190),
     _TableColumn(_TableColumnId.start, '开始时间', 130, sortKey: 'startAt'),
     _TableColumn(_TableColumnId.due, '截止时间', 130, sortKey: 'dueAt'),
-    _TableColumn(_TableColumnId.allDay, '全天', 70),
     _TableColumn(
       _TableColumnId.executionState,
       '执行状态',
@@ -184,7 +180,10 @@ class _TaskTablePageState extends ConsumerState<TaskTablePage> {
         final json = Map<String, Object?>.from(jsonDecode(rawFilters) as Map);
         _relation = json['relation']?.toString() ?? _relation;
         _completion = json['completion']?.toString() ?? _completion;
-        _sort = json['sort']?.toString() ?? _sort;
+        final sort = json['sort']?.toString();
+        if (sort != null && (sort == 'title' || _columns.any((c) => c.sortKey == sort))) {
+          _sort = sort;
+        }
         _direction = json['direction']?.toString() ?? _direction;
         _appliedQuery = json['q']?.toString() ?? '';
         _search.text = _appliedQuery;
@@ -814,10 +813,8 @@ class _TaskTablePageState extends ConsumerState<TaskTablePage> {
         null,
       ),
       _TableColumnId.description => (task.description, null),
-      _TableColumnId.acceptance => (task.acceptanceCriteria, null),
       _TableColumnId.start => (_startText(task, zone), null),
       _TableColumnId.due => (task.deadlineText(zone), null),
-      _TableColumnId.allDay => (task.allDay ? '是' : '否', null),
       _TableColumnId.executionState => (_executionStateLabel(task), null),
       _TableColumnId.done => (task.done ? '是' : '否', null),
       _TableColumnId.priority => (_priorityLabel(task.priority), null),
@@ -971,11 +968,10 @@ class _TaskTablePageState extends ConsumerState<TaskTablePage> {
     return due != null && due.isBefore(now);
   }
 
-  /// 无权父任务不泄露标识；有权时服务端只发标识，直接作为可读引用。
+  /// 失权优先，旧服务未提供标题时也不显示内部编号。
   String _parentLabel(TaskRecord task) {
-    final parentId = task.parentTaskId;
-    if (parentId == null || parentId.isEmpty) return '—';
     if (task.parentUnavailable) return '无权查看';
-    return parentId;
+    final title = task.parentTaskTitle?.trim();
+    return task.parentTaskId == null || title == null || title.isEmpty ? '—' : title;
   }
 }

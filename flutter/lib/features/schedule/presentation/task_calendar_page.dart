@@ -22,6 +22,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../daily_items/domain/month_layout.dart';
 import '../../holidays/domain/holiday_calendar.dart';
 import '../../holidays/presentation/holiday_providers.dart';
+import '../../shell/entry_badges.dart';
 import '../../tasks/domain/task_record.dart';
 import '../../tasks/presentation/task_providers.dart';
 import '../../../core/router/navigation_targets.dart';
@@ -479,7 +480,7 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
             IconButton(
               tooltip: '我的申请与审核',
               onPressed: () => _openAndRefresh('/approvals'),
-              icon: const Icon(Icons.assignment_outlined),
+              icon: const EntryBadge(Icons.assignment_outlined, reviews: true),
             ),
           if (canCreate && browsingWeek)
             IconButton(
@@ -699,6 +700,7 @@ class _TaskCalendarPageState extends ConsumerState<TaskCalendarPage>
   }
 
   Future<void> _refreshCalendar() async {
+    if (!widget.readOnly) ref.read(reviewBadge.notifier).refresh();
     final years = {_anchor.year, ..._holidays.keys, ..._holidayErrors};
     for (final year in years) {
       unawaited(_loadHolidays(year, refresh: true));
@@ -1998,14 +2000,13 @@ class _MonthBlock extends StatelessWidget {
                                 child: Builder(
                                   builder: (context) {
                                     final day = week.days[i];
+                                    if (!expanded && !day.inMonth) return const SizedBox.shrink();
                                     final isToday = day.date == businessDate;
                                     final holiday =
                                         holidaysByDate[day.date.iso];
                                     return _dayControl(
                                       day.date,
-                                      key: !day.inMonth
-                                          ? null
-                                          : expanded
+                                      key: expanded
                                           ? ValueKey('week-date-${day.date.iso}')
                                           : dayKey(day.date),
                                       child: Container(

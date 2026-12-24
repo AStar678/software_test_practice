@@ -51,6 +51,7 @@ void main() {
     backend.on('GET', '/tags', (request) async {
       return FakeResponse({
         'items': [
+          {'id':'t3','name':'丙','color':'#CCFFCC'},
           {'id': 't1', 'name': '重点镜头', 'color': '#F6D5D2', 'border': '#C05B52', 'deleted': false, 'rowVersion': 1},
         ],
       });
@@ -96,6 +97,10 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), '用于检查提交体的说明');
     await exerciseFormTime(tester, '开始', '10', '35');
     await exerciseFormTime(tester, '结束', '19', '45');
+    for (final id in ['t1','t3','t1','t1']) {
+      await tester.tap(find.byKey(ValueKey('tag-tile-$id')));
+      await tester.pumpAndSettle();
+    }
     await tester.ensureVisible(find.text('提交任务'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('提交任务'));
@@ -106,6 +111,7 @@ void main() {
     final posts = backend.requestsFor('POST', '/tasks');
     expect(posts, hasLength(1));
     final payload = posts.single.jsonBody;
+    expect(payload['tagIds'], ['t3','t1']);
     expect(payload['title'], '联调任务');
     expect(payload['description'], '用于检查提交体的说明');
     expect(payload.containsKey('acceptanceCriteria'), isFalse);

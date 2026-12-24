@@ -8,6 +8,26 @@ import 'package:pandora_employee/features/tasks/domain/task_record.dart';
 import '../support/test_harness.dart';
 
 void main() {
+  testWidgets('任务和日志共用目录原位勾选，重选追加到末尾', (tester) async {
+    const a = TaskTag(id: 'a', name: '甲', color: '#FF0000');
+    const c = TaskTag(id: 'c', name: '丙', color: '#00FF00');
+    var selected = <TaskTag>[];
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: StatefulBuilder(
+      builder: (_, update) => TagSelector(
+        catalog: const [a, c, a],
+        selected: selected,
+        onChanged: (tags) => update(() => selected = tags),
+      ),
+    ))));
+    final pos = tester.getTopLeft(find.text('丙'));
+    for (final name in ['丙','甲','丙','丙']) {
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('丙')), pos);
+    }
+    expect(selected, [a,c]);
+    expect(selected.first.color, '#FF0000');
+  });
   testWidgets('共用标签保留删除快照且不重新挂回', (tester) async {
     const deleted = TaskTag(id: 'old', name: '旧标签', deleted: true, color: '#FF0000');
     const fresh = TaskTag(id: 'new', name: '新标签', color: '#00FF00');

@@ -555,7 +555,10 @@ void main() {
     await invalid.moveTo(Offset(viewport.center.dx, viewport.top - 2));
     await tester.pump();
     expect(dropOutline(), findsNothing);
-    await invalid.moveTo(tester.getCenter(placeholderHeader('2026-11-30')));
+    expect(placeholderHeader('2026-11-30'), findsNothing);
+    final first = tester.getCenter(realCellHeader('2026-12-01'));
+    final second = tester.getCenter(realCellHeader('2026-12-02'));
+    await invalid.moveTo(first - (second - first));
     await tester.pump();
     expect(dropOutline(), findsNothing);
     await invalid.up();

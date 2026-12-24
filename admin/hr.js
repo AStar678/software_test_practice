@@ -311,6 +311,10 @@ function renderHrEmployees() {
   document.querySelectorAll('[data-hr-open]').forEach(button=>button.onclick=()=>{if(sequence===hrLoadSequence&&epoch===(state.epoch||0)&&token===state.token)openHrEmployee(button.dataset.hrOpen);});
   document.querySelectorAll('[data-hr-offboard]').forEach(button=>button.onclick=()=>{if(sequence===hrLoadSequence&&epoch===(state.epoch||0)&&token===state.token)openOffboarding(button.dataset.hrOffboard);});
 }
+function hrContractFields() {
+  // Duties are compared with the saved profile value separately.
+  return $('tab-hr-employee').querySelectorAll('input,select,textarea:not(#hrDuties)');
+}
 async function openHrEmployee(id,instance) {
   const sequence=++hrDetailSequence,epoch=state.epoch||0;
   const view=instance===undefined?++hrDetailInstance:instance;
@@ -321,6 +325,7 @@ async function openHrEmployee(id,instance) {
     ]);
     if(sequence!==hrDetailSequence||view!==hrDetailInstance||epoch!==(state.epoch||0))return;
     const profile=profileResult.body,contracts=contractResult.body.items||[];
+    for (const field of hrContractFields()) editedInputs.delete(field.id);
     state.hrEmployeeId=id;
     state.hrEmployee=profile;
     state.hrContracts=contracts;
@@ -504,7 +509,7 @@ async function loadHrExpiry(applyFilter=false) {
     const query=hrExpiryFilter?'?days='+encodeURIComponent(hrExpiryFilter):'';
     const result=(await api('GET','/api/v1/hr/contracts/expiry'+query)).body;
     if(sequence!==hrExpirySequence)return;
-    if(inputValue===daysInput.value)daysInput.value=result.warningDays??'';
+    if(!editedInputs.has('hrExpiryDays') && inputValue===daysInput.value)daysInput.value=result.warningDays??'';
     const items=result.items||[];
     $('hrExpiryRows').innerHTML=items.length?items.map(c=>`<tr>
       <td>${esc(c.displayName)}</td><td>${esc(c.contractCode)}</td><td>${esc(c.startDate)}</td><td>${esc(c.effectiveEndDate)}</td>
@@ -524,7 +529,7 @@ async function loadHrSms() {
     $('hrSmsPreview').innerHTML=(r.preview||[]).map(c=>`<tr><td>${esc(c.displayName)}</td><td>${esc(c.recipientName)}</td><td>${esc(c.relationship)}</td><td>${esc(c.phone)}</td><td>${esc(c.endDate)}</td><td>${esc(reasons[c.reason]||c.reason)}</td></tr>`).join('')||'<tr><td colspan="6">暂无待提醒合同，或组织关系尚未就绪。</td></tr>';
     const statuses={PENDING:'等待手机发送',SENDING:'手机正在处理',SENT:'运营商已接受',FAILED:'失败或已取消'};
     $('hrSmsRecent').innerHTML=(r.recent||[]).map(c=>`<tr><td>${esc(c.displayName)}</td><td>${esc(c.recipientName)}</td><td>${esc(c.recipient)}</td><td>${esc(statuses[c.status]||c.status)}</td><td>${esc(c.resultDetail||'—')}</td></tr>`).join('')||'<tr><td colspan="5">暂无短信记录。</td></tr>';
-  }catch(error){if(epoch===state.epoch&&token===state.token)$('hrSmsStatus').textContent=error.message;}
+  }catch(error){if(!error.stale&&epoch===state.epoch&&token===state.token)$('hrSmsStatus').textContent=error.message;}
 }
 function reminderReview(preview,channel,readyLabel) {
   const rows=preview.scope.map(row=>
@@ -563,7 +568,7 @@ function hrGranted(employeeId) {
 async function loadHrAccess() {
   try {
     state.hrAccess=(await api('GET','/api/v1/admin/hr-access')).body;
-    renderHrFilters();renderHrAccess();
+    renderHrFilters();await renderHrAccess();
   } catch(error){fail(error);}
 }
 let hrAccessSequence=0;

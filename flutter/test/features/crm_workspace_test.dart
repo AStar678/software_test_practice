@@ -1675,6 +1675,65 @@ void main() {
     expect(find.text('当前生效授权'), findsOneWidget);
   });
 
+  for (final width in [320.0,390.0]) {
+    testWidgets('双人授权名单和范围在大字体下可滚动保存 $width', (tester) async {
+      await tester.binding.setSurfaceSize(Size(width, 760));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final backend = FakeBackend();
+      backend.on('GET','/crm/customers', (_) => FakeResponse({'items': [
+        {'id':'c1','name':'青禾文创','kind':'company'}
+      ]}));
+      backend.on('GET','/crm/grants', (_) => FakeResponse({
+        'employees': [
+          for(final name in ['员工甲','员工乙'])
+            {'id':name,'displayName':name,'departmentName':'动画制作与合成事业部','teamName':'特效与长镜头制作组'},
+        ],
+        'profileFields':[{'key':'name','label':'客户名称'}],
+        'items':[],
+      }));
+      backend.on('PUT','/crm/grants', (_) => FakeResponse({}));
+      final container=buildTestContainer(backend:backend,user:employeeUser(role:'founder'));
+      addTearDown(container.dispose);
+      await tester.pumpWidget(wrapWithScope(container, Builder(builder:(context) => MediaQuery(
+        data:MediaQuery.of(context).copyWith(textScaler:TextScaler.linear(1.4)),
+        child:const CrmGrantsView(),
+      ))));
+      await tester.pumpAndSettle();
+      Future<void> tap(String text) async {
+        final target=find.text(text).last;
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+      await tester.enterText(find.byType(TextField),'员工');
+      await tester.pumpAndSettle();
+      await tap('员工甲');
+      await tap('员工乙');
+      await tap('下一步');
+      await tap('青禾文创');
+      await tap('员工（2 人）');
+      expect(find.textContaining('特效与长镜头制作组'), findsNWidgets(2));
+      expect(find.text('全部字段'), findsOneWidget);
+      expect(find.textContaining('公司时区'), findsOneWidget);
+      if(width==390) {
+        await tester.tap(find.byTooltip('返回'));
+        await tester.pumpAndSettle();
+        await tap('全公司客户');
+        await tap('全部字段');
+        await tap('客户名称');
+      }
+      await tap('保存授权');
+      final grants=backend.requestsFor('PUT','/crm/grants').single.jsonBody['grants'] as List;
+      expect(grants,hasLength(2));
+      for (final row in grants) {
+        expect(row['customerId'],width==320?'c1':null);
+        expect(row['fieldKey'],width==320?null:'name');
+      }
+      expect(tester.takeException(),isNull);
+    });
+  }
+
   testWidgets('grant flow keeps employee and customer choices across steps', (
     tester,
   ) async {
@@ -1740,6 +1799,8 @@ void main() {
     await tester.tap(find.textContaining('01012345678'));
     await tester.pumpAndSettle();
     expect(find.text('授权项'), findsOneWidget);
+    await tester.tap(find.text('员工（1 人）'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('亚里士多德'), findsWidgets);
     expect(find.textContaining('青禾文创'), findsWidgets);
     await tester.tap(find.byTooltip('返回'));

@@ -10,21 +10,37 @@ const state = { token: null, user: null, sessionPurpose: 'app', structure: null,
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+let tabGeneration = 0;
+const editedInputs = new Set();
+$('console').addEventListener('input', event => {
+  if (event.target.id) editedInputs.add(event.target.id);
+});
+function tabFailure() {
+  $('tabStatus').textContent = '读取失败，已保留原有内容。';
+  $('tabRetry').hidden = false;
+}
+
 async function api(method, path, body, options = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (state.token) headers.Authorization = 'Bearer ' + state.token;
   if (options.key) headers['Idempotency-Key'] = options.key;
   if (options.ifMatch) headers['If-Match'] = options.ifMatch;
   const epoch=state.epoch||0,originTab=state.activeTab;
+  const generation = tabGeneration;
+  const reading = method === 'GET' || path.endsWith('/employees/search');
+  const stale = () => epoch !== (state.epoch || 0) ||
+    (reading && (generation !== tabGeneration || originTab !== state.activeTab));
   try {
     const response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     const text = await response.text();
     const payload = text ? JSON.parse(text) : {};
-    if(epoch!==(state.epoch||0))throw new Error('账号已切换，请重新读取');
+    if(stale()) throw new Error('已离开原页面');
     if (!response.ok) { const error = new Error(payload.message || ('请求失败 ' + response.status)); error.status = response.status; error.code = payload.code;error.details=payload;error.technical=!payload.message; throw error; }
     return { body: payload, headers: response.headers };
   } catch(error) {
     error.epoch=epoch;error.originTab=originTab;
+    if (stale()) { error.stale = true; throw error; }
+    if (reading && state.tabs.some(([id]) => id === originTab)) tabFailure();
     if(error.status===401||(error.status===403&&state.sessionPurpose==='hr'))exitAdminSession(error);
     throw error;
   }
@@ -128,7 +144,7 @@ function safeAdminMessage(error){
   return '操作未完成，请稍后重试。';
 }
 const fail = (error) => {
-  if(!error)return;
+  if(!error || error.stale)return;
   if(typeof error==='object'&&((error.epoch!==undefined&&error.epoch!==(state.epoch||0))||(error.originTab&&error.originTab!==state.activeTab)))return;
   return showMessageDialog({title:'操作未完成',message:safeAdminMessage(error),confirmText:'知道了',tone:'error'});
 };
@@ -194,10 +210,10 @@ function enterConsole() {
 
 function enterAdminConsole() {
   state.sessionPurpose = 'app';
-  state.tabs = ADMIN_TABS;
+  state.tabs = state.user.mustChangePassword ? [['account','管理员账号']] : ADMIN_TABS;
   $('who').textContent = (state.user.displayName || '管理员') + '（' + (state.user.role || '') + '）';
   renderTabs();
-  if(state.user.mustChangePassword){selectTab('account',document.querySelector('[data-tab="account"]'));$('adminAccountSave').hidden=true;}else{$('adminAccountSave').hidden=false;reloadAll();}
+  $('adminAccountSave').hidden = !!state.user.mustChangePassword;
 }
 
 function enterHrConsole() {
@@ -206,8 +222,7 @@ function enterHrConsole() {
   $('who').textContent = (state.user.displayName || '人事') + '（人事）';
   $('hrAccountName').textContent = (state.user.displayName || '');
   renderTabs();
-  if (state.user.mustChangePassword) selectTab('hr-account', document.querySelector('[data-tab="hr-account"]'));
-  else reloadHrPersonnel();
+
 }
 
 function renderTabs() {
@@ -229,6 +244,21 @@ function hrDetailIsCurrent(instance,epoch,id) {
   return instance===hrDetailInstance && epoch===(state.epoch||0) && state.hrEmployeeId===id;
 }
 function selectTab(id, button) {
+  const detail = id === 'hr-employee' && state.sessionPurpose === 'hr' && !state.user.mustChangePassword;
+  if (!detail && !state.tabs.some(([tab]) => tab === id)) return;
+  if (state.activeTab === 'hr-employee' && !detail && state.hrEmployee &&
+      ($('hrDuties').value !== (state.hrEmployee.duties || '') ||
+       $('tab-hr-employee').querySelector('input[type=file]')?.files.length ||
+       [...hrContractFields()].some(el => editedInputs.has(el.id))) &&
+      !confirm('档案中有未保存的修改，确认放弃并离开？')) return;
+  const generation = ++tabGeneration;
+  clearTimeout(employeeLoadTimer);
+  clearTimeout(hrLoadTimer);
+  employeeLoadSequence++;
+  hrLoadSequence++;
+  if (state.activeTab === 'crm-import') crmImportView++;
+  $('tabRetry').hidden = true;
+  $('tabRetry').onclick = () => selectTab(id, button);
   dismissMessages();ok('');state.activeTab=id;
   if(id!=='hr-employee'){
     // Leaving the employee file invalidates pending reads and prevents a late save refresh from
@@ -241,13 +271,50 @@ function selectTab(id, button) {
   if (button) button.setAttribute('aria-selected', 'true');
   document.querySelectorAll('section').forEach((s) => s.classList.remove('active'));
   $('tab-' + id).classList.add('active');
-  if (id === 'history') loadHistory(0);
-  if (id === 'notifications') loadNotifications(0);
-  if (id === 'account') loadAdminAccount();
-  if (id === 'hr-access') loadHrAccess();
-  if (id === 'hr-expiry') loadHrExpiry();
-  if (id === 'hr-notifications') loadHrNotifications();
-  if (id === 'crm-import') crmImportLoad();
+  $('tabStatus').textContent = detail ? '' : '正在读取…';
+  refreshTab(id).catch(fail).finally(() => {
+    if (generation === tabGeneration && $('tabRetry').hidden) $('tabStatus').textContent = '';
+  });
+}
+
+async function refreshTab(id) {
+  switch (id) {
+    case 'employees':
+    case 'organization':
+    case 'positions':
+    case 'hr-access': {
+      const people = id === 'employees' || id === 'organization';
+      const [structure, directory] = await Promise.all([
+        api('GET', '/api/v1/admin/organization'),
+        people ? api('GET', '/api/v1/admin/employees') : null,
+      ]);
+      state.structure = structure.body;
+      if (directory) state.allEmployees = directory.body.items || [];
+      renderStructure();
+      if (id === 'employees') return loadEmployees();
+      if (id === 'hr-access') return loadHrAccess();
+      if (id === 'organization') {
+        if (!state.planDraft || (!$('planReason').value && JSON.stringify(state.planDraft) === state.planBaseline)) resetPlan();
+        else if (state.planVersion !== state.structure.rowVersion) {
+          $('planError').textContent = '组织资料已变化，已保留草稿。请核对后重新读取。';
+        }
+      }
+      return;
+    }
+    case 'company': return renderCompany();
+    case 'history': return loadHistory(state.history.offset);
+    case 'notifications': return loadNotifications(state.notifications.offset);
+    case 'account': return loadAdminAccount();
+    case 'crm-import': return crmImportLoad();
+    case 'hr-employees': return reloadHrPersonnel();
+    case 'hr-expiry': return loadHrExpiry();
+    case 'hr-notifications': return loadHrNotifications();
+    case 'hr-account':
+      if (!state.user.mustChangePassword) {
+        const session = (await api('GET', '/api/v1/auth/session')).body;
+        $('hrAccountName').textContent = session.displayName;
+      }
+  }
 }
 
 async function reloadAll({reportErrors=true}={}) {
@@ -377,6 +444,11 @@ const structuredValue = (field, raw, people, versions, zone) => {
 
 function logout() {
   dismissMessages();ok('');
+  tabGeneration++;
+  editedInputs.clear();
+  state.activeTab = null;
+  state.adminAccount = null;
+  for (const id of ['adminAccountName','adminDisplayName','companyBody','offWorkTime','planReason','employeeQuery','hrQuery']) $(id).value = '';
   state.employeeRefreshAfterSave=false;
   $('loginSaveStatus').textContent='';
   $('planRefreshRecovery').hidden=true;$('planEditor').hidden=false;

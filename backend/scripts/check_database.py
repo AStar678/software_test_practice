@@ -55,12 +55,23 @@ CHECKS = {
     "all_business_foreign_keys_include_organization": """
         SELECT COUNT(*) FROM (SELECT TABLE_NAME,CONSTRAINT_NAME,
           MAX(REFERENCED_TABLE_NAME) target,
+          COUNT(*) key_columns,
+          MAX(COLUMN_NAME='source_key' AND REFERENCED_COLUMN_NAME='source_key'
+              AND REFERENCED_TABLE_SCHEMA=DATABASE()) dictionary_key,
           SUM(COLUMN_NAME='organization_id' OR
               (TABLE_NAME='organizations' AND COLUMN_NAME='id' AND REFERENCED_COLUMN_NAME='organization_id')) scoped
           FROM information_schema.KEY_COLUMN_USAGE
           WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL
           GROUP BY TABLE_NAME,CONSTRAINT_NAME) x WHERE target<>'organizations' AND scoped=0
-          AND TABLE_NAME NOT IN ('holiday_calendar_days')""",
+          AND TABLE_NAME NOT IN ('holiday_calendar_days')
+          AND NOT (target='customer_sources' AND key_columns=1 AND dictionary_key=1
+            AND (TABLE_NAME,CONSTRAINT_NAME) IN (
+              ('organization_customer_sources','fk_org_customer_source_definition'),
+              ('customer_source_fields','fk_customer_source_field_source'),
+              ('customer_source_cards','fk_customer_source_card_source'),
+              ('crm_import_batches','fk_crm_import_batch_source'),
+              ('customer_memberships','fk_customer_membership_source'),
+              ('crm_source_customer_aliases','fk_crm_source_alias_source')))""",
     "all_checks_are_enforced": """
         SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
           WHERE TABLE_SCHEMA=DATABASE() AND CONSTRAINT_TYPE='CHECK' AND ENFORCED<>'YES'""",

@@ -1,7 +1,7 @@
 /* Company, task history and notifications */
 async function renderCompany() {
   const company = (await api('GET', '/api/v1/admin/company')).body;
-  $('offWorkTime').value = (company.offWorkTime || '18:00:00').slice(0, 5);
+  if (!editedInputs.has('offWorkTime')) $('offWorkTime').value = (company.offWorkTime || '18:00:00').slice(0, 5);
   $('companyLimit').textContent = `当前 ${company.items.length} / ${company.limit} 条。`;
   $('companyRows').innerHTML = company.items.map((item, index) => `<tr>
     <td>${index + 1}</td><td>${item.body}</td>
@@ -45,9 +45,12 @@ function historySearchParams(offset) {
 }
 
 async function loadHistory(offset) {
+  const view = state.history;
+  const sequence = view.sequence = (view.sequence || 0) + 1;
   state.history.offset = offset;
   try {
     const result = (await api('GET', '/api/v1/admin/tasks?' + historySearchParams(offset))).body;
+    if (view.sequence !== sequence) return;
     state.history.total = result.total || 0;
     $('historyHint').textContent = `共 ${result.total || 0} 条任务，按创建时间倒序。当前显示第 ${result.items.length ? offset + 1 : 0}—${offset + result.items.length} 条。`;
     $('historyRows').innerHTML = result.items.map((task) => `<tr>
@@ -195,9 +198,12 @@ function notificationStatus(row) {
 }
 
 async function loadNotifications(offset) {
+  const view = state.notifications;
+  const sequence = view.sequence = (view.sequence || 0) + 1;
   state.notifications.offset = offset;
   try {
     const result = (await api('GET', '/api/v1/admin/notifications?limit=20&offset=' + offset)).body;
+    if (view.sequence !== sequence) return;
     state.notifications.total = result.total || 0;
     const query = $('notificationQuery').value.trim().toLowerCase();
     const wanted = $('notificationState').value;
@@ -239,8 +245,18 @@ async function withdrawEvent(eventId) {
 /* Admin account */
 async function loadAdminAccount() {
   if(state.user?.mustChangePassword)return;
-  try{const account=(await api('GET','/api/v1/admin/account')).body;state.adminAccount=account;$('adminAccountName').value=account.accountName;$('adminDisplayName').value=account.displayName;}
-  catch(error){$('adminAccountError').textContent=safeAdminMessage(error);}
+  try {
+    const account = (await api('GET','/api/v1/admin/account')).body;
+    if (editedInputs.has('adminAccountName') || editedInputs.has('adminDisplayName')) {
+      state.adminAccount ??= account;
+      $('adminAccountError').textContent = '已保留未保存的账号修改。';
+      return;
+    }
+    state.adminAccount = account;
+    $('adminAccountName').value = account.accountName;
+    $('adminDisplayName').value = account.displayName;
+    $('adminAccountError').textContent = '';
+  } catch(error) { if (!error.stale) $('adminAccountError').textContent=safeAdminMessage(error); }
 }
 
 $('adminAccountSave').onclick=async()=>{
@@ -267,15 +283,6 @@ $('employeeActive').onchange = () => loadEmployees();
 $('employeePosition').onchange = () => loadEmployees();
 $('employeeClear').onclick = () => {clearEmployeeFilters();loadEmployees();};
 $('employeeRefresh').onclick=()=>state.employeeRefreshAfterSave?refreshAfterSave('员工资料','employeeRefresh'):reloadAll();
-$('historySearch').onclick = () => loadHistory(0);
-$('historyQuery').addEventListener('keydown', (event) => { if (event.key === 'Enter') loadHistory(0); });
-$('historyState').onchange = () => loadHistory(0);
-$('historyRequest').onchange = () => loadHistory(0);
-$('historyDeleted').onchange = () => loadHistory(0);
-$('historyReset').onclick = () => { $('historyQuery').value = ''; $('historyState').value = ''; $('historyRequest').value = ''; $('historyDeleted').value = ''; loadHistory(0); };
-$('notificationRefresh').onclick = () => loadNotifications(0);
-$('notificationQuery').oninput = () => loadNotifications(0);
-$('notificationState').onchange = () => loadNotifications(0);
 $('employeeSave').onclick = saveEmployee;
 $('employeeCancel').onclick = () => $('employeeDialog').close();
 $('positionCreate').onclick = async () => {
@@ -291,7 +298,7 @@ $('companyCreate').onclick = async () => {
   catch (error) { fail(error); }
 };
 $('offWorkSave').onclick = async () => {
-  try { await api('PUT', '/api/v1/admin/company/off-work-time', { offWorkTime: $('offWorkTime').value.trim() }, { key: newKey() }); ok('下班时刻已保存，仅适用于之后的排期'); renderCompany(); }
+  try { await api('PUT', '/api/v1/admin/company/off-work-time', { offWorkTime: $('offWorkTime').value.trim() }, { key: newKey() }); editedInputs.delete('offWorkTime'); ok('下班时刻已保存，仅适用于之后的排期'); renderCompany(); }
   catch (error) { fail(error); }
 };
 

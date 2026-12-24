@@ -88,32 +88,29 @@ Future<void> pumpDense(
 
 Finder monthList() => find.byType(ListView).first;
 
-/// 日头即任务条区域顶部附近的稳定内容点；跨月日期在两个相邻月块各渲染一次，
-/// 通过 [index] 选择月块（元素树按月份顺序排列）。
-Finder dayHeader(String iso, {int index = 0}) =>
-    find.byKey(ValueKey('task-date-header-$iso')).at(index);
+/// 每个日期只在所属月份渲染一次。
+Finder dayHeader(String iso) =>
+    find.byKey(ValueKey('task-date-header-$iso'));
 
-Rect headerRect(WidgetTester tester, String iso, {int index = 0}) =>
-    tester.getRect(dayHeader(iso, index: index));
+Rect headerRect(WidgetTester tester, String iso) =>
+    tester.getRect(dayHeader(iso));
 
 ScrollableState monthScroll(WidgetTester tester) => tester.state<ScrollableState>(
   find.descendant(of: monthList(), matching: find.byType(Scrollable)).first,
 );
 
 /// 日头装饰盒在日单元格内有 1 逻辑像素上边距，据此从日头矩形还原周行顶。
-double weekRowTopOf(WidgetTester tester, String iso, {int index = 0}) =>
-    headerRect(tester, iso, index: index).top - 1;
+double weekRowTopOf(WidgetTester tester, String iso) =>
+    headerRect(tester, iso).top - 1;
 
 /// 同一月块内相邻两周的日头顶差就是周行高（含周内任务轨道容量）。
 double weekRowHeightAround(
   WidgetTester tester,
   String previousIso,
-  String iso, {
-  int previousIndex = 0,
-  int index = 0,
-}) =>
-    headerRect(tester, iso, index: index).top -
-    headerRect(tester, previousIso, index: previousIndex).top;
+  String iso,
+) =>
+    headerRect(tester, iso).top -
+    headerRect(tester, previousIso).top;
 
 class PinchFingers {
   PinchFingers(this.first, this.second);
@@ -186,18 +183,14 @@ void expectWeekPointUnderCenter(
   required String weekIso,
   required double fraction,
   required Offset center,
-  int previousIndex = 0,
-  int index = 0,
   double tolerance = 2.5,
   String? reason,
 }) {
-  final rowTop = weekRowTopOf(tester, weekIso, index: index);
+  final rowTop = weekRowTopOf(tester, weekIso);
   final rowHeight = weekRowHeightAround(
     tester,
     previousWeekIso,
     weekIso,
-    previousIndex: previousIndex,
-    index: index,
   );
   expect(
     rowTop + fraction * rowHeight,
@@ -207,6 +200,22 @@ void expectWeekPointUnderCenter(
 }
 
 void main() {
+  for (final person in <String?>[null, 'p1']) {
+    testWidgets('月外留白不产生第二个焦点或点击入口 $person', (tester) async {
+      await pumpDense(tester, personId: person);
+      expect(dayHeader('2026-11-30'), findsOneWidget);
+      final first = headerRect(tester, '2026-12-01').center;
+      final second = headerRect(tester, '2026-12-02').center;
+      final blank = first - (second - first);
+      expect(blank.dx, greaterThan(0));
+      expect(blank.dy, lessThan(900));
+      await tester.tapAt(blank);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('返回月历'), findsNothing);
+      expect(find.byKey(const ValueKey('task-date-header-2026-12-01')), findsOneWidget);
+    });
+  }
+
   testWidgets('固定中心：周内位置跟随中心，周高与容量变化，释放无额外位移', (tester) async {
     await pumpDense(tester);
     expect(find.text('+2'), findsWidgets, reason: '紧凑周高只放三轨，其余显示 +N');
@@ -386,7 +395,9 @@ void main() {
   testWidgets('跨月边界：十一月最后一周在十二月块上方仍保持周内位置', (tester) async {
     await pumpDense(tester);
     expect(find.text('2026年12月'), findsOneWidget, reason: '相邻月块同时可见');
-    final decFirstRowTop = weekRowTopOf(tester, '2026-11-30', index: 1);
+    expect(dayHeader('2026-11-30'), findsOneWidget);
+    expect(dayHeader('2026-12-01'), findsOneWidget);
+    final decFirstRowTop = weekRowTopOf(tester, '2026-12-01');
     expect(decFirstRowTop, greaterThan(0), reason: '十二月首周在视口内');
     expect(
       decFirstRowTop,
@@ -450,9 +461,8 @@ void main() {
     final center = Offset(195, headerRect(tester, '2026-12-07').top);
     double rowNow() => weekRowHeightAround(
       tester,
-      '2026-11-30',
+      '2026-12-01',
       '2026-12-07',
-      previousIndex: 1,
     );
     final rowBefore = rowNow();
 
@@ -490,9 +500,8 @@ void main() {
       final center = Offset(195, headerRect(tester, '2026-12-07').top);
       double rowHeight() => weekRowHeightAround(
         tester,
-        '2026-11-30',
+        '2026-12-01',
         '2026-12-07',
-        previousIndex: 1,
       );
       final initialHeight = rowHeight();
       final first = await tester.startGesture(
@@ -529,14 +538,12 @@ void main() {
   testWidgets('斜向捏合跨过旧竖直阈值不突跳且内容跟随中心', (tester) async {
     await pumpDense(tester);
     final center = Offset(195, headerRect(tester, '2026-12-07').top);
-    final rowBefore = weekRowHeightAround(tester, '2026-11-30', '2026-12-07',
-        previousIndex: 1);
+    final rowBefore = weekRowHeightAround(tester, '2026-12-01', '2026-12-07',);
     expect(center.dy, lessThan(900), reason: '十二月七日周行在视口内');
     double rowNow() => weekRowHeightAround(
       tester,
-      '2026-11-30',
+      '2026-12-01',
       '2026-12-07',
-      previousIndex: 1,
     );
     // 周高以起手行高为基准随纵差线性变化：rowBefore + (86 × 比例 − 86)。
     double expectedHeight(double ratio) => rowBefore + (86 * ratio - 86);
@@ -615,7 +622,9 @@ void main() {
 
   testWidgets('双指中心落在月标题固定布局时锚定固定头部', (tester) async {
     await pumpDense(tester);
-    final decFirstRowTop = weekRowTopOf(tester, '2026-11-30', index: 1);
+    expect(dayHeader('2026-11-30'), findsOneWidget);
+    expect(dayHeader('2026-12-01'), findsOneWidget);
+    final decFirstRowTop = weekRowTopOf(tester, '2026-12-01');
     // 中心落在十二月月标题/周标题区域，位于首周行之上。
     final center = Offset(195, decFirstRowTop - 14);
     expect(
@@ -628,7 +637,7 @@ void main() {
       '2026-12-07',
       '2026-12-14',
     );
-    final headerBefore = headerRect(tester, '2026-11-30', index: 1).top;
+    final headerBefore = headerRect(tester, '2026-12-01').top;
 
     final fingers = await startPinch(tester, center);
     await movePinch(tester, fingers, const Offset(0, -70), const Offset(0, 70));
@@ -644,15 +653,15 @@ void main() {
       reason: '周高实际变化',
     );
     expect(
-      headerRect(tester, '2026-11-30', index: 1).top,
+      headerRect(tester, '2026-12-01').top,
       closeTo(headerBefore, 2),
       reason: '固定月标题/周标题不随周高缩放，首周行顶保持固定',
     );
 
-    final lastInGesture = headerRect(tester, '2026-11-30', index: 1).top;
+    final lastInGesture = headerRect(tester, '2026-12-01').top;
     await endPinch(tester, fingers);
     expect(
-      headerRect(tester, '2026-11-30', index: 1).top,
+      headerRect(tester, '2026-12-01').top,
       closeTo(lastInGesture, 1),
     );
     expect(tester.takeException(), isNull);

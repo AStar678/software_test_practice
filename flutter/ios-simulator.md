@@ -28,6 +28,8 @@ SIM_ID='替换为模拟器 UUID'
 xcrun simctl bootstatus "$SIM_ID" -b
 flutter run -d "$SIM_ID" --no-pub \
   --dart-define=API_BASE_URL=http://127.0.0.1:8080/api/v1
+flutter run -d "$SIM_ID" --no-pub \
+  --dart-define=API_BASE_URL=https://47.93.226.110/api/v1
 ```
 
 `bootstatus -b` 会在需要时启动模拟器，并等它完成开机。`flutter run` 会从源码构建、安装并启动 App；看到「潘多拉」登录页，就验证了启动。这里显式使用本地 API 地址，避免使用项目预设的远端后端。没有后端时可以看登录页，但不能登录；联调时把 `API_BASE_URL` 换成模拟器能访问的真实 API 地址（保留 `/api/v1`），后端配置见 [后端 README](../backend/README.md)。

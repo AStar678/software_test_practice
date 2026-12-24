@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/pandora_theme.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../shell/entry_badges.dart';
 import '../domain/notification_language.dart';
 import '../domain/notification_record.dart';
 import 'notifications_providers.dart';
@@ -48,6 +49,7 @@ class _NotificationDetailPageState
         );
         await api.open(id: widget.notificationId, idempotencyKey: key);
         keys.complete(scope);
+        if (mounted) ref.read(unreadBadge.notifier).refresh(afterWrite: true);
         detail = await api.detail(widget.notificationId);
       }
       if (mounted) setState(() => _detail = detail);
@@ -186,7 +188,10 @@ class _NotificationDetailPageState
             idempotencyKey: key,
           );
       keys.complete(scope);
-      if (mounted) context.pop(true);
+      if (mounted) {
+        ref.read(unreadBadge.notifier).refresh(afterWrite: true);
+        context.pop(true);
+      }
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -241,7 +246,10 @@ class _NotificationDetailPageState
             idempotencyKey: key,
           );
       keys.complete(scope);
-      if (mounted) await _load();
+      if (mounted) {
+        ref.read(unreadBadge.notifier).refresh(afterWrite: true);
+        await _load();
+      }
     } catch (error) {
       if (mounted) setState(() => _error = error);
     } finally {
