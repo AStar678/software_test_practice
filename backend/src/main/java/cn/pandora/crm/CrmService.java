@@ -148,7 +148,7 @@ public class CrmService {
         String id = Db.id();
         db.update("INSERT INTO customers(id,organization_id,kind,name,phone,email,profile_source,remarks,created_by) "
                         + "VALUES(?,?,?,?,?,?,?,?,?)", id, actor.organizationId(), kind, name,
-                optional(input.get("phone"), 40, "联系电话"), optional(input.get("email"), 200, "联系邮箱"),
+                contactValue("phone",input.get("phone")), contactValue("email",input.get("email")),
                 optional(input.get("profileSource"), 200, "来源"), optional(input.get("remarks"), 4000, "备注"),
                 actor.id());
         return writeResult(actor, id);
@@ -165,15 +165,17 @@ public class CrmService {
         for (String key : CrmPermissions.PROFILE_FIELDS) {
             if (!input.containsKey(key)) continue;
             String column = profileColumn(key);
-            String value = optional(input.get(key), "remarks".equals(key) ? 4000 : ("name".equals(key) ? 200 : ("phone".equals(key) ? 40 : 200)), "客户字段");
+            boolean contactField = key.equals("phone") || key.equals("email");
+            String value = contactField ? optional(input.get(key),Integer.MAX_VALUE,key) : optional(input.get(key), "remarks".equals(key) ? 4000 : ("name".equals(key) ? 200 : ("phone".equals(key) ? 40 : 200)), "客户字段");
             if (key.equals("name") && (value == null || value.isEmpty())) throw invalid("请填写客户名称");
             if (key.equals("kind")
                     && (value == null || !Set.of("personal", "company").contains(value)))
                 throw invalid("客户类型无效");
             String previous = s(current, column);
-            if (Objects.equals(previous, value)) continue;
+            if (Objects.equals(previous, value) || (contactField && value!=null && previous!=null && value.equals(previous.strip()))) continue;
             boolean first = previous == null || previous.isEmpty();
             permissions.requireFieldWrite(actor, id, CrmPermissions.PROFILE, "", key, first);
+            if (contactField) value = contactValue(key,input.get(key));
             sets.add(column + "=?"); args.add(value);
         }
         if (sets.isEmpty()) throw invalid("请提供需要修改的内容");
@@ -198,7 +200,7 @@ public class CrmService {
         String id = Db.id();
         db.update("INSERT INTO customer_contacts(id,organization_id,customer_id,name,title,phone,email) VALUES(?,?,?,?,?,?,?)",
                 id, actor.organizationId(), customerId, name, optional(input.get("title"), 100, "联系人职务"),
-                optional(input.get("phone"), 40, "联系人电话"), optional(input.get("email"), 200, "联系人邮箱"));
+                contactValue("phone",input.get("phone")), contactValue("email",input.get("email")));
         return contactResult(actor, customerId, id);
     }
 
@@ -216,12 +218,14 @@ public class CrmService {
         for (String key : CrmPermissions.CONTACT_FIELDS) {
             if (!input.containsKey(key)) continue;
             int max = key.equals("name") ? 100 : (key.equals("title") ? 100 : (key.equals("phone") ? 40 : 200));
-            String value = optional(input.get(key), max, "联系人字段");
+            boolean contactField = key.equals("phone") || key.equals("email");
+            String value = contactField ? optional(input.get(key),Integer.MAX_VALUE,key) : optional(input.get(key), max, "联系人字段");
             if (key.equals("name") && (value == null || value.isEmpty())) throw invalid("请填写联系人姓名");
             String previous = s(current, key);
-            if (Objects.equals(previous, value)) continue;
+            if (Objects.equals(previous, value) || (contactField && value!=null && previous!=null && value.equals(previous.strip()))) continue;
             permissions.requireFieldWrite(actor, customerId, CrmPermissions.CONTACT, "", key,
                     previous == null || previous.isEmpty());
+            if (contactField) value = contactValue(key,input.get(key));
             sets.add(key + "=?"); args.add(value);
         }
         if (sets.isEmpty()) throw invalid("请提供需要修改的内容");
@@ -455,6 +459,23 @@ public class CrmService {
         if (text == null || text.isEmpty()) throw invalid("请填写" + label);
         if (text.length() > max) throw invalid(label + "最多" + max + "字");
         return text;
+    }
+
+    private static String contactValue(String key, Object raw) {
+        String value = raw == null ? "" : raw.toString().strip();
+        if (value.isEmpty()) return null;
+        if ("phone".equals(key)) {
+            String digits = value.replace(" ", "").replace("-", "");
+            if (value.length()>40 || !value.matches("[+]?[0-9]+([ -][0-9]+)*")
+                    || !digits.matches("1[3-9][0-9]{9}|0[0-9]{9,11}|[+][1-9][0-9]{7,14}"))
+                throw new ApiException(400,"INVALID_PHONE","请输入正确的电话号码");
+        } else {
+            String atom = "[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+";
+            String label = "[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?";
+            if (value.length()>200 || !value.matches(atom+"([.]"+atom+")*@"+label+"([.]"+label+")+"))
+                throw new ApiException(400,"INVALID_EMAIL","请输入正确的邮箱地址");
+        }
+        return value;
     }
 
     private static String optional(Object value, int max, String label) {

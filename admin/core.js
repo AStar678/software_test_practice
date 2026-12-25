@@ -263,6 +263,7 @@ function selectTab(id, button) {
   if(id!=='hr-employee'){
     // Leaving the employee file invalidates pending reads and prevents a late save refresh from
     // reopening a different file or reinitializing a later reopening of the same employee.
+    resetContractDraft();
     hrDetailSequence++;hrDetailInstance++;
     state.hrEmployeeId=null;state.hrEmployee=null;state.hrContracts=[];
   }
@@ -456,6 +457,7 @@ function logout() {
   if(state.token)fetch('/api/v1/auth/sessions/current',{method:'DELETE',headers:{Authorization:'Bearer '+state.token}}).catch(()=>{});
   state.epoch=(state.epoch||0)+1;hrLoadSequence++;clearTimeout(hrLoadTimer);hrDetailSequence++;hrDetailInstance++;state.token = null; state.user = null;state.sessionPurpose='app';state.planDraft=null;state.structure=null;state.employees=[];state.allEmployees=[];state.employeeTotal=0;state.offboarding=null;state.hrEmployees=[];state.hrEmployeeId=null;state.hrEmployee=null;state.hrContracts=[];state.hrAccess=null;state.history={offset:0,total:0};state.notifications={offset:0,total:0};
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('employeeSecret').textContent='';$('employeeSecret').hidden=true;$('scope').textContent='';$('offboardingBody').textContent='';$('historyDetail').textContent='';$('hrRows').innerHTML='';$('hrEmployeeBody').textContent='';$('hrContracts').textContent='';$('hrExpiryRows').innerHTML='';$('hrAccessRows').innerHTML='';$('hrDuties').value='';$('hrAccountError').textContent='';
+  resetContractDraft();
   if (typeof resetOnboardingForm === 'function') resetOnboardingForm();
   if (typeof crmImportReset === 'function') crmImportReset();
   localStorage.removeItem('pandora.admin.token');

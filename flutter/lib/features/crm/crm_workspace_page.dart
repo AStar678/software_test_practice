@@ -314,32 +314,45 @@ class _CrmCustomerListState extends ConsumerState<CrmCustomerList> {
   }
 
   Future<void> create() async {
-    final values = await showDialog<Map<String, Object?>>(
-      context: context,
-      builder: (_) => const CrmProfileDialog(
-        fields: {'kind', 'name', 'phone', 'email', 'profileSource', 'remarks'},
-      ),
-    );
-    if (values == null || !mounted) return;
-    final keys = ref.read(operationKeysProvider);
-    const scope = 'crm-customer:create';
-    final key = keys.keyFor(
-      scope: scope,
-      method: 'POST',
-      path: '/crm/customers',
-      body: values,
-    );
-    try {
+    String? id;
+    final epoch = ref.read(accountEpochProvider);
+    Future<void> save(Map<String, Object?> values) async {
+      if (!mounted || epoch != ref.read(accountEpochProvider)) return;
+      final keys = ref.read(operationKeysProvider);
+      const scope = 'crm-customer:create';
+      final key = keys.keyFor(
+        scope: scope,
+        method: 'POST',
+        path: '/crm/customers',
+        body: values,
+      );
+
       final result = await ref
           .read(crmApiProvider)
           .write('POST', '/customers', values, key);
       keys.complete(scope);
-      if (!mounted) return;
-      await load(keepRows: true);
-      if (mounted) await context.push('/business/customers/${result['id']}');
-    } catch (caught) {
-      if (mounted) setState(() => error = caught);
+      id = result['id']?.toString();
     }
+
+    await showDialog<Map<String, Object?>>(
+      context: context,
+      builder: (_) => CrmProfileDialog(
+        onSave: save,
+        fields: const {
+          'kind',
+          'name',
+          'phone',
+          'email',
+          'profileSource',
+          'remarks',
+        },
+      ),
+    );
+    if (!mounted || id == null || epoch != ref.read(accountEpochProvider)) {
+      return;
+    }
+    await load(keepRows: true);
+    if (mounted) await context.push('/business/customers/$id');
   }
 
   @override

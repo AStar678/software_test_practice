@@ -15,7 +15,7 @@ from prepare_demo import prepare, SUPPORTED_MANIFEST
 
 RUNTIME = BASE / ".runtime"
 WORKBOOK = BASE / "demo-assets" / "商城客户导入示例.xlsx"
-OUTPUT = BASE.parent / "audit" / "simplify-store-crm" / "final-acceptance.json"
+OUTPUT = RUNTIME / "renew-crm.json"
 CRM = "/api/v1/crm"
 IMPORTS = "/api/v1/admin/crm/imports"
 
@@ -228,6 +228,38 @@ def main():
             check("a valid batch beyond the former 200-row limit commits in one request",
                   200 < len(large) <= 600 and status == 200 and len(result.get("items", [])) == len(large),
                   {"rows": len(large), "status": status})
+            customers_path = CRM + '/customers'
+            code, company_row = request(base,'POST',customers_path,founder,{'name':'测试单位','kind':'company'})
+            check('company without profile contacts',code==200)
+            for contact in (False,True):
+                path = customers_path+'/'+company_row['id']+'/contacts' if contact else customers_path
+                payload = {'name':'测试联系人'} if contact else {'name':'测试个人','kind':'personal'}
+                table = 'customer_contacts' if contact else 'customers'
+                count = db.scalar('SELECT COUNT(*) FROM '+table)
+                for field, values in [('phone',['abc','123','++86','010--12345678','1'*40,'1'*41]),
+                                      ('email',['a@@b','a..b@example.com','a@','a@-b.com','a'*195+'@b.com'])]:
+                    for value in values:
+                        code,error=request(base,'POST',path,founder,{**payload,field:value})
+                        check(table+' rejects '+field+' without writing',code==400 and error.get('code')=='INVALID_'+field.upper()
+                              and db.scalar('SELECT COUNT(*) FROM '+table)==count)
+                for phone in ['13800138000','010-12345678','+44 20 7946 0958',None]:
+                    code,row=request(base,'POST',path,founder,{**payload,'phone':phone,'email':' a+b@example.com '})
+                    check(table+' accepts optional and formatted values',code==200)
+                    detail=request(base,'GET',customers_path+'/'+(company_row if contact else row)['id'],founder)[1]
+                    view=next(c for c in detail['contacts'] if c['id']==row['id']) if contact else detail
+                    check('contact readback',view.get('phone')==phone and view['email']=='a+b@example.com')
+                target=(CRM+'/contacts/' if contact else customers_path+'/')+row['id']
+                where=' WHERE id='+quote(row['id'])
+                db.server_side("UPDATE "+table+" SET phone='abc'"+where)
+                def patch(fields):
+                    return request(base,'PATCH',target,founder,fields,match='"'+str(row['rowVersion'])+'"')
+                for fields in [{'name':'失效','phone':'123'},{'name':'失效','email':'a@@b'}]:
+                    check('atomic rejection',patch(fields)[0]==400 and db.rows('SELECT name FROM '+table+where)[0][0]==payload['name'])
+                code,row=patch({'phone':'abc','name':'修改后'})
+                check('unchanged legacy phone',code==200 and db.rows('SELECT phone FROM '+table+where)[0][0]=='abc')
+                code,row=patch({'phone':'  ','email':'a'*194+'@b.com'})
+                check('explicit clearing and 200 character email',code==200 and
+                      db.scalar('SELECT COUNT(*) FROM '+table+where+' AND phone IS NULL AND CHAR_LENGTH(email)=200')==1)
         return 0
     finally:
         OUTPUT.parent.mkdir(parents=True, exist_ok=True)

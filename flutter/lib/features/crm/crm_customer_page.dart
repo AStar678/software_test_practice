@@ -11,6 +11,7 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/state_views.dart';
 import 'crm_follow_up_timeline.dart';
 import 'crm_labels.dart';
+import 'crm_contact_validation.dart';
 import 'crm_profile_dialog.dart';
 import 'crm_providers.dart';
 import 'crm_store_summary.dart';
@@ -46,6 +47,8 @@ class CrmCustomerPage extends ConsumerStatefulWidget {
 class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
     with WidgetsBindingObserver {
   final storage = PageStorageBucket();
+  final _storeTitle=GlobalKey();
+  (String,int)? _expandedFor;
   String? _contactId;
   int _followUpRefreshToken = 0;
   final _followUpTimelineKey = GlobalKey<CrmFollowUpTimelineState>();
@@ -68,6 +71,7 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
   void didUpdateWidget(covariant CrmCustomerPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.customerId != widget.customerId) {
+      _expandedFor=null;
       _contactId = null;
       _followUpRefreshToken++;
     }
@@ -137,64 +141,29 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
         summary != null &&
         current['rowVersion'] == data['rowVersion'] &&
         _sameFields(editableProfileFields(current, summary), allowed);
-    final changes = await showDialog<Map<String, Object?>>(
-      context: context,
-      builder: (_) => Consumer(
-        builder: (context, ref, child) {
-        final summary = ref.watch(crmSummaryViewProvider).value;
-        final projection = ref.watch(crmCustomerProvider(id)).value;
-        if (ref.watch(accountEpochProvider) != epoch) {
-          return AlertDialog(
-            content: const Text('账号已切换，请重新进入客户管理'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('关闭'),
-                ),
-              ],
-          );
-        }
-        if (summary == null || projection == null) {
-          return const AlertDialog(content: Text('正在检查客户权限'));
-        }
-        if (!matches(projection, summary)) {
-          return AlertDialog(
-            content: const Text('客户资料已刷新，请重新打开编辑'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('关闭'),
-                ),
-              ],
-          );
-        }
-        return CrmProfileDialog(existing: data, fields: allowed);
-        },
-      ),
-    );
-    if (changes == null ||
-        changes.isEmpty ||
-        !mounted ||
-        epoch != ref.read(accountEpochProvider)) {
-      return;
-    }
-    final summary = ref.read(crmSummaryViewProvider).value;
-    final projection = ref.read(crmCustomerProvider(id)).value;
-    if (summary == null ||
-        projection == null ||
-        !matches(projection, summary)) {
-      return;
-    }
-    final keys = ref.read(operationKeysProvider);
-    final scope = 'crm-customer:${widget.customerId}';
-    final path = '/crm/customers/${widget.customerId}';
-    final key = keys.keyFor(
-      scope: scope,
-      method: 'PATCH',
-      path: path,
-      body: changes,
-    );
-    try {
+    Future<void> save(Map<String, Object?> changes) async {
+      if (!mounted ||
+          widget.customerId != id ||
+          epoch != ref.read(accountEpochProvider) ||
+          !matches(
+            ref.read(crmCustomerProvider(id)).value,
+            ref.read(crmSummaryViewProvider).value,
+          )) {
+        throw ApiException(
+          kind: ApiErrorKind.conflict,
+          message: '客户资料已刷新，请重新打开编辑',
+        );
+      }
+      final keys = ref.read(operationKeysProvider);
+      final scope = 'crm-customer:${widget.customerId}';
+      final path = '/crm/customers/${widget.customerId}';
+      final key = keys.keyFor(
+        scope: scope,
+        method: 'PATCH',
+        path: path,
+        body: changes,
+      );
+
       await ref
           .read(crmApiProvider)
           .write(
@@ -205,11 +174,53 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
             version: (data['rowVersion'] as num).toInt(),
           );
       keys.complete(scope);
-      if (mounted) await load();
-    } catch (caught) {
-      if (mounted && epoch == ref.read(accountEpochProvider)) {
-        showSnack(context, userMessageFor(caught));
-      }
+    }
+
+    final changes = await showDialog<Map<String, Object?>>(
+      context: context,
+      builder: (_) => Consumer(
+        builder: (context, ref, child) {
+          final summary = ref.watch(crmSummaryViewProvider).value;
+          final projection = ref.watch(crmCustomerProvider(id)).value;
+          if (ref.watch(accountEpochProvider) != epoch) {
+            return AlertDialog(
+              content: const Text('账号已切换，请重新进入客户管理'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('关闭'),
+                ),
+              ],
+            );
+          }
+          if (summary == null || projection == null) {
+            return const AlertDialog(content: Text('正在检查客户权限'));
+          }
+          if (!matches(projection, summary)) {
+            return AlertDialog(
+              content: const Text('客户资料已刷新，请重新打开编辑'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('关闭'),
+                ),
+              ],
+            );
+          }
+          return CrmProfileDialog(
+            existing: data,
+            fields: allowed,
+            onSave: save,
+          );
+        },
+      ),
+    );
+    if (changes != null &&
+        changes.isNotEmpty &&
+        mounted &&
+        widget.customerId == id &&
+        epoch == ref.read(accountEpochProvider)) {
+      await load();
     }
   }
 
@@ -236,39 +247,45 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
   }
 
   Future<void> addContact() async {
-    final values = await showDialog<Map<String, Object?>>(
-      context: context,
-      builder: (_) => const _ContactDialog(),
-    );
-    if (values == null || !mounted) return;
     final id = widget.customerId;
     final epoch = ref.read(accountEpochProvider);
-    final keys = ref.read(operationKeysProvider);
-    final scope = 'crm-contact:create:$id';
-    final path = '/crm/customers/$id/contacts';
-    final key = keys.keyFor(
-      scope: scope,
-      method: 'POST',
-      path: path,
-      body: values,
-    );
-    try {
+    String? createdId;
+    Future<void> save(Map<String, Object?> values) async {
+      if (!mounted ||
+          id != widget.customerId ||
+          epoch != ref.read(accountEpochProvider) ||
+          ref.read(crmSummaryViewProvider).value?['founder'] != true) {
+        throw ApiException(kind: ApiErrorKind.forbidden, message: '权限已变化，请刷新');
+      }
+      final keys = ref.read(operationKeysProvider);
+      final scope = 'crm-contact:create:$id';
+      final path = '/crm/customers/$id/contacts';
+      final key = keys.keyFor(
+        scope: scope,
+        method: 'POST',
+        path: path,
+        body: values,
+      );
+
       final created = await ref
           .read(crmApiProvider)
           .write('POST', '/customers/$id/contacts', values, key);
       keys.complete(scope);
-      if (!mounted ||
-          id != widget.customerId ||
-          epoch != ref.read(accountEpochProvider)) {
-        return;
-      }
-      setState(() => _contactId = crmText(created['id']));
-      await load();
-    } catch (caught) {
-      if (mounted && epoch == ref.read(accountEpochProvider)) {
-        showSnack(context, userMessageFor(caught));
-      }
+      createdId = crmText(created['id']);
     }
+
+    final result = await showDialog<Map<String, Object?>>(
+      context: context,
+      builder: (_) => _ContactDialog(save),
+    );
+    if (result == null ||
+        !mounted ||
+        id != widget.customerId ||
+        epoch != ref.read(accountEpochProvider)) {
+      return;
+    }
+    setState(() => _contactId = createdId);
+    await load();
   }
 
   Map<String, Object?> _visibleContact(
@@ -498,11 +515,9 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
                       child: Text('暂无联系人'),
                     ),
           ],
-                if (storeVisible.isNotEmpty) ...[
-            const Divider(),
-            const _SectionTitle('额外信息'),
-                  ..._storeSummaryWidgets(storeVisible, zone),
-          ],
+          if(storeVisible.isNotEmpty)
+            _storeSection(storeVisible,zone,epoch)
+          else const SizedBox.shrink(),
           if (taskReadable || canCreateTask) ...[
             const Divider(),
                   Row(
@@ -579,11 +594,112 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
     );
   }
 
-  List<Widget> _storeSummaryWidgets(
+  Widget _storeSection(
     Map<String, Object?> store,
     CompanyTimeZone zone,
+    int epoch,
   ) {
-    final widgets = <Widget>[];
+    final expanded = _expandedFor == (widget.customerId, epoch);
+    final id = widget.customerId;
+    void toggle({bool returnToTitle = false}) {
+      setState(() => _expandedFor = expanded ? null : (id, epoch));
+      if (returnToTitle) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              widget.customerId != id ||
+              ref.read(accountEpochProvider) != epoch ||
+              _expandedFor != null) {
+            return;
+          }
+          final target = _storeTitle.currentContext;
+          if (target != null) Scrollable.ensureVisible(target, alignment: 0.05);
+        });
+      }
+    }
+
+    final status = switch (store['membershipStatus']) {
+      'expired' => '已到期',
+      'active' => '有效',
+      _ => null,
+    };
+    final theme = Theme.of(context);
+    final heading = Semantics(
+      key: _storeTitle,
+      button: true,
+      expanded: expanded,
+      child: InkWell(
+        onTap: () => toggle(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              const Expanded(child: _SectionTitle('额外信息')),
+              Text(
+                expanded ? '收起' : '展开',
+                style: TextStyle(color: theme.colorScheme.primary),
+              ),
+              Icon(expanded ? Icons.expand_less : Icons.expand_more),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!expanded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          heading,
+          Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            children: [
+              if (status != null)
+                Text(
+                  status,
+                  style: TextStyle(
+                    color: status == '已到期' ? theme.colorScheme.error : null,
+                  ),
+                ),
+              if (crmText(store['paidTotal']).trim().isNotEmpty)
+                Text('累计实付 ${store['paidTotal']} 元'),
+            ],
+          ),
+        ],
+      );
+    }
+    final widgets = <Widget>[heading];
+    Widget metric(String label, String value) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(label, style: theme.textTheme.bodySmall),
+      ],
+    );
+    Widget metrics(List<Widget> items) => LayoutBuilder(
+      builder: (context, constraints) {
+        final vertical =
+            constraints.maxWidth < 340 ||
+            MediaQuery.textScalerOf(context).scale(16) > 20;
+        if (vertical) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final item in items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: item,
+                ),
+            ],
+          );
+        }
+        return Wrap(spacing: 20, runSpacing: 12, children: items);
+      },
+    );
     String shown(Object? value) =>
         crmText(value).isEmpty ? '未设置' : crmText(value);
     String money(Object? value) =>
@@ -596,45 +712,57 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
       return text.length >= 10 ? text.substring(0, 10) : text;
     }
 
-    String expiryStatus(Object? value) => switch (crmText(value)) {
-      'active' => '有效',
-      'expired' => '已到期',
-      _ => '未知状态',
-    };
-
-    final membership = <Widget>[
-      if (store.containsKey('memberExpiry'))
-        _InfoRow('会员到期日', date(store['memberExpiry'])),
-      if (store.containsKey('membershipStatus'))
-        _InfoRow('到期状态', expiryStatus(store['membershipStatus'])),
-      if (store.containsKey('memberNote'))
-        _InfoRow('会员备注', shown(store['memberNote'])),
-    ];
-    if (membership.isNotEmpty) {
-      widgets
-        ..add(const _SubHeading('会员情况'))
-        ..addAll(membership);
+    if (store.containsKey('memberExpiry') ||
+        status != null ||
+        store.containsKey('memberNote')) {
+      widgets.add(
+        Row(
+          children: [
+            const Expanded(child: _SubHeading('会员情况')),
+            if (status != null)
+              Chip(
+                label: Text(status),
+                backgroundColor: status == '已到期'
+                    ? theme.colorScheme.errorContainer
+                    : null,
+              ),
+          ],
+        ),
+      );
+      if (store.containsKey('memberExpiry')) {
+        widgets.add(
+          Wrap(
+            spacing: 12,
+            children: [const Text('会员到期日'), Text(date(store['memberExpiry']))],
+          ),
+        );
+      }
+      if (store.containsKey('memberNote')) {
+        widgets.add(_InfoRow('会员备注', shown(store['memberNote'])));
+      }
     }
-
     final benefits = <Widget>[
       if (store.containsKey('memberSaved'))
-        _InfoRow('会员权益已省金额', money(store['memberSaved'])),
+        metric('累计已省', money(store['memberSaved'])),
       if (store.containsKey('activityCount'))
-        _InfoRow('活动参与次数', count(store['activityCount'], '次')),
+        metric('参与活动', count(store['activityCount'], '次')),
       if (store.containsKey('noWinCount'))
-        _InfoRow('未中奖次数', count(store['noWinCount'], '次')),
+        metric('未中奖', count(store['noWinCount'], '次')),
     ];
     if (benefits.isNotEmpty) {
-      widgets
-        ..add(const _SubHeading('已享权益及活动'))
-        ..addAll(benefits);
+      widgets.addAll([
+        const Divider(),
+        const _SubHeading('已享权益及活动'),
+        metrics(benefits),
+      ]);
     }
-
-    final spending = <Widget>[
-      if (store.containsKey('paidOrderCount'))
-        _InfoRow('已支付订单数', count(store['paidOrderCount'], '笔')),
+    final totals = <Widget>[
       if (store.containsKey('paidTotal'))
-        _InfoRow('已支付实付合计', money(store['paidTotal'])),
+        metric('累计实付', money(store['paidTotal'])),
+      if (store.containsKey('paidOrderCount'))
+        metric('已支付', count(store['paidOrderCount'], '笔')),
+    ];
+    final spending = <Widget>[
       if (store.containsKey('latestOrderAt'))
         _InfoRow('最近下单时间', _storeTimeText(store['latestOrderAt'], zone)),
     ];
@@ -650,12 +778,26 @@ class _CrmCustomerPageState extends ConsumerState<CrmCustomerPage>
         spending.add(_InfoRow('最近订单状态', shown(latest['orderStatus'])));
       }
     }
-    if (spending.isNotEmpty) {
-      widgets
-        ..add(const _SubHeading('消费情况'))
-        ..addAll(spending);
+    if (totals.isNotEmpty || spending.isNotEmpty) {
+      widgets.addAll([
+        const Divider(),
+        const _SubHeading('消费情况'),
+        if (totals.isNotEmpty) metrics(totals),
+        if (totals.isNotEmpty && spending.isNotEmpty) const Divider(),
+        ...spending,
+      ]);
     }
-    return widgets;
+    widgets.add(
+      TextButton.icon(
+        onPressed: () => toggle(returnToTitle: true),
+        icon: const Icon(Icons.expand_less),
+        label: const Text('收起额外信息'),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: widgets,
+    );
   }
 
   String _contactLabel(Map<String, Object?> contact, int index) {
@@ -708,14 +850,15 @@ class _SubHeading extends StatelessWidget {
 }
 
 class _ContactDialog extends StatefulWidget {
-  const _ContactDialog();
+  const _ContactDialog(this.save);
+  final CrmSubmit save;
 
   @override
   State<_ContactDialog> createState() => _ContactDialogState();
 }
 
-class _ContactDialogState extends State<_ContactDialog> {
-  final form = GlobalKey<FormState>();
+class _ContactDialogState extends State<_ContactDialog>
+    with CrmFormSubmission<_ContactDialog> {
   final name = TextEditingController();
   final phone = TextEditingController();
   final email = TextEditingController();
@@ -748,15 +891,18 @@ class _ContactDialogState extends State<_ContactDialog> {
             TextFormField(
               key: const ValueKey('crm-contact-phone'),
               controller: phone,
+              validator: (value) => validateContact('phone', value),
               keyboardType: TextInputType.phone,
               decoration: const InputDecoration(labelText: '电话'),
             ),
             TextFormField(
               key: const ValueKey('crm-contact-email'),
               controller: email,
+              validator: (value) => validateContact('email', value),
               keyboardType: TextInputType.emailAddress,
               decoration: const InputDecoration(labelText: '邮箱'),
             ),
+            if (failure != null) Text(failure!),
           ],
         ),
       ),
@@ -767,14 +913,16 @@ class _ContactDialogState extends State<_ContactDialog> {
         child: const Text('取消'),
       ),
       FilledButton(
-        onPressed: () {
-          if (!(form.currentState?.validate() ?? false)) return;
-          Navigator.pop(context, {
-            'name': name.text.trim(),
-            'phone': phone.text.trim(),
-            'email': email.text.trim(),
-          });
-        },
+        onPressed: saving
+            ? null
+            : () {
+                if (!(form.currentState?.validate() ?? false)) return;
+                submit({
+                  'name': name.text.trim(),
+                  'phone': phone.text.trim(),
+                  'email': email.text.trim(),
+                }, widget.save);
+              },
         child: const Text('保存'),
       ),
     ],

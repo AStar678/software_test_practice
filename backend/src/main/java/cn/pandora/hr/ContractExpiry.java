@@ -25,6 +25,8 @@ final class ContractExpiry {
                 LEFT JOIN departments d ON d.organization_id=ep.organization_id AND d.id=ep.department_id
                 LEFT JOIN teams t ON t.organization_id=ep.organization_id AND t.id=ep.team_id
                 WHERE c.organization_id=? AND u.active=1 AND c.start_date<=? AND term.termination_date IS NULL
+                  AND NOT EXISTS (SELECT 1 FROM hr_contract_terms stopped WHERE stopped.organization_id=c.organization_id
+                    AND stopped.contract_id=c.id AND stopped.termination_date<=?)
                   AND term.open_ended=0 AND term.end_date BETWEEN COALESCE(?,term.end_date) AND ?
                   AND NOT EXISTS (
                     SELECT 1 FROM hr_contracts r
@@ -36,13 +38,17 @@ final class ContractExpiry {
                           AND rt.effective_date<=DATE_ADD(term.end_date,INTERVAL 1 DAY))
                     WHERE r.organization_id=c.organization_id
                       AND r.employee_id=c.employee_id AND r.renewal_of_contract_id=c.id
-                      AND r.start_date<=DATE_ADD(term.end_date,INTERVAL 1 DAY)
+                      AND NOT EXISTS (SELECT 1 FROM hr_contracts sibling WHERE sibling.organization_id=c.organization_id
+                        AND sibling.employee_id=c.employee_id AND sibling.renewal_of_contract_id=c.id AND sibling.id<>r.id)
+                      AND r.start_date=DATE_ADD(term.end_date,INTERVAL 1 DAY)
+                      AND NOT EXISTS (SELECT 1 FROM hr_contract_terms stopped WHERE stopped.organization_id=r.organization_id
+                        AND stopped.contract_id=r.id AND stopped.termination_date<=DATE_ADD(term.end_date,INTERVAL 1 DAY))
                       AND (renewal_term.termination_date IS NULL
                         OR renewal_term.termination_date>DATE_ADD(term.end_date,INTERVAL 1 DAY))
                       AND (renewal_term.open_ended=1
                         OR renewal_term.end_date>=DATE_ADD(term.end_date,INTERVAL 1 DAY)))
                 ORDER BY term.end_date,c.id
-                """, Date.valueOf(today), organizationId, Date.valueOf(today),
+                """, Date.valueOf(today), organizationId, Date.valueOf(today), Date.valueOf(today),
                 earliestEnd == null ? null : Date.valueOf(earliestEnd), Date.valueOf(latestEnd));
     }
 }

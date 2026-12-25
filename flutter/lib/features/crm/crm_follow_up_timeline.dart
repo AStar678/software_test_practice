@@ -106,7 +106,10 @@ class CrmFollowUpTimeline extends ConsumerStatefulWidget {
       CrmFollowUpTimelineState();
 }
 
-class CrmFollowUpTimelineState extends ConsumerState<CrmFollowUpTimeline> {
+class CrmFollowUpTimelineState extends ConsumerState<CrmFollowUpTimeline> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   static const pageSize = 5;
 
   final List<Map<String, Object?>> _rows = [];
@@ -238,6 +241,7 @@ class CrmFollowUpTimelineState extends ConsumerState<CrmFollowUpTimeline> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     if (_loading && _rows.isEmpty) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 12),

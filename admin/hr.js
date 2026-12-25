@@ -316,6 +316,7 @@ function hrContractFields() {
   return $('tab-hr-employee').querySelectorAll('input,select,textarea:not(#hrDuties)');
 }
 async function openHrEmployee(id,instance) {
+  resetContractDraft();
   const sequence=++hrDetailSequence,epoch=state.epoch||0;
   const view=instance===undefined?++hrDetailInstance:instance;
   try {
@@ -336,16 +337,7 @@ async function openHrEmployee(id,instance) {
       </div>`;
     $('hrDuties').value=state.hrEmployee.duties||'';
     $('hrDutiesError').textContent='';
-    $('hrContractError').textContent='';
-    $('hrContractCode').value='';
-    $('hrContractStart').value='';
-    $('hrContractEnd').value='';
-    for(const [key] of CONTRACT_SUPPLEMENTS)$(HR_CONTRACT_RECOGNITION_IDS[key]).value='';
-    $('hrContractFile').value='';
-    $('hrContractSigned').checked=false;
-    state.hrContractPreview=null;
-    $('hrContractStatus').textContent='支持可填写 DOCX 或已签扫描 PDF，识别后核对合同字段。';
-    renderHrContractOptions();
+    resetContractDraft();
     renderHrContracts();
     selectTab('hr-employee',null);
   } catch(error) {
@@ -353,31 +345,88 @@ async function openHrEmployee(id,instance) {
     fail(error);
   }
 }
-function renderHrContractOptions() {
-  const select=$('hrContractRenewal');
-  select.innerHTML='<option value="">新合同</option>'+state.hrContracts.map(c=>`<option value="${esc(c.id)}">${esc(c.contractCode)}（${esc(c.startDate)}）</option>`).join('');
+let contractDraft=null;
+function resetContractDraft(){
+  contractDraft=null;
+  state.hrContractPreview=null;
+  $('hrContractForm').hidden=true;
+  for(const field of hrContractFields()){
+    editedInputs.delete(field.id);
+    if(field.type==='checkbox')field.checked=false;
+    else field.value='';
+  }
+  for(const id of ['hrContractStatus','hrContractError','hrContractParent','hrContractGap'])$(id).textContent='';
+  for(const id of ['contractCorrectionDialog','contractMaterialDialog']){
+    const dialog=$(id);
+    if(dialog.open)dialog.close();
+    for(const field of dialog.querySelectorAll('input,textarea'))field.value='';
+  }
+  $('contractMaterialReplaces').replaceChildren();
+  $('hrContractStart').removeAttribute('min');
+  $('hrContractCreate').disabled=false;
 }
+function futureTerms(c){
+  return (c.futureTerms||[]).map(t=>t.effectiveDate+' 生效：'+(t.terminationDate?'终止':t.endDate?'至 '+t.endDate:'无固定期限')).join('；');
+}
+function updateGap(){
+  const min=contractDraft?.parent?.renewalStart,start=$('hrContractStart').value;
+  const days=(Date.parse(start)-Date.parse(min))/86400000;
+  $('hrContractGap').textContent=!min||!start?'':days<0?'期限重叠，请核对开始日':days?'空档 '+days+' 天':'连续续签';
+}
+function beginContract(parent){
+  resetContractDraft();
+  contractDraft={employee:state.hrEmployeeId,parent};
+  $('hrContractForm').hidden=false;
+  $('hrContractTitle').textContent=parent?'办理续签':'补录劳动合同';
+  if(parent){
+    $('hrContractParent').textContent='续签自 '+parent.contractCode+'（'+parent.startDate+' 至 '+parent.effectiveEndDate+'），建议 '+parent.renewalStart+' 接续。'+futureTerms(parent);
+    $('hrContractStart').min=$('hrContractStart').value=parent.renewalStart;
+    updateGap();
+  }
+  $('hrContractForm').scrollIntoView({block:'start'});
+}
+$('hrContractCancel').onclick=resetContractDraft;
+$('hrContractStart').oninput=updateGap;
 const CONTRACT_MATERIAL_LABELS = {signed_contract:'签署原件',legacy_attachment:'历史附件',correction:'补正材料',amendment:'变更协议',termination:'解除/终止材料'};
 const CONTRACT_EVENT_LABELS = {registration_correction:'登记更正',term_amendment:'期限变更',termination:'解除/终止',attachment_correction:'附件补正'};
 function renderHrContracts() {
-  if(!state.hrContracts.length){$('hrContracts').innerHTML='<p class="muted">暂无合同记录。</p>';return;}
-  $('hrContracts').innerHTML=state.hrContracts.map(c=>{
-    const terms=(c.terms||[]), current=terms.length?terms[terms.length-1]:null;
-    const status=current&&current.terminationDate?'已终止':current&&current.openEnded?'无固定期限':(current?('至 '+(current.endDate||'未设置')):'期限未投影');
+  const all=state.hrContracts;
+  const card=c=>{
+    const left=c.daysLeft;
     return `<div class="card">
-      <div><strong>${esc(c.contractCode)}</strong> ｜ ${esc(c.startDate)} 至 ${current?esc(current.endDate||'无固定期限'):esc(c.endDate||'无固定期限')}</div>
-      ${c.renewalOfContractId?`<p class="muted">续签自 ${esc(c.renewalOfContractId)}</p>`:''}
-      <p class="muted">${esc(status)}</p>
+      <div><strong>${esc(c.contractCode)}</strong> ｜ ${esc(c.startDate)} 至 ${esc(c.effectiveEndDate||'无固定期限')}</div>
+      <p>${esc(c.status)} ${c.expiring?'· 即将到期':''} ${left==null?'':left<0?'逾期 '+(-left)+' 天':'剩余 '+left+' 天'} ${esc(c.continuity||'')}</p>
+      ${(c.conflicts||[]).map(w=>`<p class="error">${esc(w)}</p>`).join('')}
+      ${c.previousSummary?`<p>续签自 ${esc(c.previousSummary)}</p>`:''}
+      ${(c.nextSummaries||[]).map(n=>`<p>下一期 ${esc(n)}</p>`).join('')}
+      <div class="muted">${esc(futureTerms(c))}</div>
+      ${c.renewalStart?`<button class="primary" data-renew="${esc(c.id)}">办理续签</button>`:''}
+      ${c.attachments?.length?'':'<p class="error">缺少归档材料，请补正</p>'}
+      <details><summary>条款、材料与记录</summary>
       <div class="muted">补充条款：</div>
       <div class="grid2">${CONTRACT_SUPPLEMENTS.map(([key,label])=>`<div><strong>${esc(label)}：</strong>${esc(c.supplements&&c.supplements[key]!=null&&c.supplements[key]!==''?c.supplements[key]:'未设置')}</div>`).join('')}</div>
       <div class="muted">材料：</div>
       ${(c.attachments||[]).map(a=>`<div class="row"><span>${esc(CONTRACT_MATERIAL_LABELS[a.materialType]||a.materialType||'附件')}：${esc(a.fileName)}（${Math.ceil((a.byteSize||0)/1024)} KiB）${a.effectiveDate?'，生效 '+esc(a.effectiveDate):''}</span><button class="ghost" data-hr-download="${esc(a.id)}" data-hr-file="${esc(a.fileName)}">下载</button></div>`).join('')||'<p class="muted">暂无材料。</p>'}
       ${(c.events||[]).length?`<div class="muted">历史：${(c.events||[]).map(e=>esc(`${CONTRACT_EVENT_LABELS[e.eventType]||e.eventType}（${e.reason}，${e.effectiveDate||e.createdAt}）`)).join('；')}</div>`:''}
-      <div class="row"><button class="ghost" data-hr-correction="${esc(c.id)}">登记更正</button><button class="ghost" data-hr-material="${esc(c.id)}">补正/变更/终止</button></div>
-    </div>`;}).join('');
+      </details><details><summary>更多</summary><div class="row">
+        <button class="ghost" data-hr-correction="${esc(c.id)}">登记更正</button>
+        ${[['correction','附件补正'],...(c.canAmend?[['amendment','变更协议']]:[]),...(c.canTerminate?[['termination','解除或终止']]:[])].map(([type,label])=>`<button class="ghost" data-hr-material="${esc(c.id)}" data-type="${type}">${label}</button>`).join('')}
+      </div></details>
+    </div>`;};
+  const current=all.filter(c=>c.status==='生效中');
+  const upcoming=all.filter(c=>c.status==='待生效');
+  const recent=!current.length&&all.find(c=>c.renewalStart);
+  const history=all.filter(c=>!current.includes(c)&&!upcoming.includes(c)&&c!==recent).reverse();
+  $('hrContracts').innerHTML=(!all.length&&state.hrEmployee.active?'<button id="registerContract" class="primary">补录劳动合同</button>':'')+
+    (current.length?(current.length>1?'<h4>期限冲突，待核对</h4>':'<h4>当前合同</h4>')+current.map(card).join(''):'<p>暂无生效合同</p>')+
+    (recent?'<h4>最近到期</h4>'+card(recent):'')+
+    (upcoming.length?'<h4>待生效</h4>'+upcoming.map(card).join(''):'')+
+    (history.length?`<details><summary>历史合同（${history.length}）</summary>${history.map(card).join('')}</details>`:'');
+  if($('registerContract'))$('registerContract').onclick=()=>beginContract(null);
+  document.querySelectorAll('[data-renew]').forEach(b=>b.onclick=()=>beginContract(all.find(c=>c.id===b.dataset.renew)));
   document.querySelectorAll('[data-hr-download]').forEach(button=>button.onclick=()=>downloadHrAttachment(button.dataset.hrDownload,button.dataset.hrFile));
   document.querySelectorAll('[data-hr-correction]').forEach(button=>button.onclick=()=>openContractCorrection(button.dataset.hrCorrection));
-  document.querySelectorAll('[data-hr-material]').forEach(button=>button.onclick=()=>openContractMaterial(button.dataset.hrMaterial));
+  document.querySelectorAll('[data-hr-material]').forEach(button=>button.onclick=()=>openContractMaterial(button.dataset.hrMaterial,button.dataset.type));
 }
 async function saveHrDuties() {
   const employee=state.hrEmployee,id=state.hrEmployeeId;
@@ -394,41 +443,67 @@ async function saveHrDuties() {
   }
 }
 async function previewHrContract() {
+  const draft=contractDraft;
+  if(!draft)return;
+  const ticket=Symbol();
+  draft.ticket=ticket;
+  const current=()=>contractDraft===draft&&draft.ticket===ticket;
   const file=$('hrContractFile').files&&$('hrContractFile').files[0];
   if(!file){$('hrContractStatus').textContent='请先选择合同 DOCX 或 PDF。';return;}
   const form=new FormData();form.append('file',file);
   $('hrContractStatus').textContent='正在读取合同字段…';
   try{
     const result=(await multipartPost('/hr/contracts/preview',form)).body;
+    if(!current())return;
     clearRecognitionValues(state.hrContractPreview);
     const {conflicts,filled}=fillRecognition(result.fields||{},HR_CONTRACT_RECOGNITION_IDS);
     state.hrContractPreview={fields:result.fields||{},mediaType:result.mediaType,sha256:result.sha256,filled};
+    updateGap();
+    $('hrContractSigned').checked=false;
     $('hrContractStatus').textContent=conflicts.length
       ? '识别结果与已填写内容不一致：'+conflicts.join('、')+'，请核对后重新选择文件或修正。'
-      : '合同字段及补充条款已识别，请核对后归档。';
-  }catch(error){$('hrContractStatus').textContent=safeAdminMessage(error);}
+      : result.mediaType==='application/pdf'?'请按扫描件手动核对编号、期限和补充条款。':'合同字段及补充条款已识别，请核对后归档。';
+  }catch(error){if(current())$('hrContractStatus').textContent=safeAdminMessage(error);}
 }
 async function createHrContract() {
   const id=state.hrEmployeeId;
-  if(!state.hrEmployee||!id)return;
+  const draft=contractDraft;
+  if(!state.hrEmployee||draft?.employee!==id||!id)return;
   const instance=hrDetailInstance,epoch=state.epoch||0;
   $('hrContractError').textContent='';
   const code=$('hrContractCode').value.trim(), start=$('hrContractStart').value, end=$('hrContractEnd').value;
   if(!code||!start){$('hrContractError').textContent='请填写合同标识和开始日期。';return;}
+  if(draft.parent && start<draft.parent.renewalStart)return $('hrContractError').textContent='期限重叠，请核对开始日';
+  if(end && end<start)return $('hrContractError').textContent='截止日期不能早于开始日期';
   if(!$('hrContractSigned').checked){$('hrContractError').textContent='请确认已核对并归档双方签署的 DOCX/PDF。';return;}
   if(!$('hrContractFile').files||!$('hrContractFile').files[0]){$('hrContractError').textContent='请选择已签劳动合同 DOCX 或 PDF。';return;}
-  const payload={contractCode:code,startDate:start,endDate:end||null,renewalOfContractId:$('hrContractRenewal').value||null,signedConfirmed:true,
+  const preview=state.hrContractPreview;
+  if(preview && preview.mediaType!=='application/pdf'){
+    const normalize=value=>String(value||'').trim().replace(/\s+/g,' ');
+    const conflicts=Object.entries(HR_CONTRACT_RECOGNITION_IDS)
+      .filter(([key,field])=>normalize(preview.fields[key]) &&
+        normalize(preview.fields[key])!==normalize($(field).value))
+      .map(([key])=>RECOGNITION_LABELS[key]);
+    if(conflicts.length){
+      $('hrContractError').textContent='与签署件不一致：'+conflicts.join('、')+'，请按原件修正或重新选择文件。';
+      return;
+    }
+    $('hrContractStatus').textContent='已核对识别字段。';
+  }
+  const payload={contractCode:code,startDate:start,endDate:end||null,renewalOfContractId:draft.parent?.id||null,renewalOfRowVersion:draft.parent?.rowVersion,signedConfirmed:true,
     ...Object.fromEntries(CONTRACT_SUPPLEMENTS.map(([key])=>[key,$(HR_CONTRACT_RECOGNITION_IDS[key]).value.trim()||null]))};
   const form=new FormData();form.append('payload',new Blob([JSON.stringify(payload)],{type:'application/json'}));form.append('file',$('hrContractFile').files[0]);
   $('hrContractCreate').disabled=true;
   try {
     await multipartPost('/hr/employees/'+id+'/contracts',form,{key:newKey()});
     if(!hrDetailIsCurrent(instance,epoch,id))return;
+    if(draft!==contractDraft)return;
+    resetContractDraft();
     ok('合同与签署文件已归档');
     await openHrEmployee(id,instance);
   } catch(error) {
-    if(hrDetailIsCurrent(instance,epoch,id))$('hrContractError').textContent=safeAdminMessage(error);
-  } finally {$('hrContractCreate').disabled=false;}
+    if(draft===contractDraft&&hrDetailIsCurrent(instance,epoch,id))$('hrContractError').textContent=safeAdminMessage(error);
+  } finally {if(draft===contractDraft)$('hrContractCreate').disabled=false;}
 }
 function openContractCorrection(contractId) {
   const contract=state.hrContracts.find(c=>c.id===contractId);if(!contract)return;
@@ -456,10 +531,11 @@ async function saveContractCorrection() {
     if(hrDetailIsCurrent(instance,epoch,state.hrEmployeeId)){ok('合同登记已更正并留痕');await openHrEmployee(state.hrEmployeeId,instance);}
   } catch(error){$('contractCorrectionError').textContent=safeAdminMessage(error);}
 }
-function openContractMaterial(contractId) {
+function openContractMaterial(contractId,type) {
   const contract=state.hrContracts.find(c=>c.id===contractId);if(!contract)return;
   $('contractMaterialId').value=contractId;
-  $('contractMaterialType').value='correction';
+  $('contractMaterialType').value=type;
+  $('contractMaterialType').disabled=true;
   $('contractMaterialEffective').value='';
   $('contractMaterialReason').value='';
   $('contractMaterialEnd').value='';
@@ -618,6 +694,8 @@ $('hrContractCreate').onclick=createHrContract;
 $('hrContractTemplate').onclick=downloadTemplate;
 $('hrContractPreview').onclick=previewHrContract;
 $('hrContractFile').onchange=()=>{
+  if(contractDraft)contractDraft.ticket=null;
+  $('hrContractSigned').checked=false;
   const hadPreview=!!state.hrContractPreview;
   if(hadPreview){clearRecognitionValues(state.hrContractPreview);state.hrContractPreview=null;$('hrContractSigned').checked=false;}
   $('hrContractStatus').textContent=hadPreview?'已更换合同文件，旧识别结果已清除，请重新识别并核对。':'已选择文件，请识别并核对合同字段。';

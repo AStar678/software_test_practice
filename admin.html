@@ -177,8 +177,8 @@
       <div class="row"><button class="primary" id="hrDutiesSave">保存职责说明</button></div>
       <h3>劳动合同</h3>
       <div id="hrContracts"></div>
-      <div class="card">
-        <h3>登记合同</h3>
+      <div class="card" id="hrContractForm" hidden>
+        <h3 id="hrContractTitle"></h3><p id="hrContractParent"></p>
         <div class="row">
           <button type="button" class="ghost" id="hrContractTemplate">下载合同模板（DOCX）</button>
           <input id="hrContractFile" type="file" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
@@ -189,7 +189,7 @@
           <div><label for="hrContractCode">合同标识</label><input id="hrContractCode" maxlength="100"></div>
           <div><label for="hrContractStart">开始日期</label><input id="hrContractStart" type="date"></div>
           <div><label for="hrContractEnd">截止日期（不填表示无固定期限）</label><input id="hrContractEnd" type="date"></div>
-          <div><label for="hrContractRenewal">续签自</label><select id="hrContractRenewal"><option value="">新合同</option></select></div>
+          <div id="hrContractGap" aria-live="polite"></div>
         </div>
         <h4>合同补充条款（按实际签署合同核对）</h4>
         <div class="grid2">
@@ -210,7 +210,7 @@
         </div>
         <label><input id="hrContractSigned" type="checkbox"> 已核对登记资料，并确认该 DOCX/PDF 是双方签署的劳动合同</label>
         <div class="error" id="hrContractError" role="alert"></div>
-        <div class="row"><button class="primary" id="hrContractCreate">归档合同</button></div>
+        <div class="row"><button class="primary" id="hrContractCreate">归档合同</button><button class="ghost" id="hrContractCancel">取消</button></div>
       </div>
     </section>
 
@@ -333,7 +333,7 @@
   <label for="oTeam">团队</label><select id="oTeam"><option value="">请选择团队</option></select>
   <label for="oPosition">展示职位</label><select id="oPosition"><option value="">请选择展示职位</option></select>
   <p class="muted">负责人位置已被占用、创始人交接或需要同时调整其他人员时，请到组织调整办理。</p>
-  <div class="row"><button class="primary" id="onboardingSave">创建账号并归档合同</button><button class="ghost" id="onboardingCancel">取消</button></div>
+  <div class="row"><button class="primary" id="onboardingSave">创建账号并归档合同</button><button class="ghost" id="hrContractCancel">取消</button><button class="ghost" id="onboardingCancel">取消</button></div>
   <div class="error" id="onboardingError" role="alert"></div>
 </dialog>
 

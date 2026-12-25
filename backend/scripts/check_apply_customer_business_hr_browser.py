@@ -11,7 +11,7 @@ from pathlib import Path
 from fixed_model_fixture import Fixture, PASSWORD
 from migration_precheck import BASE
 
-AUDIT = BASE.parent / 'audit/add-customer-business-and-hr-workspaces'
+AUDIT = BASE / '.runtime'
 OUTPUT = AUDIT / 'hr-browser.json'
 NODE_LOG = AUDIT / 'hr-browser-node.log'
 SERVICE_LOG = AUDIT / 'hr-browser-service.log'
@@ -45,6 +45,8 @@ def main() -> int:
                 'hrId': employee_id,
                 'otherName': 'alpha-two-employee',
                 'otherId': other_id,
+                'archiveEmployees': {'registration': f.identities['beta-one-employee']['id'],
+                                     'renewal': f.identities['beta-two-employee']['id']},
                 'secondPositionId': second_position,
                 'start': (today - dt.timedelta(days=100)).isoformat(),
                 'end': (today + dt.timedelta(days=20)).isoformat(),
@@ -55,7 +57,7 @@ def main() -> int:
                 'positionId': 'fixture-company-title',
             }
             env = {**os.environ, 'PANDORA_CUSTOMER_HR_BROWSER': json.dumps(payload)}
-            env.setdefault('CHROME_BIN', '/usr/bin/google-chrome')
+            env.setdefault('CHROME_BIN', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' if Path('/Applications/Google Chrome.app').exists() else '/usr/bin/google-chrome')
             result = subprocess.run(['node', str(BASE / 'scripts/check_apply_customer_business_hr_browser.js')],
                                     env=env, capture_output=True, text=True)
             NODE_LOG.write_text(result.stdout + result.stderr)

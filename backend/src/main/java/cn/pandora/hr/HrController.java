@@ -116,10 +116,11 @@ public class HrController {
                                              @RequestHeader(value="Idempotency-Key", required=false) String key) throws IOException {
         Map<String,Object> body = new LinkedHashMap<>(payload);
         body.put("fileSha256", sha256(file.getBytes()));
-        return writes.run(actor, key, "POST /hr/employees/" + id + "/contracts", body, null,
+        var saved = writes.run(actor, key, "POST /hr/employees/" + id + "/contracts", body, null,
                 ModuleWrites.Module.HR,
                 () -> hr.requireEmployee(actor, id),
-                () -> hr.createContractWithPdf(actor, id, payload, file));
+                () -> Map.of("id",hr.createContractWithPdf(actor, id, payload, file).get("id")));
+        return hr.contract(actor, saved.get("id").toString());
     }
 
     @GetMapping("/contracts/{id}")
@@ -132,10 +133,11 @@ public class HrController {
                                               @RequestHeader(value="Idempotency-Key", required=false) String key,
                                               @RequestHeader(value="If-Match", required=false) String match,
                                               @RequestBody Map<String,Object> input) {
-        return writes.run(actor, key, "POST /hr/contracts/" + id + "/corrections", input, match,
+        var saved = writes.run(actor, key, "POST /hr/contracts/" + id + "/corrections", input, match,
                 ModuleWrites.Module.HR,
                 () -> hr.requireContract(actor, id),
-                () -> hr.correctContract(actor, id, match, input));
+                () -> Map.of("id",hr.correctContract(actor, id, match, input).get("id")));
+        return hr.contract(actor, saved.get("id").toString());
     }
 
     @PostMapping(value="/contracts/{id}/materials", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -146,10 +148,11 @@ public class HrController {
                                           @RequestHeader(value="If-Match", required=false) String match) throws IOException {
         Map<String,Object> body = new LinkedHashMap<>(payload);
         body.put("fileSha256", sha256(file.getBytes()));
-        return writes.run(actor, key, "POST /hr/contracts/" + id + "/materials", body, match,
+        var saved = writes.run(actor, key, "POST /hr/contracts/" + id + "/materials", body, match,
                 ModuleWrites.Module.HR,
                 () -> hr.requireContract(actor, id),
-                () -> hr.addMaterial(actor, id, match, payload, file));
+                () -> Map.of("id",hr.addMaterial(actor, id, match, payload, file).get("id")));
+        return hr.contract(actor, saved.get("id").toString());
     }
 
     @PatchMapping("/contracts/{id}")

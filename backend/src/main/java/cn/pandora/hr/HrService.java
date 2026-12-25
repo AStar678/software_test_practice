@@ -117,15 +117,22 @@ public class HrService {
     @Transactional(readOnly=true, isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> contracts(Actor actor, String employeeId) {
         access.require(actor);
-        employeeRow(actor.organizationId(), employeeId);
+        var employee = employeeRow(actor.organizationId(), employeeId);
         var items = contractRows(actor.organizationId(), employeeId);
-        return Map.of("items", items);
+        boolean active = Boolean.TRUE.equals(employee.get("active")) || "1".equals(s(employee,"active"));
+        describe(actor,new Records(active,items.stream().map(ContractTimeline::of).toList()));
+        return Map.of("items", items,"canRegister",active && items.isEmpty());
     }
 
     @Transactional(readOnly=true, isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> contract(Actor actor, String id) {
         access.require(actor);
-        return contractRow(actor.organizationId(), id);
+        var row = contractRow(actor.organizationId(),id);
+        var data = records(actor.organizationId(),s(row,"employeeId"),false);
+        describe(actor,data);
+        var view = data.find(id).row();
+        view.putAll(row);
+        return view;
     }
 
     public void requireContract(Actor actor, String contractId) {
@@ -133,30 +140,110 @@ public class HrService {
         contractRow(actor.organizationId(), contractId);
     }
 
-    public Map<String,Object> createContract(Actor actor, String employeeId, Map<String,Object> input) {
-        access.require(actor);
-        allowed(input, Set.of("contractCode","startDate","endDate","renewalOfContractId"));
-        employeeRow(actor.organizationId(), employeeId);
-        String code = requiredText(input.get("contractCode"), "合同标识", 100);
-        LocalDate start = dateValue(input.get("startDate"), "开始日期");
-        LocalDate end = input.get("endDate") == null ? null : dateValue(input.get("endDate"), "截止日期");
-        if (end != null && end.isBefore(start)) throw invalid("截止日期不能早于开始日期");
-        String renewal = optionalId(input.get("renewalOfContractId"), "续签关系");
-        if (renewal != null) {
-            var previous = contractRow(actor.organizationId(), renewal);
-            if (!employeeId.equals(s(previous, "employeeId"))) throw invalid("续签只能引用同一员工的合同");
+    private record Records(boolean active, List<ContractTimeline> items) {
+        ContractTimeline find(String id) {
+            return items.stream().filter(c -> c.id().equals(id)).findFirst()
+                    .orElseThrow(() -> invalid("请刷新后选择同一员工的合同"));
         }
-        String id = Db.id();
-        db.update("INSERT INTO hr_contracts(id,organization_id,employee_id,contract_code,start_date,end_date,"
-                        + "renewal_of_contract_id,created_by) VALUES(?,?,?,?,?,?,?,?)",
-                id, actor.organizationId(), employeeId, code, Date.valueOf(start),
-                end == null ? null : Date.valueOf(end), renewal, actor.id());
-        audit(actor, employeeId, id, "hr.contract.created", Map.of("contractCode", code, "startDate", start.toString(),
-                "endDate", end == null ? "" : end.toString(), "renewalOfContractId", Objects.toString(renewal, "")));
-        return contract(actor, id);
+        ContractTimeline renewable(LocalDate day) {
+            if (!active || !ContractTimeline.conflicts(items).isEmpty()) return null;
+            var last = items.stream().filter(c -> !c.start().isAfter(day))
+                    .max(Comparator.comparing(ContractTimeline::start)).orElse(null);
+            if (last==null || last.nextStart()==null || last.terms().stream()
+                    .filter(t -> !ContractTimeline.date(t,"effectiveDate").isAfter(day))
+                    .reduce((a,b) -> b).map(t -> t.get("endDate")==null).orElse(true)
+                    || items.stream().anyMatch(c -> last.id().equals(c.previous())))
+                return null;
+            return last;
+        }
     }
 
-    /** New contracts and renewals always carry a signed PDF and atomically create the term projection. */
+    private Records records(String org, String employee, boolean lock) {
+        String suffix = lock ? " FOR UPDATE" : "";
+        var user = db.one("SELECT active+0 AS employed FROM users WHERE organization_id=? AND id=?"+suffix,org,employee);
+        var rows = db.list("SELECT id,employee_id,contract_code,start_date,end_date,renewal_of_contract_id,row_version "
+                +"FROM hr_contracts WHERE organization_id=? AND employee_id=? ORDER BY id"+suffix,org,employee);
+        for (var row : rows) row.put("terms",db.list("SELECT id,effective_date,end_date,open_ended,termination_date FROM hr_contract_terms WHERE organization_id=? "
+                +"AND contract_id=? ORDER BY effective_date,id"+suffix,org,row.get("id")));
+        return new Records(n(user,"employed")==1,rows.stream().map(ContractTimeline::of).toList());
+    }
+
+    private Records lockForChange(Actor actor,String id) {
+        var row = db.one("SELECT employee_id FROM hr_contracts WHERE organization_id=? AND id=?",actor.organizationId(),id);
+        return records(actor.organizationId(),s(row,"employeeId"),true);
+    }
+
+    private void checkResult(Actor actor,String employee,Records before,boolean repair) {
+        var after = records(actor.organizationId(),employee,true);
+        var old = ContractTimeline.conflicts(before.items);
+        var current = ContractTimeline.conflicts(after.items);
+        if (!current.isEmpty() && (!repair || current.equals(old) || current.stream().anyMatch(c ->
+                old.stream().noneMatch(o -> o.left().equals(c.left()) && o.right().equals(c.right())
+                        && o.span().contains(c.span())))))
+            throw invalid("合同期限重叠，请核对前后合同日期并按原件更正");
+        for (var c : after.items) {
+            if (c.previous()==null) continue;
+            var parent = after.find(c.previous());
+            if (!c.start().isAfter(parent.start()) || (parent.termination()==null && !parent.spans().isEmpty()
+                    && (parent.nextStart()==null || c.start().isBefore(parent.nextStart()))
+                    && current.isEmpty())) throw invalid("续签顺序错误，请核对前件截止日");
+        }
+    }
+
+    private String summary(ContractTimeline c) {
+        return s(c.row(),"contractCode")+"（"+c.start()+" 至 "+Objects.toString(c.row().get("effectiveEndDate"),"无固定期限")+"）";
+    }
+
+    private void describe(Actor actor, Records records) {
+        var day = today(actor);
+        var renewable = records.renewable(day);
+        var conflicts = ContractTimeline.conflicts(records.items);
+        for (var c : records.items) {
+            var row = c.row();
+            var terms = c.terms();
+            var asOf = c.termination()!=null && c.termination().isBefore(day) ? c.termination() : day;
+            var selected = terms.stream().filter(t -> !ContractTimeline.date(t,"effectiveDate").isAfter(asOf))
+                    .reduce((a,b) -> b).orElse(terms.isEmpty()?row:terms.getFirst());
+            var end = ContractTimeline.date(selected,"endDate");
+            row.put("effectiveEndDate",end);
+            row.put("futureTerms",terms.stream().filter(t -> ContractTimeline.date(t,"effectiveDate").isAfter(day)
+                    && (c.termination()==null || !ContractTimeline.date(t,"effectiveDate").isAfter(c.termination()))).toList());
+            String status = c.termination()!=null && !day.isBefore(c.termination()) ? "已终止" :
+                    c.start().isAfter(day) ? "待生效" : c.covers(day) ? "生效中" : "已到期";
+            row.put("status",status);
+            if (end!=null && !status.equals("已终止")) {
+                long left = ChronoUnit.DAYS.between(day,end);
+                row.put("daysLeft",left);
+                row.put("expiring",status.equals("生效中") && left<=defaultWarningDays);
+            }
+            row.put("canAmend",records.active && c.termination()==null);
+            row.put("canTerminate",c.termination()==null);
+            if (c==renewable) row.put("renewalStart",c.nextStart());
+        }
+        for (var c : records.items) {
+            var row = c.row();
+            var warnings = new ArrayList<String>();
+            for (var pair : conflicts) {
+                if (!pair.left().equals(c.id()) && !pair.right().equals(c.id())) continue;
+                var other = records.find(pair.left().equals(c.id())?pair.right():pair.left());
+                var range = pair.span();
+                warnings.add("与 "+summary(other)+" 期限重叠（"+range.from()+" 至 "
+                        +(range.to().equals(LocalDate.MAX)?"无固定期限":range.to())+"），请按原件核对更正");
+            }
+            row.put("conflicts",warnings);
+            if (c.previous()!=null) row.put("previousSummary",records.items.stream().filter(p -> p.id().equals(c.previous()))
+                    .map(this::summary).findFirst().orElse("关联缺失，请核对"));
+            var next = records.items.stream().filter(n -> c.id().equals(n.previous())).toList();
+            row.put("nextSummaries",next.stream().map(this::summary).toList());
+            if (next.size()==1 && c.nextStart()!=null) {
+                var child = next.getFirst();
+                long gap = ChronoUnit.DAYS.between(c.nextStart(),child.start());
+                row.put("continuity",gap>0 ? "空档 "+gap+" 天" : gap==0 && child.covers(child.start()) ? "已连续续签" : "请核对续签关系");
+            }
+        }
+    }
+
+    /** New contracts and renewals always carry a signed DOCX or PDF and atomically create the term projection. */
     public Map<String,Object> createContractWithPdf(Actor actor, String employeeId, Map<String,Object> input,
                                                     MultipartFile file) {
         access.require(actor);
@@ -172,7 +259,7 @@ public class HrService {
     private Map<String,Object> createContractInternal(Actor actor, String employeeId, Map<String,Object> input,
                                                       MultipartFile file) {
         Set<String> contractFields = new LinkedHashSet<>(Set.of(
-                "contractCode", "startDate", "endDate", "renewalOfContractId", "signedConfirmed", "termType"));
+                "contractCode", "startDate", "endDate", "renewalOfContractId", "signedConfirmed", "termType", "renewalOfRowVersion"));
         contractFields.addAll(HrContractPdfService.SUPPLEMENT_FIELDS);
         allowed(input, contractFields);
         employeeRow(actor.organizationId(), employeeId);
@@ -182,12 +269,23 @@ public class HrService {
         LocalDate end = input.get("endDate") == null ? null : dateValue(input.get("endDate"), "截止日期");
         if (end != null && end.isBefore(start)) throw invalid("截止日期不能早于开始日期");
         String renewal = optionalId(input.get("renewalOfContractId"), "续签关系");
-        if (renewal != null) {
-            var previous = contractRow(actor.organizationId(), renewal);
-            if (!employeeId.equals(s(previous, "employeeId"))) throw invalid("续签只能引用同一员工的合同");
-        }
         HrContractPdfService.Parsed parsed = pdf.parse(file);
-        pdf.requireMatching(parsed, input);
+        if (HrContractPdfService.DOCX_MEDIA_TYPE.equals(parsed.mediaType())) {
+            // Missing endDate means an open term, even if the client omitted the key.
+            var submitted = new LinkedHashMap<>(input);
+            submitted.put("endDate", end);
+            pdf.requireMatching(parsed, submitted);
+        }
+        var locked = records(actor.organizationId(),employeeId,true);
+        if (!locked.active) throw invalid("离职员工仅可维护历史资料");
+        if (renewal==null && !locked.items.isEmpty()) throw invalid("已有合同，请刷新后从原合同办理续签");
+        if (renewal!=null) {
+            var parent = locked.find(renewal);
+            if (!Long.toString(n(parent.row(),"rowVersion")).equals(s(input,"renewalOfRowVersion")))
+                throw invalid("前件版本缺失或已变化，请刷新后重新核对");
+            if (locked.renewable(today(actor))!=parent) throw invalid("前件不可续签，请刷新并核对合同状态和期限冲突");
+            if (start.isBefore(parent.nextStart())) throw invalid("合同期限重叠，请从 "+parent.nextStart()+" 或之后开始");
+        }
         String id = Db.id();
         db.update("INSERT INTO hr_contracts(id,organization_id,employee_id,contract_code,start_date,end_date,"
                         + "renewal_of_contract_id,created_by) VALUES(?,?,?,?,?,?,?,?)",
@@ -198,6 +296,7 @@ public class HrService {
                         + "VALUES(?,?,?,?,?,?,?)", actor.organizationId(), Db.id(), id, employeeId,
                 Date.valueOf(start), end == null ? null : Date.valueOf(end), end == null);
         insertSupplements(actor, id, employeeId, input, parsed);
+        checkResult(actor,employeeId,locked,false);
         audit(actor, employeeId, id, "hr.contract.created", Map.of("contractCode", code,
                 "startDate", start.toString(), "endDate", end == null ? "" : end.toString(),
                 "renewalOfContractId", Objects.toString(renewal, ""),
@@ -210,9 +309,8 @@ public class HrService {
         access.require(actor);
         allowed(input, Set.of("reason","contractCode","startDate","endDate"));
         String reason = requiredText(input.get("reason"), "更正原因", 500);
-        var current = db.one("SELECT * FROM hr_contracts WHERE organization_id=? AND id=? FOR UPDATE",
-                actor.organizationId(), id);
-        if (current == null) throw new ApiException(404, "NOT_FOUND", "合同不存在");
+        var locked = lockForChange(actor,id);
+        var current = locked.find(id).row();
         Writes.checkVersion(match, n(current, "rowVersion"));
         String code = input.containsKey("contractCode") ? requiredText(input.get("contractCode"), "合同标识", 100)
                 : s(current, "contractCode");
@@ -223,6 +321,9 @@ public class HrService {
                 : (current.get("endDate") == null ? null : LocalDate.parse(s(current, "endDate")));
         if (end != null && end.isBefore(start)) throw invalid("截止日期不能早于开始日期");
         String employeeId = s(current, "employeeId");
+        var versions = locked.find(id).terms();
+        if (versions.size()>1 && !start.isBefore(ContractTimeline.date(versions.get(1),"effectiveDate")))
+            throw invalid("开始日必须早于后续协议");
         Map<String,Object> before = Map.of("contractCode", s(current, "contractCode"),
                 "startDate", s(current, "startDate"), "endDate", Objects.toString(current.get("endDate"), ""));
         Map<String,Object> after = new LinkedHashMap<>();
@@ -232,18 +333,41 @@ public class HrService {
         db.update("UPDATE hr_contracts SET contract_code=?,start_date=?,end_date=?,row_version=row_version+1,"
                         + "updated_at=UTC_TIMESTAMP(6) WHERE organization_id=? AND id=?",
                 code, Date.valueOf(start), end == null ? null : Date.valueOf(end), actor.organizationId(), id);
-        db.update("UPDATE hr_contract_terms SET effective_date=?,end_date=?,open_ended=?,row_version=row_version+1,"
-                        + "updated_at=UTC_TIMESTAMP(6) WHERE organization_id=? AND contract_id=? "
-                        + "AND effective_date=(SELECT * FROM (SELECT MIN(effective_date) FROM hr_contract_terms "
-                        + "WHERE organization_id=? AND contract_id=?) AS first_term)",
-                Date.valueOf(start), end == null ? null : Date.valueOf(end), end == null,
-                actor.organizationId(), id, actor.organizationId(), id);
+        if (!start.equals(ContractTimeline.date(current,"startDate"))
+                || !Objects.equals(end, ContractTimeline.date(current,"endDate"))) {
+            correctRegistrationTerm(actor.organizationId(), employeeId, id, versions, start, end);
+        }
         db.update("INSERT INTO hr_contract_events(organization_id,id,contract_id,employee_id,event_type,reason,"
                         + "before_json,after_json,created_by) VALUES(?,?,?,?,?,?,?,?,?)",
                 actor.organizationId(), Db.id(), id, employeeId, "registration_correction", reason,
                 db.json(before), db.json(after), actor.id());
+        checkResult(actor,employeeId,locked,true);
         audit(actor, employeeId, id, "hr.contract.corrected", Map.of("reason", reason, "fields", input.keySet()));
         return contract(actor, id);
+    }
+
+    private void correctRegistrationTerm(String org, String employee, String id, List<Map<String,Object>> versions,
+                                         LocalDate start, LocalDate end) {
+        // A signed agreement can occupy the original registration's unique effective-date row.
+        // Preserve its date and terms. An earlier start needs a separate initial interval.
+        var first = versions.isEmpty() ? null : versions.getFirst();
+        var effective = first == null ? null : ContractTimeline.date(first, "effectiveDate");
+        var until = end == null ? null : Date.valueOf(end);
+        if (first != null) {
+            boolean signed = first.get("terminationDate") != null || db.find(
+                    "SELECT id FROM hr_contract_events WHERE organization_id=? AND contract_id=? "
+                    + "AND event_type='term_amendment' AND effective_date=? LIMIT 1",
+                    org, id, Date.valueOf(effective)) != null;
+            if (!signed) {
+                db.update("UPDATE hr_contract_terms SET effective_date=?,end_date=?,open_ended=?,row_version=row_version+1,"
+                                + "updated_at=UTC_TIMESTAMP(6) WHERE organization_id=? AND contract_id=? AND id=?",
+                        Date.valueOf(start), until, end == null, org, id, first.get("id"));
+                return;
+            }
+            if (!start.isBefore(effective)) return;
+        }
+        db.update("INSERT INTO hr_contract_terms(organization_id,id,contract_id,employee_id,effective_date,end_date,open_ended) "
+                        + "VALUES(?,?,?,?,?,?,?)", org, Db.id(), id, employee, Date.valueOf(start), until, end == null);
     }
 
     public Map<String,Object> addMaterial(Actor actor, String contractId, String match, Map<String,Object> input,
@@ -254,9 +378,11 @@ public class HrService {
         if (!Set.of("correction","amendment","termination").contains(type))
             throw invalid("材料类型无效");
         String reason = requiredText(input.get("reason"), "材料原因", 500);
-        var contract = db.one("SELECT * FROM hr_contracts WHERE organization_id=? AND id=? FOR UPDATE",
-                actor.organizationId(), contractId);
-        if (contract == null) throw new ApiException(404, "NOT_FOUND", "合同不存在");
+        var locked = lockForChange(actor,contractId);
+        var target = locked.find(contractId);
+        var contract = target.row();
+        if (!type.equals("correction") && target.termination()!=null) throw invalid("合同已有终止记录，请核对");
+        if (type.equals("amendment") && !locked.active) throw invalid("离职后仅可维护历史材料");
         Writes.checkVersion(match, n(contract, "rowVersion"));
         LocalDate effective = input.get("effectiveDate") == null ? null
                 : dateValue(input.get("effectiveDate"), "生效日期");
@@ -269,6 +395,9 @@ public class HrService {
             if (newEnd != null && newEnd.isBefore(effective)) throw invalid("新截止日期不能早于生效日期");
         }
         if (type.equals("termination") && effective == null) throw invalid("解除或终止须填写生效日期");
+        if (effective!=null && !type.equals("correction") && effective.isBefore(target.start()))
+            throw invalid("生效日期不能早于合同开始日");
+        if (openEnded && newEnd!=null) throw invalid("无固定期限请清空截止日期");
         String replaces = optionalId(input.get("replacesAttachmentId"), "被补正材料");
         if (replaces != null) {
             var old = db.find("SELECT id FROM hr_contract_attachments WHERE organization_id=? AND contract_id=? AND id=?",
@@ -313,12 +442,13 @@ public class HrService {
             if (updated == 0) {
                 db.update("INSERT INTO hr_contract_terms(organization_id,id,contract_id,employee_id,effective_date,"
                                 + "end_date,open_ended,termination_date,termination_reason) "
-                                + "SELECT ?,?,?,?,?,end_date,open_ended,?,? FROM hr_contract_terms "
-                                + "WHERE organization_id=? AND contract_id=? ORDER BY effective_date DESC LIMIT 1",
+                                + "SELECT ?,?,?,?,?,IF(end_date<?,NULL,end_date),IF(end_date<?,1,open_ended),?,? FROM hr_contract_terms "
+                                + "WHERE organization_id=? AND contract_id=? AND effective_date<=? ORDER BY effective_date DESC LIMIT 1",
                         actor.organizationId(), Db.id(), contractId, employeeId, Date.valueOf(effective),
-                        Date.valueOf(effective), reason, actor.organizationId(), contractId);
+                        Date.valueOf(effective), Date.valueOf(effective), Date.valueOf(effective), reason, actor.organizationId(), contractId, Date.valueOf(effective));
             }
         }
+        if (!type.equals("correction")) checkResult(actor,employeeId,locked,type.equals("termination"));
         audit(actor, employeeId, contractId, "hr.contract.material_added",
                 Map.of("materialType", type, "reason", reason, "attachmentId", attachmentId));
         return contract(actor, contractId);
@@ -335,60 +465,6 @@ public class HrService {
                 effectiveDate == null ? null : Date.valueOf(effectiveDate), reason, replacesAttachmentId,
                 parsed.byteSize(), parsed.sha256(), parsed.content(), actor.id());
         return id;
-    }
-
-    public Map<String,Object> updateContract(Actor actor, String id, String match, Map<String,Object> input) {
-        access.require(actor);
-        allowed(input, Set.of("contractCode","startDate","endDate","renewalOfContractId"));
-        var current = db.one("SELECT * FROM hr_contracts WHERE organization_id=? AND id=?", actor.organizationId(), id);
-        Writes.checkVersion(match, n(current, "rowVersion"));
-        String employeeId = s(current, "employeeId");
-        String code = input.containsKey("contractCode") ? requiredText(input.get("contractCode"), "合同标识", 100) : s(current, "contractCode");
-        LocalDate start = input.containsKey("startDate") ? dateValue(input.get("startDate"), "开始日期") : LocalDate.parse(s(current, "startDate"));
-        LocalDate end = input.containsKey("endDate")
-                ? (input.get("endDate") == null ? null : dateValue(input.get("endDate"), "截止日期"))
-                : (current.get("endDate") == null ? null : LocalDate.parse(s(current, "endDate")));
-        if (end != null && end.isBefore(start)) throw invalid("截止日期不能早于开始日期");
-        String renewal = input.containsKey("renewalOfContractId")
-                ? optionalId(input.get("renewalOfContractId"), "续签关系") : s(current, "renewalOfContractId");
-        if (renewal != null) {
-            if (renewal.equals(id)) throw invalid("合同不能引用自身续签");
-            var previous = contractRow(actor.organizationId(), renewal);
-            if (!employeeId.equals(s(previous, "employeeId"))) throw invalid("续签只能引用同一员工的合同");
-            if (references(actor.organizationId(), renewal, id, new HashSet<>()))
-                throw invalid("续签关系不能形成循环");
-        }
-        db.update("UPDATE hr_contracts SET contract_code=?,start_date=?,end_date=?,renewal_of_contract_id=?,"
-                        + "row_version=row_version+1,updated_at=UTC_TIMESTAMP(6) WHERE organization_id=? AND id=?",
-                code, Date.valueOf(start), end == null ? null : Date.valueOf(end), renewal, actor.organizationId(), id);
-        audit(actor, employeeId, id, "hr.contract.updated", Map.of("contractCode", code));
-        return contract(actor, id);
-    }
-
-    public Map<String,Object> addAttachment(Actor actor, String contractId, String match, MultipartFile file) {
-        access.require(actor);
-        var contract = db.one("SELECT * FROM hr_contracts WHERE organization_id=? AND id=? FOR UPDATE",
-                actor.organizationId(), contractId);
-        Writes.checkVersion(match, n(contract, "rowVersion"));
-        HrContractPdfService.Parsed parsed = pdf.parse(file);
-        String attachmentId = Db.id();
-        db.update("INSERT INTO hr_contract_attachments(id,organization_id,contract_id,employee_id,file_name,content_type,"
-                        + "byte_size,sha256,content,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                attachmentId, actor.organizationId(), contractId, s(contract, "employeeId"), parsed.fileName(),
-                parsed.mediaType(), parsed.byteSize(), parsed.sha256(), parsed.content(), actor.id());
-        db.update("UPDATE hr_contracts SET row_version=row_version+1,updated_at=UTC_TIMESTAMP(6) WHERE organization_id=? AND id=?",
-                actor.organizationId(), contractId);
-        audit(actor, s(contract, "employeeId"), contractId, "hr.contract.attachment_added",
-                Map.of("attachmentId", attachmentId, "fileName", parsed.fileName(),
-                        "byteSize", parsed.byteSize(), "sha256", parsed.sha256()));
-        Map<String,Object> result = new LinkedHashMap<>();
-        result.put("contractId", contractId);
-        result.put("attachmentId", attachmentId);
-        result.put("fileName", parsed.fileName());
-        result.put("byteSize", parsed.byteSize());
-        result.put("rowVersion", n(db.one("SELECT row_version FROM hr_contracts WHERE organization_id=? AND id=?",
-                actor.organizationId(), contractId), "rowVersion"));
-        return result;
     }
 
     @Transactional(readOnly=true, isolation=Isolation.REPEATABLE_READ)
@@ -428,14 +504,6 @@ public class HrService {
         result.put("warningDays", days); result.put("limit", limit); result.put("offset", offset);
         result.put("nextOffset", to < total ? to : null);
         return result;
-    }
-
-    private boolean references(String organizationId, String contractId, String target, Set<String> seen) {
-        if (contractId == null || !seen.add(contractId)) return false;
-        if (contractId.equals(target)) return true;
-        var row = db.find("SELECT renewal_of_contract_id FROM hr_contracts WHERE organization_id=? AND id=?",
-                organizationId, contractId);
-        return row != null && references(organizationId, s(row, "renewalOfContractId"), target, seen);
     }
 
     private Map<String,Object> employeeRow(String organizationId, String id) {
