@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Prepare twice, reject wrong targets, restart the real JAR and exercise every demo account/scenario."""
+from collections import Counter
 import datetime as dt
 import hashlib
 import json
@@ -26,7 +27,7 @@ def main():
         return {table:db.rows('SELECT * FROM '+table+' ORDER BY '+key) for table,key in
                 (('users','id'),('employee_placements','employee_id'),('tasks','id'),('task_versions','id'),
                  ('demo_seed_keys','seed_key'),('task_business_transfers','id'),('home_items','id'),('work_logs','id'),
-                 ('work_log_tags','log_id,ordinal'),('daily_items','id'),('customers','id'),('customer_contacts','id'),
+                 ('task_version_tags','version_id,ordinal'),('work_log_tags','log_id,ordinal'),('daily_items','id'),('customers','id'),('customer_contacts','id'),
                  ('business_records','id'),('business_record_customers','business_id,customer_id'),
                  ('business_contributions','business_id,employee_id'),
                  ('customer_business_grants','employee_id,permission_code'),
@@ -42,6 +43,21 @@ def main():
             result=subprocess.run([sys.executable,str(BASE/'scripts/prepare_demo.py'),*args],capture_output=True,text=True)
             check('preparation refuses missing explicit database/marker arguments',result.returncode!=0)
         manifest=prepare(name,'owned-demo-v3',True,18194)
+        first_colours = dict(db.rows(
+            "SELECT k.seed_key,COALESCE(g.tag_color_snapshot,'untagged') "
+            "FROM demo_seed_keys k JOIN tasks t ON k.object_type='task' AND k.object_id=t.id "
+            "JOIN task_versions v ON v.id=t.current_version_id AND v.status='applied' "
+            "LEFT JOIN task_version_tags g ON g.version_id=v.id AND g.ordinal=0 "
+            "WHERE t.deleted_at IS NULL ORDER BY k.seed_key"))
+        report['taskFirstColours'] = first_colours
+        distribution = Counter(first_colours.values())
+        check('six first colours and untagged tasks are balanced',
+              len(distribution)==7 and 'untagged' in distribution
+              and max(distribution.values()) - min(distribution.values()) <= 1, distribution)
+        for lead in ('upper','middle','product-head-1','employee'):
+            groups = {colour for key,colour in first_colours.items() if key.startswith('task-'+lead+'-')}
+            check(lead+' has multiple task colours and an untagged example',
+                  'untagged' in groups and len(groups)>=3, sorted(groups))
         before=snapshot();repeat=prepare(name,'owned-demo-v3',False,18194)
         check('two preparations preserve all business and HR rows, placements, stable seed keys and IDs',before==snapshot())
         check('two preparations preserve original business date, seed completion and counts',manifest['businessDate']==repeat['businessDate'] and manifest['counts']==repeat['counts'])

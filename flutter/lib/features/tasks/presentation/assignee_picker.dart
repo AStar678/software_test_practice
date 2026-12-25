@@ -17,6 +17,7 @@ class AssigneePicker extends StatefulWidget {
     this.single = false,
     this.showOrder = true,
     this.selectedLabel = '已选负责人',
+    this.dismissSearchOnTapOutside = false,
     this.searchLabel = '搜索员工',
     this.search,
     this.tree = true,
@@ -34,6 +35,7 @@ class AssigneePicker extends StatefulWidget {
   /// 是否在已选人员与候选行上展示顺序序号；业务参与人保持无序集合。
   final bool showOrder;
   final String selectedLabel;
+  final bool dismissSearchOnTapOutside;
   final String searchLabel;
   final ValueChanged<String>? search;
   final bool tree;
@@ -46,7 +48,12 @@ class AssigneePicker extends StatefulWidget {
   State<AssigneePicker> createState() => _AssigneePickerState();
 }
 
-class _AssigneePickerState extends State<AssigneePicker> {
+class _AssigneePickerState extends State<AssigneePicker> with AutomaticKeepAliveClientMixin {
+  // Keep the query when the form scrolls the picker out of the viewport.
+  @override
+  bool get wantKeepAlive => widget.dismissSearchOnTapOutside;
+
+  final _searchFocus = FocusNode();
   final _searchController = TextEditingController();
   final Set<String> _expandedTeams = <String>{};
   final Set<String> _collapsedDepartments = <String>{};
@@ -54,6 +61,7 @@ class _AssigneePickerState extends State<AssigneePicker> {
 
   @override
   void dispose() {
+    _searchFocus.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -93,6 +101,7 @@ class _AssigneePickerState extends State<AssigneePicker> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final filtered = _filtered;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -115,6 +124,10 @@ class _AssigneePickerState extends State<AssigneePicker> {
         ],
         TextField(
           controller: _searchController,
+          focusNode: _searchFocus,
+          onTapOutside: widget.dismissSearchOnTapOutside
+              ? (_) => _searchFocus.unfocus()
+              : null,
           decoration: InputDecoration(
             labelText: widget.searchLabel,
             prefixIcon: const Icon(Icons.search),

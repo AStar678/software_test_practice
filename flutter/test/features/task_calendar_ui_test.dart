@@ -46,6 +46,51 @@ Map<String, Object?> calendarTask({
 };
 
 void main() {
+  testWidgets('重建演示库的两种标签顺序和空标签在日历使用对应底色', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    const focus = {'id': 'focus', 'name': '重点镜头', 'color': '#F6D5D2'};
+    const animation = {'id': 'animation', 'name': '动画联动', 'color': '#D8EAF4'};
+    const examples = {
+      'doing': [focus, animation],
+      'employee-3': [animation, focus],
+      'upper-3': <Map<String, String>>[],
+    };
+    final backend = FakeBackend();
+    backend.on('GET', '/tasks', (_) => FakeResponse({
+      'items': [
+        for (final entry in examples.entries)
+          {
+            ...calendarTask(
+              id: entry.key,
+              title: entry.key,
+              allDay: false,
+              startAt: '2026-11-10T02:00:00Z',
+              dueAt: '2026-11-10T03:00:00Z',
+            ),
+            'tags': entry.value,
+          },
+      ],
+    }));
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(wrapWithScope(container, const TaskCalendarPage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('task-date-header-2026-11-10')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, '日视图'));
+    await tester.pumpAndSettle();
+    void checkFill(String id, Color expected) {
+      final box = tester.widget<DecoratedBox>(
+        find.byKey(ValueKey('day-task-fill-$id')),
+      );
+      expect((box.decoration as BoxDecoration).color,
+          Color.lerp(Colors.white, expected, .78));
+    }
+    checkFill('doing', const Color(0xfff6d5d2));
+    checkFill('employee-3', const Color(0xffd8eaf4));
+    checkFill('upper-3', const Color(0xffffe1ea));
+  });
+
   for (final state in ['subordinate', 'done', 'pending']) {
     testWidgets('$state月条短按实际续接日可打开清单，无排期写入', (tester) async {
       SharedPreferences.setMockInitialValues({});

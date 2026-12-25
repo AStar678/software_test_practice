@@ -11,6 +11,7 @@ import '../support/time_picker_checks.dart';
 
 void main() {
   mainEditTests();
+  taskSearchTests();
   testWidgets('新建任务：普通员工默认本人、提交体不含完成标准、真实审核人回读', (tester) async {
     use24HourPicker(tester);
     tester.view.physicalSize = const Size(420, 2600);
@@ -212,23 +213,26 @@ Map<String, Object?> _editTaskJson() => {
   'route': {'reasonText': '按直属上级审核', 'reviewerAvailable': true},
 };
 
-void _fakesForEditForm(FakeBackend backend) {
+void _fakesForEditForm(FakeBackend backend, {Future<void>? searchReady}) {
   backend.on('GET', '/tasks/t1', (_) => FakeResponse(_editTaskJson(), etag: '"3"'));
-  backend.on('GET', '/assignee-candidates', (_) => FakeResponse({
-    'items': [
-      {'id': 'u1', 'displayName': '亚里士多德', 'departmentName': '制作部', 'teamName': '原画组', 'positionName': '动画师'},
-      for (var index = 0; index < 10; index++)
-        {
-          'id': 'c$index',
-          'displayName': '候选人$index',
-          'departmentName': '制作部',
-          'teamName': '分镜组',
-          'positionName': '岗位$index',
-        },
-    ],
-    'empty': false,
-    'purpose': 'edit',
-  }));
+  backend.on('GET', '/assignee-candidates', (request) async {
+    if (request.query['q'] == '候选人1') await searchReady;
+    return FakeResponse({
+      'items': [
+        {'id': 'u1', 'displayName': '亚里士多德', 'departmentName': '制作部', 'teamName': '原画组', 'positionName': '动画师'},
+        for (var index = 0; index < 10; index++)
+          {
+            'id': 'c$index',
+            'displayName': '候选人$index',
+            'departmentName': '制作部',
+            'teamName': '分镜组',
+            'positionName': '岗位$index',
+          },
+      ],
+      'empty': false,
+      'purpose': 'edit',
+    });
+  });
   backend.on('GET', '/tags', (_) => FakeResponse({
     'items': [
       {'id': 't1', 'name': '重点镜头', 'color': '#F6D5D2', 'border': '#C05B52', 'deleted': false, 'rowVersion': 1},
@@ -532,4 +536,144 @@ void mainEditTests() {
     expect(find.textContaining('完成标准'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+}
+
+
+void taskSearchTests() {
+  for (final edit in [false, true]) {
+    testWidgets('${edit ? "编辑" : "新建"}任务搜索、退出焦点和客户撤权', (tester) async {
+      final backend = FakeBackend();
+      final response = Completer<void>();
+      _fakesForEditForm(backend, searchReady: response.future);
+      backend.on('GET', '/tasks/t1', (_) => FakeResponse({
+        ..._editTaskJson(),
+        'editableFields': ['title', 'description', 'assigneeIds', 'customerId'],
+      }));
+      var allowed = true;
+      Completer<void>? refresh;
+      backend.on('GET', '/crm/summary', (_) async {
+        await refresh?.future;
+        return FakeResponse({
+          'entryVisible': true, 'customerScope': {'all': true},
+          'grants': [
+            {'category': 'task_link', 'action': 'create', 'customerId': 'a'},
+            if (allowed) {'category': 'task_link', 'action': 'create', 'customerId': 'b'},
+          ],
+        });
+      });
+      backend.on('GET', '/crm/customers', (request) => FakeResponse(
+        request.query['offset'] == null
+            ? {'items': [{'id': 'a', 'name': '首批客户'}], 'nextOffset': 1}
+            : {'items': [{'id': 'b', 'name': 'Acme 工作室'}]},
+      ));
+      final container = buildTestContainer(backend: backend, user: employeeUser());
+      addTearDown(container.dispose);
+      await tester.pumpWidget(wrapWithScope(container,
+          edit ? const TaskEditPage(taskId: 't1') : const TaskCreatePage()));
+      await tester.pumpAndSettle();
+      final list = find.byType(Scrollable).first;
+      Future<void> reveal(Finder field, double delta) async {
+        await tester.scrollUntilVisible(field, delta, scrollable: list);
+        await tester.pumpAndSettle();
+        await Scrollable.ensureVisible(tester.element(field), alignment: 0.3);
+        await tester.pumpAndSettle();
+      }
+      final search = find.widgetWithText(TextField, '搜索员工');
+      await reveal(search, 200);
+      await tester.enterText(search, '候选人1');
+      await tester.pumpAndSettle();
+      final input = tester.widget<EditableText>(
+          find.descendant(of: search, matching: find.byType(EditableText)));
+      expect(input.focusNode.hasFocus, isTrue);
+      await tester.tapAt(tester.getCenter(search).translate(
+          -tester.getSize(search).width / 2 - 5, 0));
+      await tester.pumpAndSettle();
+      expect(input.focusNode.hasFocus, isFalse);
+      if (tester.testTextInput.isRegistered) {
+        expect(tester.testTextInput.isVisible, isFalse);
+      } else {
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(tester.view.viewInsets.bottom, 0);
+      }
+      await tester.tap(search);
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView).first, const Offset(0, -75));
+      await tester.pumpAndSettle();
+      expect(input.focusNode.hasFocus, isFalse);
+      final position = tester.state<ScrollableState>(list).position;
+      final afterDrag = position.pixels;
+      response.complete();
+      await tester.pumpAndSettle();
+      expect(position.pixels, closeTo(afterDrag, 1));
+      expect(input.focusNode.hasFocus, isFalse);
+      expect(input.controller.text, '候选人1');
+      await reveal(search, -150);
+      await tester.tap(search);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('候选人1').last);
+      await tester.pumpAndSettle();
+      expect(input.focusNode.hasFocus, isFalse);
+      final description = find.widgetWithText(TextField, '任务说明');
+      await reveal(description, -180);
+      await tester.enterText(description, '保留草稿');
+      await tester.pumpAndSettle();
+      final pick = find.text('选择/更换');
+      await reveal(pick, 180);
+      await tester.tap(pick);
+      await tester.pumpAndSettle();
+      final query = find.widgetWithText(TextField, '搜索客户');
+      await tester.enterText(query, ' cME ');
+      await tester.pumpAndSettle();
+      expect(find.text('首批客户'), findsNothing);
+      expect(find.text('Acme 工作室'), findsOneWidget);
+      Future<void> chooseDuringRefresh({required bool retainAccess}) async {
+        refresh = Completer<void>();
+        container.invalidate(crmSummaryProvider);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Acme 工作室'));
+        await tester.pumpAndSettle();
+        expect(query, findsOneWidget);
+        expect(find.text('正在核对客户权限…'), findsOneWidget);
+        allowed = retainAccess;
+        refresh!.complete();
+        refresh = null;
+        await tester.pumpAndSettle();
+      }
+
+      await chooseDuringRefresh(retainAccess: false);
+      expect(find.text('Acme 工作室'), findsNothing);
+      expect(find.text(' cME '), findsOneWidget);
+      expect(find.text('当前无法关联该客户，请重新选择'), findsOneWidget);
+      expect(find.text('没有匹配的客户'), findsOneWidget);
+      await tester.tap(find.byTooltip('清空搜索'));
+      await tester.pumpAndSettle();
+      expect(find.text('首批客户'), findsOneWidget);
+      // Cancel before the response arrives, while the dialog is still mounted.
+      refresh = Completer<void>();
+      container.invalidate(crmSummaryProvider);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('首批客户'));
+      await tester.pumpAndSettle();
+      expect(find.text('正在核对客户权限…'), findsOneWidget);
+      await tester.tap(find.text('取消'));
+      refresh!.complete();
+      refresh = null;
+      await tester.pumpAndSettle();
+      expect(find.text('首批客户'), findsNothing);
+      expect(find.text('Acme 工作室'), findsNothing);
+      if (!edit) expect(find.text('未关联'), findsOneWidget);
+      allowed = true;
+      container.invalidate(crmSummaryProvider);
+      await tester.pumpAndSettle();
+      await tester.tap(pick);
+      await tester.pumpAndSettle();
+      await tester.enterText(query, '工作室');
+      await tester.pumpAndSettle();
+      await chooseDuringRefresh(retainAccess: true);
+      expect(query, findsNothing);
+      expect(find.text('Acme 工作室'), findsOneWidget);
+      await reveal(description, -180);
+      expect(find.text('保留草稿'), findsOneWidget);
+    });
+  }
 }
