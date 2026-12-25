@@ -225,6 +225,25 @@ public class DemoSeed implements ApplicationRunner {
                         "第一幕合成", "第二幕合成", "第三幕合成", "输出前检查", "母版导出", "交付文件归档"}
         };
         String[] leads = {"upper", "middle", "product-head-1", "employee"};
+        String tag = stable("tag-focus");
+        String linkedTag = stable("tag-animation");
+        db.update("INSERT INTO tags(id,organization_id,name,color) VALUES(?,?,'重点镜头','#F6D5D2')", tag, ORG);
+        db.update("INSERT INTO tags(id,organization_id,name,color) VALUES(?,?,'动画联动','#D8EAF4')", linkedTag, ORG);
+        remember("tag-focus", "tag", tag);
+        remember("tag-animation", "tag", linkedTag);
+        String[] names = {"导演审片", "剧本研讨", "原画制作", "合成交付"};
+        String[] colors = {"#F8E6A1", "#CBE9CB", "#DFCFF7", "#FACDA9"};
+        for (int i = 0; i < leads.length; i++) {
+            String key = "tag-" + leads[i];
+            db.update("INSERT INTO tags(id,organization_id,name,color) VALUES(?,?,?,?)", stable(key), ORG, names[i], colors[i]);
+            remember(key, "tag", stable(key));
+        }
+        // Stagger six colours and the untagged slot across the four schedules.
+        // Slot 6 keeps upper-3 empty. The dedicated tag changes below fill the
+        // four fifth tasks and employee-3, leaving 6 or 7 examples per group.
+        int[] starts = {4, 0, 1, 6};
+        var palette = List.of(tag, linkedTag, stable("tag-upper"), stable("tag-middle"),
+                stable("tag-product-head-1"), stable("tag-employee"));
         for (int leadIndex = 0; leadIndex < leads.length; leadIndex++) {
             String lead = leads[leadIndex];
             int count = "employee".equals(lead) ? 8 : 12;
@@ -239,6 +258,10 @@ public class DemoSeed implements ApplicationRunner {
                 };
                 var timing = i == 1 ? shortSchedule() :
                         input(today.plusDays(1 + i % 5), 9 + i % 3, today.plusDays(1 + i % 5 + (i % 5 == 0 ? 1 : 0)), 17);
+                int slot = (starts[leadIndex] + i - 1) % (palette.size() + 1);
+                if (slot < palette.size() && i != 5 && !(lead.equals("employee") && i == 3)) {
+                    timing.put("tagIds", List.of(palette.get(slot)));
+                }
                 String task = create(lead + "-" + i, lead, leadTitles[leadIndex][i - 1], owners, timing, true);
                 if (i == 2) seedHistoricalSchedule(task, input(today.minusDays(2), 10, today.minusDays(1), 16));
             }
@@ -296,18 +319,8 @@ public class DemoSeed implements ApplicationRunner {
         create("cross-month", "upper", "跨月镜头排期", List.of("employee"), input(monthEnd.minusDays(1), 20, monthEnd.plusDays(1), 10), true);
         String revoked = create("comment-revoked", "upper", "第一幕评论协作镜头", List.of("employee"), schedule(), true);
 
-        String tag = stable("tag-focus");
-        String linkedTag = stable("tag-animation");
-        db.update("INSERT INTO tags(id,organization_id,name,color) VALUES(?,?,'重点镜头','#F6D5D2')", tag, ORG);
-        db.update("INSERT INTO tags(id,organization_id,name,color) VALUES(?,?,'动画联动','#D8EAF4')", linkedTag, ORG);
-        remember("tag-focus", "tag", tag);
-        remember("tag-animation", "tag", linkedTag);
-        String[] names = {"导演审片", "剧本研讨", "原画制作", "合成交付"};
-        String[] colors = {"#F8E6A1", "#CBE9CB", "#DFCFF7", "#FACDA9"};
         for (int i = 0; i < leads.length; i++) {
             String key = "tag-" + leads[i];
-            db.update("INSERT INTO tags(id,organization_id,name,color) VALUES(?,?,?,?)", stable(key), ORG, names[i], colors[i]);
-            remember(key, "tag", stable(key));
             String taskId = s(db.one("SELECT object_id FROM demo_seed_keys WHERE seed_key=?", "task-" + leads[i] + "-5"), "objectId");
             command(leads[i], taskId, Map.of("command", "change", "tagIds", List.of(stable(key)), "reason", names[i]), true);
         }
@@ -517,6 +530,19 @@ public class DemoSeed implements ApplicationRunner {
         if (parentTaskId != null) body.put("parentTaskId", parentTaskId);
         body.put("priority",List.of("urgent","high","medium","low").get(Math.floorMod(key.hashCode(),4)));
         body.put("assigneeIds",owners.stream().map(DemoSeed::stable).toList());
+        // The 14 published scenario tasks contribute two of each group.
+        // "doing" gets its focus-first pair later. Keep two untagged and
+        // leave unpublished creation requests untouched.
+        String scenarioTag = switch (key) {
+            case "chain-parent" -> "focus";
+            case "chain-middle", "completed" -> "animation";
+            case "chain-team", "reopened" -> "upper";
+            case "chain-leaf", "handover" -> "middle";
+            case "pending-complete", "cross-department" -> "product-head-1";
+            case "takeover", "cross-month" -> "employee";
+            default -> null;
+        };
+        if (scenarioTag != null) body.put("tagIds", List.of(stable("tag-" + scenarioTag)));
         var result=tasks.create(actors.get(creator),body);if(approve) approve(result);
         remember("task-"+key,"task",s(result,"taskId"));return s(result,"taskId");
     }

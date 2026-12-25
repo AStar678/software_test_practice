@@ -549,7 +549,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
       return;
     }
     if (!mounted || !_current) return;
-    final chosen = await showDialog<Map<String, Object?>>(
+    await showDialog<void>(
       context: context,
       builder: (_) => Consumer(builder: (context, ref, child) {
         final authority = ref.watch(crmSummaryViewProvider);
@@ -559,25 +559,19 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
             ? const <Map<String, Object?>>[]
             : rows.where((row) => _linkGrant(summary, 'create', row['id']) &&
                 _customerNameReadable(summary, row['id'])).toList();
-        return AlertDialog(
-        title: const Text('关联客户'),
-        content: SizedBox(width: 400, height: 400,
-          child: ListView.builder(itemCount: visible.length, itemBuilder: (context, index) {
-            final row = visible[index];
-            return ListTile(title: Text(crmText(row['name'])),
-              onTap: () => Navigator.pop(context, row));
-          })),
-        actions: [TextButton(onPressed: () => Navigator.pop(context),
-            child: const Text('取消'))],
-      ); }),
+        return _CustomerSearchDialog(rows: visible, onSelect: _selectCustomer);
+      }),
     );
-    if (chosen == null || !mounted || !_current) return;
+  }
+
+  bool _selectCustomer(Map<String, Object?> chosen) {
+    if (!mounted || !_current) return false;
     final authority = ref.read(crmSummaryViewProvider);
     final summary = authority.asData?.value;
     if (authority.isLoading || summary == null || !_canSetLink(summary) ||
         !_linkGrant(summary, 'create', chosen['id']) ||
         !_customerNameReadable(summary, chosen['id'])) {
-      return;
+      return false;
     }
     setState(() {
       _customerId = crmText(chosen['id']);
@@ -585,6 +579,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
       _customerChanged = true;
       _dirty = true;
     });
+    return true;
   }
 
   bool _customerNameReadable(Map<String, Object?> summary, Object? id) {
@@ -1099,6 +1094,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
           child: _loadingMeta
               ? const LoadingView(label: '正在读取可选项')
               : ListView(
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.all(16),
                   children: [
                     if (existing != null && _onlySchedule)
@@ -1212,6 +1208,7 @@ class _TaskFormPageState extends ConsumerState<TaskFormPage> {
                       ),
                       const SizedBox(height: 4),
                       AssigneePicker(
+                        dismissSearchOnTapOutside: true,
                         selected: _assignees,
                         candidates: _candidates,
                         search: (query) async {
@@ -1422,6 +1419,115 @@ class _InfoBanner extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+    );
+  }
+}
+
+class _CustomerSearchDialog extends ConsumerStatefulWidget {
+  const _CustomerSearchDialog({required this.rows, required this.onSelect});
+
+  final List<Map<String, Object?>> rows;
+  final bool Function(Map<String, Object?>) onSelect;
+
+  @override
+  ConsumerState<_CustomerSearchDialog> createState() => _CustomerSearchDialogState();
+}
+
+class _CustomerSearchDialogState extends ConsumerState<_CustomerSearchDialog> {
+  final _search = TextEditingController();
+  bool _checking = false;
+  String? _error;
+
+  Future<void> _choose(Map<String, Object?> row) async {
+    if (_checking) return;
+    if (ref.read(crmSummaryViewProvider).isLoading) {
+      setState(() {
+        _checking = true;
+        _error = null;
+      });
+      try {
+        await ref.read(crmSummaryProvider.future);
+      } catch (_) {
+        if (mounted) {
+          setState(() {
+            _checking = false;
+            _error = '无法核对权限，请稍后重试';
+          });
+        }
+        return;
+      }
+    }
+    // A cancelled dialog may still be mounted during its exit animation.
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    if (widget.onSelect(row)) {
+      Navigator.pop(context);
+    } else {
+      setState(() {
+        _checking = false;
+        _error = '当前无法关联该客户，请重新选择';
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _search.text.trim().toLowerCase();
+    final matches = widget.rows.where((row) =>
+        crmText(row['name']).toLowerCase().contains(query)).toList();
+    return AlertDialog(
+      title: const Text('关联客户'),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      content: SizedBox(
+        width: 400,
+        height: 400,
+        child: Column(children: [
+          TextField(
+            controller: _search,
+            enabled: !_checking,
+            onChanged: (_) => setState(() => _error = null),
+            onTapOutside: (_) => FocusScope.of(context).unfocus(),
+            decoration: InputDecoration(
+              labelText: '搜索客户',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _search.text.isEmpty ? null : IconButton(
+                tooltip: '清空搜索',
+                onPressed: () => setState(() {
+                  _search.clear();
+                  _error = null;
+                }),
+                icon: const Icon(Icons.clear),
+              ),
+            ),
+          ),
+          if (_checking) const Text('正在核对客户权限…'),
+          if (_error != null) Text(_error!),
+          Expanded(
+            child: matches.isEmpty
+                ? const Center(child: Text('没有匹配的客户'))
+                : ListView.builder(
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    itemCount: matches.length,
+                    itemBuilder: (context, index) {
+                      final row = matches[index];
+                      return ListTile(
+                        title: Text(crmText(row['name'])),
+                        onTap: _checking ? null : () => _choose(row),
+                      );
+                    },
+                  ),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+      ],
     );
   }
 }
