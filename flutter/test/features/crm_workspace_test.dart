@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'package:pandora_employee/core/errors/app_error.dart';
+import 'package:pandora_employee/features/crm/crm_contact_validation.dart';
+import 'package:pandora_employee/features/crm/crm_profile_dialog.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,6 +110,257 @@ Map<String, Object?> crmStoreSampleSummary() => {
 };
 
 void main() {
+  testWidgets('editing a company omits stored personal fields', (tester) async {
+    Map<String, Object?>? saved;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CrmProfileDialog(
+          existing: const {
+            'kind': 'company',
+            'name': '原单位',
+            'phone': 'legacy',
+            'email': 'old',
+          },
+          fields: const {'name', 'kind', 'phone', 'email'},
+          onSave: (values) async {
+            saved = values;
+          },
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('crm-profile-phone')), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('crm-profile-name')),
+      '新单位',
+    );
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(saved, {'name': '新单位'});
+  });
+
+  testWidgets('changing customers resets the store expansion', (tester) async {
+    final backend = FakeBackend();
+    backend.on(
+      'GET',
+      '/crm/summary',
+      (_) => FakeResponse({'entryVisible': true, 'founder': true}),
+    );
+    for (final id in ['c1', 'c2']) {
+      backend.on(
+        'GET',
+        '/crm/customers/$id',
+        (_) => FakeResponse({
+          'id': id,
+          'name': id,
+          'contacts': [],
+          'storeReadableFields': crmStoreSampleFields,
+          'storeSummary': crmStoreSampleSummary(),
+        }),
+      );
+      backend.on(
+        'GET',
+        '/crm/customers/$id/follow-ups',
+        (_) => FakeResponse({'items': [], 'total': 0}),
+      );
+    }
+    final container = buildTestContainer(
+      backend: backend,
+      user: employeeUser(),
+    );
+    addTearDown(container.dispose);
+    Future<void> view(String id) async {
+      await tester.pumpWidget(
+        wrapWithScope(container, CrmCustomerPage(customerId: id)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('展开'), findsOneWidget);
+    }
+
+    await view('c1');
+    await tester.tap(find.text('展开'));
+    await tester.pumpAndSettle();
+    expect(find.text('收起'), findsOneWidget);
+    await view('c2');
+    await view('c1');
+  });
+
+  test('contact validation accepts readable separators and unchanged legacy values', () {
+    for (final value in [
+      '13800138000',
+      '010-12345678',
+      '+44 20 7946 0958',
+      '  ',
+    ]) {
+      expect(crmContactError('phone', value), isNull);
+    }
+    for (final value in [
+      'abc',
+      '123',
+      '++86',
+      '010--12345678',
+      '1' * 40,
+      '1' * 41,
+    ]) {
+      expect(crmContactError('phone', value), phoneError);
+    }
+    expect(crmContactError('phone', 'abc', previous: 'abc'), isNull);
+    for (final value in [
+      'a..b@example.com',
+      'a@',
+      'a@-b.com',
+      'a@@b',
+      '${'a' * 195}@b.com',
+    ]) {
+      expect(crmContactError('email', value), emailError);
+    }
+    expect(crmContactError('email', '${'a' * 194}@b.com'), isNull);
+    expect(crmContactError('email', ' a+b@example.com '), isNull);
+  });
+
+  testWidgets(
+    'profile preserves drafts through type switches and field failures',
+    (tester) async {
+      final saved = <Map<String, Object?>>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => CrmProfileDialog(
+                    fields: const {'kind', 'phone', 'email', 'name'},
+                    onSave: (values) async {
+                      saved.add(values);
+                      if (saved.length == 1) {
+                        throw ApiException(
+                          kind: ApiErrorKind.validation,
+                          message: emailError,
+                          code: 'INVALID_EMAIL',
+                        );
+                      }
+                    },
+                  ),
+                ),
+                child: const Text('打开'),
+              ),
+            ),
+          ),
+        ),
+      );
+      Future<void> tap(String label) async {
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+      }
+
+      Finder field(String key) => find.byKey(ValueKey('crm-profile-$key'));
+      await tap('打开');
+      await tester.enterText(field('name'), '测试');
+      await tester.enterText(field('phone'), 'abc');
+      await tester.enterText(field('email'), 'a@@b');
+      await tap('保存');
+      expect(saved, isEmpty);
+      expect(find.text(phoneError), findsOneWidget);
+      expect(find.text(emailError), findsOneWidget);
+      await tap('个人客户');
+      await tap('企业客户');
+      expect(field('phone'), findsNothing);
+      await tap('企业客户');
+      await tap('个人客户');
+      expect(find.text('abc'), findsOneWidget);
+      await tester.enterText(field('phone'), '010-12345678');
+      await tester.enterText(field('email'), 'a+b@example.com');
+      await tap('保存');
+      expect(find.text(emailError), findsOneWidget);
+      expect(find.text('010-12345678'), findsOneWidget);
+      await tester.enterText(field('email'), 'fixed@example.com');
+      await tap('保存');
+      expect(saved.last['email'], 'fixed@example.com');
+      await tap('打开');
+      await tester.enterText(field('name'), '单位');
+      await tester.enterText(field('phone'), 'abc');
+      await tap('个人客户');
+      await tap('企业客户');
+      await tap('保存');
+      expect(saved.last, {'kind': 'company', 'name': '单位'});
+    },
+  );
+
+  testWidgets(
+    'narrow large text store supports both collapse actions, refresh and revocation',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final backend = FakeBackend();
+      var fields = crmStoreSampleFields;
+      backend.on(
+        'GET',
+        '/crm/summary',
+        (_) => FakeResponse(storeAccess(fields)),
+      );
+      backend.on(
+        'GET',
+        '/crm/customers/c1',
+        (_) => FakeResponse({
+          'id': 'c1',
+          'name': '客户甲',
+          'contacts': [],
+          'storeReadableFields': crmStoreSampleFields,
+          'storeSummary': {
+            ...crmStoreSampleSummary(),
+            'membershipStatus': 'expired',
+            'memberSaved': '30.00',
+            'memberNote': '长备注' * 50,
+            'activityCount': 0,
+            'paidTotal': '48.00',
+            'latestOrder': {'goodsInfo': '商品明细' * 50, 'paidAmount': '48.00'},
+          },
+        }),
+      );
+      final container = buildTestContainer(
+        backend: backend,
+        user: employeeUser(),
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        wrapWithScope(container, const CrmCustomerPage(customerId: 'c1')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('累计实付 48.00 元'), findsOneWidget);
+      expect(find.text('已到期'), findsOneWidget);
+      Future<void> tap(String label) async {
+        await tester.ensureVisible(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+
+      await tap('展开');
+      expect(find.text('30.00 元'), findsOneWidget);
+      expect(find.text('商品明细' * 50), findsOneWidget);
+      await tap('收起额外信息');
+      expect(find.text('额外信息').hitTestable(), findsOneWidget);
+      await tap('展开');
+      await tap('收起');
+      fields = ['activity_count'];
+      container.invalidate(crmSummaryProvider);
+      await tester.pumpAndSettle();
+      expect(find.text('累计实付 48.00 元'), findsNothing);
+      await tap('展开');
+      container.invalidate(crmCustomerProvider('c1'));
+      await tester.pumpAndSettle();
+      expect(find.text('0 次'), findsOneWidget);
+      expect(find.text('会员情况'), findsNothing);
+      fields = [];
+      container.invalidate(crmSummaryProvider);
+      await tester.pumpAndSettle();
+      expect(find.text('额外信息'), findsNothing);
+    },
+  );
+
   test('retired CRM report path is absent and ordinary Statistics matches', () {
     final user = employeeUser();
     final session = SessionManager(
@@ -167,7 +421,7 @@ void main() {
   });
 
   testWidgets(
-    'customer detail flattens the fixed store summary without source navigation',
+    'customer detail expands the fixed store summary without source navigation',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 2400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -198,25 +452,27 @@ void main() {
         wrapWithScope(container, const CrmCustomerPage(customerId: 'c1')),
       );
       await tester.pumpAndSettle();
+      expect(find.text('会员情况'),findsNothing);
+      await tester.tap(find.text('额外信息'));
+      await tester.pumpAndSettle();
       for (final text in [
         '会员情况',
         '会员到期日',
         '2027-06-30',
-        '到期状态',
         '有效',
         '会员备注',
         '重要会员',
         '已享权益及活动',
-        '会员权益已省金额',
+        '累计已省',
         '80.00 元',
-        '活动参与次数',
+        '参与活动',
         '3 次',
-        '未中奖次数',
+        '未中奖',
         '0 次',
         '消费情况',
-        '已支付订单数',
+        '已支付',
         '2 笔',
-        '已支付实付合计',
+        '累计实付',
         '300.00 元',
         '最近下单时间',
         '2026-12-02 11:30',
@@ -273,12 +529,15 @@ void main() {
         wrapWithScope(container, const CrmCustomerPage(customerId: 'c1')),
       );
       await tester.pumpAndSettle();
+      expect(find.text('会员情况'),findsNothing);
+      await tester.tap(find.text('额外信息'));
+      await tester.pumpAndSettle();
       expect(find.text('会员到期日'), findsOneWidget);
       expect(find.text('最近下单时间'), findsOneWidget);
       expect(find.text('最近订单商品'), findsOneWidget);
-      expect(find.text('会员权益已省金额'), findsNothing);
-      expect(find.text('已支付订单数'), findsNothing);
-      expect(find.text('已支付实付合计'), findsNothing);
+      expect(find.text('累计已省'), findsNothing);
+      expect(find.text('已支付'), findsNothing);
+      expect(find.text('累计实付'), findsNothing);
       expect(find.text('最近订单实付金额'), findsNothing);
       expect(find.text('最近订单状态'), findsNothing);
 
@@ -341,9 +600,12 @@ void main() {
         wrapWithScope(container, const CrmCustomerPage(customerId: 'c1')),
       );
       await tester.pumpAndSettle();
+      expect(find.text('会员情况'),findsNothing);
+      await tester.tap(find.text('额外信息'));
+      await tester.pumpAndSettle();
       expect(find.text('会员到期日'), findsOneWidget);
       expect(find.text('未设置'), findsWidgets);
-      expect(find.text('会员权益已省金额'), findsOneWidget);
+      expect(find.text('累计已省'), findsOneWidget);
       expect(find.text('0.00 元'), findsWidgets);
       expect(find.text('0 次'), findsWidgets);
       expect(find.text('0 笔'), findsOneWidget);
@@ -763,6 +1025,9 @@ void main() {
     expect(find.text('基础信息'), findsOneWidget);
     expect(find.text('王老师'), findsOneWidget);
     expect(find.text('额外信息'), findsOneWidget);
+    await tester.ensureVisible(find.text('额外信息'));
+    await tester.tap(find.text('额外信息'));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('会员到期日'), 100);
     expect(find.text('会员到期日'), findsOneWidget);
     expect(find.text('任务'), findsOneWidget);
@@ -2989,6 +3254,13 @@ void main() {
         find.byKey(const ValueKey('crm-contact-name')),
         '李新',
       );
+      await tester.enterText(find.byKey(const ValueKey('crm-contact-phone')),'abc');
+      await tester.enterText(find.byKey(const ValueKey('crm-contact-email')),'a@@b');
+      await tester.tap(find.text('保存'));
+      await tester.pump();
+      expect(find.text(phoneError),findsOneWidget);
+      expect(find.text(emailError),findsOneWidget);
+      expect(backend.requestsFor('POST','/crm/customers/c1/contacts'),isEmpty);
       await tester.enterText(
         find.byKey(const ValueKey('crm-contact-phone')),
         '13900001111',
@@ -3090,12 +3362,15 @@ void main() {
       backend.on(
         'GET',
         '/crm/summary',
-        (_) => FakeResponse(secondaryAccess(['follow_up'])),
+        (_) => FakeResponse({...storeAccess(crmStoreSampleFields),'grants':[
+            ...storeAccess(crmStoreSampleFields)['grants'] as List,
+            ...secondaryAccess(['follow_up'])['grants'] as List,
+          ]}),
       );
       backend.on(
         'GET',
         '/crm/customers/c1',
-        (_) => FakeResponse({'id': 'c1', 'name': '客户甲', 'contacts': []}),
+        (_) => FakeResponse({'id': 'c1', 'name': '客户甲', 'contacts': [],'storeReadableFields':crmStoreSampleFields,'storeSummary':crmStoreSampleSummary()}),
       );
       final rows = [
         for (var i = 12; i >= 1; i--)
@@ -3145,6 +3420,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(offsets(), ['0', '5']);
       expect(loadedEntries(), 10);
+      await tester.drag(find.byType(ListView),const Offset(0,3000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('额外信息'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('收起'));
+      await tester.pumpAndSettle();
+      expect(offsets(),['0','5']);
+      expect(loadedEntries(),10);
       expect(find.text('第 2 条跟进'), findsNothing);
       final firstBoundary = tester.getRect(
         find.byKey(const ValueKey('crm-follow-up-line-f8')),

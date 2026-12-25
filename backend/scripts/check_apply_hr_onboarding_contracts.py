@@ -14,14 +14,14 @@ from fixed_model_fixture import Fixture, PASSWORD, quote
 from flyway_migrate import migrate
 from migration_precheck import BASE, DEFAULT_OPTION_FILE, Mysql
 
-OUTPUT = BASE.parent / 'audit/integrate-hr-onboarding-contracts/integration.json'
-LOG = BASE.parent / 'audit/integrate-hr-onboarding-contracts/integration-service.log'
+OUTPUT = BASE / '.runtime/renew-integration.json'
+LOG = BASE / '.runtime/renew-integration-service.log'
 PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
 DOCX = BASE / 'demo-assets' / '劳动合同识别示例.docx'
 DOCX_MEDIA = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 
-def multipart(base, path, token, payload, key, filename='contract.pdf', content=PDF, content_type='application/pdf', method='POST'):
+def multipart(base, path, token, payload, key, filename='contract.pdf', content=PDF, content_type='application/pdf', method='POST', version=None):
     boundary = '----pandora' + uuid.uuid4().hex
     body = bytearray()
     body += b'--' + boundary.encode() + b'\r\nContent-Disposition: form-data; name="payload"\r\nContent-Type: application/json\r\n\r\n'
@@ -31,6 +31,7 @@ def multipart(base, path, token, payload, key, filename='contract.pdf', content=
     request = urllib.request.Request(base + path, data=bytes(body), method=method, headers={
         'Content-Type': 'multipart/form-data; boundary=' + boundary,
         'Authorization': 'Bearer ' + token, 'Idempotency-Key': key})
+    if version is not None: request.add_header('If-Match',f'"{version}"')
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return response.status, json.loads(response.read() or b'{}')
@@ -116,13 +117,15 @@ def check_renewal_coverage(f, hr_token, today, check):
         ('open-ended', 10, None, False),
         ('amended-end', -3, 20, True),
         ('termination-on-coverage-day', -3, 20, True),
-        ('termination-after-coverage-day', -3, 20, False),
+        ('unlinked', 10, 20, True),
+        ('linked-overlap', -3, 20, True),
+        ('termination-after-coverage-day', 10, 20, False),
     ]
     for label, start, end, should_show in cases:
         original = contract(label, -30, 15)
         term(original, -1, 9)
         originals[label] = should_show
-        renewal = contract(label + '-renewal', start, end, original)
+        renewal = contract(label + '-renewal', start, end, None if label=='unlinked' else original)
         if label == 'amended-end':
             term(renewal, 3, 8)
             term(renewal, 11, 25)
@@ -139,6 +142,98 @@ def check_renewal_coverage(f, hr_token, today, check):
         check(f'{path} requires effective renewal coverage on the day after expiry',
               status == 200 and actual == originals, actual)
 
+    # Isolated service only. Seed pre-existing queue entries and claim through a simulated gateway.
+    queued = {}
+    for label in ('exact-coverage','late-start','unlinked','linked-overlap'):
+        outbox = str(uuid.uuid4())
+        queued[label] = outbox
+        f.db.server_side("INSERT INTO sms_outbox(id,organization_id,recipient,content,idempotency_key) VALUES("
+                         + ','.join(map(quote,(outbox,org,employee['identifier'],'test',outbox))) + ')')
+        f.db.server_side("INSERT INTO hr_contract_alerts(organization_id,contract_id,employee_id,band,end_date,outbox_id) SELECT "
+                         "organization_id,id,employee_id,30,"+quote(date(9))+","+quote(outbox)
+                         +" FROM hr_contracts WHERE organization_id="+quote(org)+" AND contract_code="+quote(label))
+    req = urllib.request.Request(f.base+'/gateway/sms/pending?limit=10',
+                                 headers={'X-Gateway-Token':f.launch_env['PANDORA_SMS_GATEWAY_TOKEN']})
+    with urllib.request.urlopen(req,timeout=20) as response:
+        claimed={row['id'] for row in json.load(response)['items']}
+    check('simulated gateway skips continuous renewal but retains gaps and overlaps',
+          claimed=={value for key,value in queued.items() if key!='exact-coverage'} and
+          f.db.scalar("SELECT COUNT(*) FROM sms_outbox WHERE status='FAILED' AND id="+quote(queued['exact-coverage']))==1)
+
+
+def check_archive_matching(f, token, fields, check):
+    for mode, key in [('registration', 'beta-one-employee'), ('renewal', 'beta-two-employee')]:
+        employee = f.identities[key]['id']
+        path = '/hr/employees/' + employee + '/contracts'
+        payload = dict(contractCode=fields['contractCode'], startDate=fields['contractStartDate'],
+                       endDate=fields['contractEndDate'], regularSalary=fields['regularSalary'], signedConfirmed=True)
+        if mode == 'renewal':
+            status, parent = multipart(f.base, path, token, dict(contractCode='prior', startDate='2025-01-01',
+                                       endDate='2026-11-30', signedConfirmed=True), uuid.uuid4().hex)
+            check('PDF predecessor accepts manual entry', status == 200)
+            payload.update(renewalOfContractId=parent['id'], renewalOfRowVersion=parent['rowVersion'])
+
+        def counts():
+            return [f.db.scalar('SELECT COUNT(*) FROM '+table+' WHERE employee_id='+quote(employee))
+                    for table in ('hr_contracts','hr_contract_attachments','hr_contract_terms','hr_contract_supplements')]
+
+        def archive(body):
+            return multipart(f.base, path, token, body, uuid.uuid4().hex, 'signed.docx', DOCX.read_bytes(), DOCX_MEDIA)
+
+        before = counts()
+        for field, value, label in [('contractCode','wrong','合同编号'), ('startDate','2026-12-02','合同开始日'),
+                                    ('endDate','2029-12-01','合同截止日'), ('endDate',None,'合同截止日'),
+                                    ('regularSalary','private-draft','正式工资')]:
+            wrong = {**payload, field:value}
+            if value is None:
+                del wrong[field]
+            status, error = archive(wrong)
+            check(mode+' rejects DOCX mismatch '+field+' without writes',
+                  status == 409 and error.get('code') == 'CONTRACT_FIELD_MISMATCH'
+                  and label in error['message'] and fields['regularSalary'] not in str(error)
+                  and 'private-draft' not in str(error) and counts() == before)
+        status, saved = archive(payload)
+        check(mode+' accepts corrected DOCX and fills omitted recognized terms',
+              status == 200 and saved['supplements']['workLocation'] == fields['workLocation']
+              and counts() == [n+1 for n in before])
+
+
+def check_same_day_correction(f, token, today, check):
+    def day(offset):
+        return (today + dt.timedelta(days=offset)).isoformat()
+
+    def expiry(contract_id):
+        status, result = f.call('GET','/hr/contracts/expiry?days=30',None,token)
+        assert status == 200
+        return [item['effectiveEndDate'] for item in result['items'] if item['id'] == contract_id]
+
+    for key, end in [('alpha-two-employee',day(20)), ('beta-head',None)]:
+        employee = f.identities[key]['id']
+        path = '/hr/employees/'+employee+'/contracts'
+        status, original = multipart(f.base,path,token,dict(contractCode='initial', startDate=day(-30),
+                                     endDate=day(5),signedConfirmed=True),uuid.uuid4().hex)
+        check('original appears in expiry list',status == 200 and expiry(original['id']) == [day(5)])
+        contract = '/hr/contracts/'+original['id']
+        status, amended = multipart(f.base,contract+'/materials',token,dict(materialType='amendment',
+                                    effectiveDate=day(-30),newEndDate=end,openEnded=end is None,reason='signed'),
+                                    uuid.uuid4().hex,version=original['rowVersion'])
+        expected = [end] if end else []
+        check('same-day amendment updates expiry', status == 200 and expiry(original['id']) == expected)
+        for change in [dict(contractCode='corrected'),dict(endDate=day(8)),dict(startDate=day(-31))]:
+            status, saved = f.call('POST',contract+'/corrections',dict(reason='registration',**change),
+                                   token,uuid.uuid4().hex,amended['rowVersion'])
+            row = f.call('GET',contract,None,token)[1]
+            check('same-day agreement survives '+next(iter(change))+' correction '+('fixed' if end else 'open'),
+                  status == 200 and row['contractCode'] == 'corrected' and row.get('effectiveEndDate') == end
+                  and row.get('renewalStart') == (day(21) if end else None) and expiry(original['id']) == expected
+                  and row['attachments'] == amended['attachments'] and row['events'][:-1] == amended['events']
+                  and row['events'][-1]['eventType'] == 'registration_correction'
+                  and (change.get('startDate') or row['terms'] == amended['terms']))
+            amended = saved
+        agreement = next(a for a in row['attachments'] if a['materialType']=='amendment')
+        check('signed amendment remains downloadable',
+              _download(f.base,'/hr/attachments/'+agreement['id']+'/download',token)[1] == PDF)
+
 
 def main() -> int:
     report = {'updated': dt.datetime.now(dt.timezone.utc).isoformat(), 'checks': []}
@@ -152,6 +247,9 @@ def main() -> int:
     migration_checks(check)
     today = dt.datetime.now().date()
     first_hr_key = 'first-hr-' + uuid.uuid4().hex
+    os.environ['PANDORA_SMS_GATEWAY_TOKEN'] = uuid.uuid4().hex
+    os.environ['PANDORA_HR_CONTRACT_SMS_ENABLED'] = 'true'
+    os.environ['PANDORA_HR_SMS_ALLOWED_PHONES'] = ''
     fixture = Fixture(port=18197)
     fixture.log_path = LOG
     try:
@@ -307,6 +405,8 @@ def main() -> int:
                   and fields.get('employeeName') == '林晓岚' and fields.get('regularSalary') == '正式工资为人民币10000元/月。'
                   and fields.get('workLocation') == '北京市朝阳区示例路88号'
                   and fields.get('signingDate') == '2026-11-28', preview)
+            check_archive_matching(f, hr_token, fields, check)
+            check_same_day_correction(f, hr_token, dt.datetime.now(ZoneInfo(zone)).date(), check)
             docx_payload = {
                 'displayName': fields.get('employeeName'), 'phone': fields.get('loginPhone'),
                 'idCardNo': fields.get('idCardNo'), 'hireDate': fields.get('actualHireDate'),
@@ -337,11 +437,70 @@ def main() -> int:
             check('authorized HR downloads the exact archived DOCX with correct media type',
                   status == 200 and downloaded_docx == docx_bytes
                   and headers.get('Content-Type', '').startswith(DOCX_MEDIA), headers.get('Content-Type'))
-            status, second_contract = multipart(f.base, '/hr/employees/' + docx_created['userId'] + '/contracts', hr_token,
-                                                {'contractCode': 'DOCX-RENEW-1', 'startDate': '2029-12-01', 'endDate': '2032-11-30',
-                                                 'renewalOfContractId': docx_created['contractId'], 'signedConfirmed': True,
-                                                 'regularSalary': '人民币12000元/月。'}, 'docx-renew-' + uuid.uuid4().hex,
-                                                'renew.pdf', PDF, 'application/pdf')
+            path = '/hr/employees/' + docx_created['userId'] + '/contracts'
+            payload = {'contractCode': 'DOCX-RENEW-1', 'startDate': '2029-12-01', 'endDate': '2032-11-30',
+                       'renewalOfContractId': docx_created['contractId'], 'signedConfirmed': True,
+                       'renewalOfRowVersion': docx_contract['rowVersion'], 'regularSalary': '人民币12000元/月。'}
+            for change in [{'renewalOfContractId': None}, {'renewalOfContractId': contract_id},
+                           {'renewalOfRowVersion': 999}, {'renewalOfRowVersion': None}, {'startDate':'2029-11-30'}]:
+                check('invalid predecessor or overlap rejected '+str(list(change)),
+                      multipart(f.base,path,hr_token,{**payload,**change},uuid.uuid4().hex)[0]==400)
+            from concurrent.futures import ThreadPoolExecutor
+            keys = [uuid.uuid4().hex for _ in range(2)]
+            with ThreadPoolExecutor(2) as pool:
+                results = list(pool.map(lambda key: multipart(f.base,path,hr_token,payload,key),keys))
+            check('only one concurrent renewal succeeds',sorted(r[0] for r in results)==[200,400], [r[0] for r in results])
+            index = next(i for i,r in enumerate(results) if r[0]==200)
+            status, second_contract = results[index]
+            check('same key replays',multipart(f.base,path,hr_token,payload,keys[index])[1]['id']==second_contract['id'])
+            check('two contracts and two originals',all(f.db.scalar('SELECT COUNT(*) FROM '+table+' WHERE employee_id='+quote(docx_created['userId']))==2
+                  for table in ('hr_contracts','hr_contract_attachments')))
+            original = '/hr/contracts/'+docx_created['contractId']
+            before = f.call('GET',original,None,hr_token)[1]
+            for end in ['2030-01-01',None]:
+                code,_ = multipart(f.base,original+'/materials',hr_token,{'materialType':'amendment',
+                    'effectiveDate':'2028-01-01','reason':'extension','newEndDate':end,'openEnded':end is None},
+                    uuid.uuid4().hex,version=before['rowVersion'])
+                check('future extension rolls back all materials and events',code==400 and f.call('GET',original,None,hr_token)[1]==before)
+            check('future agreement not applied early',amended['effectiveEndDate']==daily['endDate'] and amended['futureTerms'])
+            check('future renewal and continuity',second_contract['status']=='待生效' and before['continuity']=='已连续续签')
+            check('renewal PDF downloadable',_download(f.base,'/hr/attachments/'+second_contract['attachments'][0]['id']+'/download',hr_token)[1]==PDF)
+            for table,col in [('hr_contracts','id'),('hr_contract_terms','contract_id')]:
+                f.db.server_side("UPDATE "+table+" SET end_date='2030-01-10' WHERE "+col+"="+quote(before['id']))
+            if os.getenv('HR_BASELINE_JAR'):
+                f.db.server_side("INSERT INTO customers(id,organization_id,kind,name,phone,created_by) VALUES(UUID(),'fixture-company','personal','legacy','abc',"+quote(employee_id)+")")
+                def snapshot():
+                    return [f.db.rows(sql) for sql in [
+                        'SELECT id,sha256,sha2(content,256) FROM hr_contract_attachments ORDER BY id',
+                        'SELECT id,event_type,reason FROM hr_contract_events ORDER BY id',
+                        'SELECT id,phone FROM customers ORDER BY id',
+                        'SELECT id,start_date,end_date FROM hr_contracts ORDER BY id']]
+                baseline = snapshot()
+                current_jar = f.launch_args[2]
+                for stage,jar in [('baseline',os.environ['HR_BASELINE_JAR']),('upgrade',current_jar),
+                                  ('rollback',os.environ['HR_BASELINE_JAR']),('restore',current_jar)]:
+                    f.launch_args[2]=jar
+                    f.restart()
+                    admin_token=f.login('admin')[1]['token']
+                    hr_token=f.call('POST','/auth/sessions',{'accountType':'employee','phone':first['phone'],'password':'Employee@2026','purpose':'hr'})[1]['token']
+                    check(stage+' preserves originals events legacy contact and dates',snapshot()==baseline)
+                    code,listing=f.call('GET','/hr/contracts/expiry?days=30',None,hr_token)
+                    check(stage+' reminder list available',code==200)
+                    labels={x['contractCode'] for x in listing['items']}
+                    if stage=='baseline': old_labels=labels
+                    if stage=='upgrade': new_labels=labels
+                    if stage=='rollback': check('rollback reminder list',labels==old_labels)
+                    if stage=='restore': check('restored reminder list',labels==new_labels)
+            for end in ['2030-01-01','2029-11-30']:
+                check('legacy overlap flagged',f.call('GET',original,None,hr_token)[1]['conflicts'])
+                code,before=f.call('POST',original+'/corrections',{'reason':'原件核对','endDate':end},hr_token,uuid.uuid4().hex,before['rowVersion'])
+                check('incremental correction preserves signed original',code==200 and before['attachments'][0]['id']==docx_attachment['id'])
+            check('conflict cleared',not before['conflicts'])
+            check('other company profile rejected',f.call('GET','/hr/employees/'+f.identities['other-founder']['id']+'/contracts',None,hr_token)[0]==404)
+            for sql in ['DELETE FROM employee_placements WHERE employee_id=', 'UPDATE users SET active=0 WHERE id=', 'UPDATE principals SET active=0 WHERE id=']:
+                f.db.server_side(sql+quote(docx_created['userId']))
+            history=f.call('GET',original,None,hr_token)[1]
+            check('departed employee history only',not history['canAmend'] and 'renewalStart' not in history and history['canTerminate'])
             check('a renewal keeps its own salary terms separate from the original DOCX contract',
                   status == 200 and second_contract.get('supplements', {}).get('regularSalary') == '人民币12000元/月。'
                   and second_contract.get('renewalOfContractId') == docx_created['contractId'], second_contract)
