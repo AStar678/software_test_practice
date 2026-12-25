@@ -7,6 +7,7 @@ import 'package:pandora_employee/features/daily_items/domain/daily_item.dart';
 import 'package:pandora_employee/features/daily_items/domain/month_layout.dart';
 import 'package:pandora_employee/features/daily_items/presentation/daily_items_providers.dart';
 
+import '../support/month_items_fixture.dart';
 import '../support/month_layout_reference.dart';
 import '../support/test_harness.dart';
 
@@ -47,6 +48,34 @@ Map<String, Object?> projection(MonthLayout layout) => {
 };
 
 void main() {
+  test('单月 1001 条事项分批拉取，反复进入复用缓存，刷新后移除末页删除项', () async {
+    const month = CompanyDate(2026, 12, 1);
+    final (:backend, :offsets, :rows) = monthItemsFixture(1001);
+    final container = buildTestContainer(backend: backend, user: employeeUser());
+    addTearDown(container.dispose);
+    final controller = container.read(dailyItemsProvider.notifier);
+    await controller.ensureMonths([month]);
+    expect(container.read(dailyItemsProvider).items.length, 1001);
+    expect(offsets, List.generate(21, (i) => i * 50));
+    final layout = controller.monthLayout(month);
+    offsets.clear();
+    for (var i = 0; i < 30; i++) {
+      final date = month.addDays(i);
+      await controller.ensureMonths([date]);
+      expect(controller.monthLayout(date), same(layout));
+    }
+    expect(offsets, isEmpty);
+
+    rows.removeLast();
+    await controller.retryMonth(month);
+    expect(offsets, List.generate(20, (i) => i * 50));
+    final state = container.read(dailyItemsProvider);
+    expect(state.windowFor(month)?.complete, isTrue);
+    expect(state.items.length, 1000);
+    expect(state.byId('item-1000'), isNull);
+    expect(controller.monthLayout(month), isNot(same(layout)));
+  });
+
   test('optimized layout preserves full hit lists, lanes, status and overflow against the prior algorithm', () {
     final random = Random(132026);
     for (var sample = 0; sample < 80; sample++) {

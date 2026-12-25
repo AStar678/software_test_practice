@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="640" viewBox="0 0 1440 640">
+<rect width="1440" height="640" fill="#f6f9fc"/>
+<g font-family="PingFang SC, Microsoft YaHei, sans-serif" text-anchor="middle">
+<path d="M378 136H444V504H378 M378 320H500 M1032 320H1092" stroke="#428889" stroke-width="5" fill="none"/>
+<path d="M493 309L509 320L493 331 M1087 309L1103 320L1087 331" fill="#428889"/>
+<rect x="38" y="65" width="340" height="142" rx="22" fill="#deedf7"/>
+<text x="208" y="131" fill="#123751" font-size="30">Flutter 员工 App</text>
+<text x="208" y="173" fill="#375b77" font-size="23">日历 · 任务 · 审批</text>
+<rect x="38" y="249" width="340" height="142" rx="22" fill="#deedf7"/>
+<text x="208" y="315" fill="#123751" font-size="30">员工 Web</text>
+<text x="208" y="357" fill="#375b77" font-size="23">工作台 · 日志 · 统计</text>
+<rect x="38" y="433" width="340" height="142" rx="22" fill="#deedf7"/>
+<text x="208" y="499" fill="#123751" font-size="30">PC Web 管理端</text>
+<text x="208" y="541" fill="#375b77" font-size="23">组织 · 员工 · 合同</text>
+<rect x="510" y="65" width="522" height="510" rx="22" fill="#123751"/>
+<text x="771" y="129" fill="white" font-size="34">Spring Boot 共享后端</text>
+<text x="771" y="174" fill="#ace2db" font-size="23">REST API    /api/v1</text>
+<rect x="543" y="204" width="456" height="72" rx="22" fill="#214966"/>
+<text x="771" y="249" fill="white" font-size="26">身份认证与组织权限</text>
+<rect x="543" y="292" width="456" height="72" rx="22" fill="#214966"/>
+<text x="771" y="337" fill="white" font-size="26">任务审批与业务规则</text>
+<rect x="543" y="380" width="456" height="72" rx="22" fill="#214966"/>
+<text x="771" y="425" fill="white" font-size="26">版本冲突与幂等校验</text>
+<rect x="543" y="468" width="456" height="72" rx="22" fill="#214966"/>
+<text x="771" y="513" fill="white" font-size="26">日程、日志、CRM 与人事</text>
+<rect x="1104" y="191" width="304" height="258" rx="22" fill="#c8efe8"/>
+<text x="1256" y="271" fill="#0b554c" font-size="35">MySQL</text>
+<text x="1256" y="320" fill="#185d58" font-size="24">组织与账号</text>
+<text x="1256" y="360" fill="#185d58" font-size="24">任务有效版本</text>
+<text x="1256" y="400" fill="#185d58" font-size="24">申请和审批记录</text>
+</g></svg>
