@@ -1,0 +1,65 @@
+﻿测试主题,来源,测试类,用例,耗时（秒）,结果
+SQL 参数绑定,新增,cn.pandora.auth.AuthSecurityBoundaryTest,loginBindsAnAccountNameWithAnApostropheAsOneJdbcValue,0.482,通过
+身份认证,新增,cn.pandora.auth.AuthSecurityBoundaryTest,missingOrUnknownSessionCannotReachBusinessHandler(String)[1],0.232,通过
+身份认证,新增,cn.pandora.auth.AuthSecurityBoundaryTest,missingOrUnknownSessionCannotReachBusinessHandler(String)[2],0.211,通过
+身份认证,复用,cn.pandora.auth.AuthServiceLoginTest,duplicatePhoneAcrossCompaniesIsRejectedBeforePasswordCheckOrSession,11.224,通过
+身份认证,复用,cn.pandora.auth.AuthServiceLoginTest,adminNeverLooksUpEmployeesEvenWhenTheirKeysAreAmbiguous,0.422,通过
+身份认证,复用,cn.pandora.auth.AuthServiceLoginTest,employeeUsesOnlyNormalizedPhoneStore,0.419,通过
+身份认证,复用,cn.pandora.auth.AuthServiceLoginTest,missingAccountDoesNotFallBackToOtherNamespace,0.42,通过
+身份认证,复用,cn.pandora.auth.AuthServiceLoginTest,identicalIdentifierAndPasswordAreIsolatedByExplicitType,0.63,通过
+身份认证,复用,cn.pandora.auth.AuthServiceLoginTest,wrongPasswordDoesNotTryTheOtherNamespace,0.838,通过
+身份认证,复用,cn.pandora.auth.AuthServiceLoginTest,legacyMixedMissingAndUnknownFieldsAreContractErrorsWithoutDatabaseLookups,2.093,通过
+访问控制,复用,cn.pandora.auth.AccessTest,oneReadScopeReusesTreeWithoutKeepingItAcrossCallsOrFailures,0.004,通过
+访问控制,复用,cn.pandora.auth.AccessTest,personnelCommandsRequireAnActiveHrSessionAndGrant,0.002,通过
+访问控制,复用,cn.pandora.auth.AccessTest,logAndProfileRangesCoverAllRealDescendantsButNoPeers,0.006,通过
+访问控制,复用,cn.pandora.auth.AccessTest,directHandoverIsNarrowerThanAncestorReadAccessOrCompanyAssignment,0.003,通过
+访问控制,复用,cn.pandora.auth.AccessTest,administratorIsSeparateAndOldGrantsOrTitlesCannotPromoteEmployees,0.001,通过
+访问控制,复用,cn.pandora.auth.AccessTest,unpublishedAndCrossCompanyObjectsNeverEnterNormalVisibility,0.001,通过
+访问控制,复用,cn.pandora.auth.AccessTest,formalTakeoverAddsAccessWithoutPretendingToBeOriginalCreator,0.001,通过
+访问控制,复用,cn.pandora.auth.AccessTest,tasksFollowCurrentOwnersAndPersonalRelationshipsAcrossDepartments,0.002,通过
+访问控制,复用,cn.pandora.auth.AccessTest,businessOwnershipBatchDoesNotLeakIntoFollowingReadOrWriteChecks,0.002,通过
+访问控制,复用,cn.pandora.auth.AccessTest,incompleteOrDisabledManagementNeverCreatesFounderOrRetainsOldScope,0.001,通过
+访问控制,复用,cn.pandora.auth.AccessTest,companyCreationCandidatesNeverGrantTheirOtherObjects,0.001,通过
+访问控制,复用,cn.pandora.workspace.ProfilePrivacyAndCompanyTest,alreadyDeletedPersonalItemsStillReachIdempotencyReplay,0.028,通过
+访问控制,复用,cn.pandora.workspace.ProfilePrivacyAndCompanyTest,everyBusinessRoleIsRejectedBeforeCreatingCompanyInformation,0.001,通过
+访问控制,复用,cn.pandora.workspace.ProfilePrivacyAndCompanyTest,companyPatchAndDeleteCannotReplayAnOlderPrivilegedIdempotencyResult,0.006,通过
+访问控制,复用,cn.pandora.workspace.ProfilePrivacyAndCompanyTest,contactFieldsAreOnlyIncludedInSelfProfileNotUserDirectories,0.002,通过
+访问控制,复用,cn.pandora.workspace.ProfilePrivacyAndCompanyTest,personDetailChecksBothProfileAndPhoneAccessWithoutReturningOtherPrivateFields,0.001,通过
+访问控制,复用,cn.pandora.workspace.ProfilePrivacyAndCompanyTest,meAddsTheReadOnlyCompanyTimeZoneWithoutWideningContactFields,0.0,通过
+访问控制,复用,cn.pandora.workspace.NotificationCommentAccessTest,deletedCommentCannotReopenTaskEvenWhenRecipientStillHasTaskAccess,0.003,通过
+访问控制,复用,cn.pandora.workspace.NotificationCommentAccessTest,pushUsesTheDeletedCommentPlaceholder,0.003,通过
+访问控制,复用,cn.pandora.workspace.NotificationCommentAccessTest,existingCommentKeepsItsTaskJumpWhileCurrentAccessRemains,0.002,通过
+访问控制,复用,cn.pandora.workspace.NotificationCommentAccessTest,missingCommentCannotReopenTask,0.001,通过
+访问控制,复用,cn.pandora.workspace.NotificationCommentAccessTest,deliveredCommentCannotReopenTaskAfterCurrentAccessIsRevoked,0.001,通过
+访问控制,复用,cn.pandora.workspace.NotificationCommentAccessTest,ordinaryDeliveredTaskMessageRetainsItsReadOnlyHistoricalEntry,0.001,通过
+访问控制,复用,cn.pandora.workspace.NotificationCommentAccessTest,withdrawnCommentDoesNotRestoreAnExcerptAfterTheAuthorsManagerLosesObjectAccess,0.001,通过
+访问控制,复用,cn.pandora.workspace.NotificationCommentAccessTest,pushPreservesCommentsTheRecipientCanStillRead,0.001,通过
+访问控制,复用,cn.pandora.workspace.NotificationCommentAccessTest,pushUsesTheAccessChangePlaceholder,0.001,通过
+访问控制,复用,cn.pandora.workspace.NotificationCommentAccessTest,withdrawnDeletedCommentDoesNotExposeItsExcerptToTheAuthorsManager,0.001,通过
+访问控制,复用,cn.pandora.crm.CrmChapterOnePermissionsTest,customerTaskReadRequiresItsOwnGrantAndTheCustomerName,0.0,通过
+访问控制,复用,cn.pandora.crm.CrmChapterOnePermissionsTest,followUpReadAndCreateAreIndependentActions,0.0,通过
+访问控制,复用,cn.pandora.crm.CrmChapterOnePermissionsTest,legacyWriteAndReportGrantsCannotAuthorizeEmployee,0.0,通过
+访问控制,复用,cn.pandora.crm.CrmChapterOnePermissionsTest,ordinaryEmployeeCannotCreateCompanyContacts,0.001,通过
+访问控制 / 上传授权,复用,cn.pandora.crm.CrmImportRouteBoundaryTest,ordinaryEmployeeCannotUseFounderPcImport,0.001,通过
+访问控制 / 上传授权,复用,cn.pandora.crm.CrmImportRouteBoundaryTest,administratorCanReachOnlyDedicatedImportRoute,0.002,通过
+文件上传,新增,cn.pandora.crm.CrmWorkbookUploadTest,workbookOneByteOverApplicationLimitIsRejected,0.025,通过
+文件上传,新增,cn.pandora.crm.CrmWorkbookUploadTest,administratorCanInspectAValidWorkbookWithoutDatabaseWrites,0.166,通过
+文件上传,新增,cn.pandora.crm.CrmWorkbookUploadTest,fileWithExcelNameAndMediaTypeStillRequiresWorkbookContent,0.001,通过
+文件上传,新增,cn.pandora.crm.CrmWorkbookUploadTest,employeeCannotInspectAValidWorkbook,0.007,通过
+文件上传,复用,cn.pandora.crm.CrmExcelReaderTest,reportsMissingSheetAndListsEverySheet,0.019,通过
+文件上传,复用,cn.pandora.crm.CrmExcelReaderTest,generatedTemplatePutsUserNameSecondAndKeepsImportOrder,0.014,通过
+文件上传,复用,cn.pandora.crm.CrmExcelReaderTest,readsLeadingZerosDatesAndAmountsByValue,0.012,通过
+文件上传,复用,cn.pandora.crm.CrmExcelReaderTest,readsCachedFormulaResultsWithoutEvaluatingThem,0.017,通过
+文件上传,复用,cn.pandora.hr.HrContractPdfServiceTest,docxTemplateHasAllFieldsAndIsBlank,0.067,通过
+文件上传,复用,cn.pandora.hr.HrContractPdfServiceTest,rejectsInvalidOversizedAndUnsafeFiles,0.001,通过
+文件上传,复用,cn.pandora.hr.HrContractPdfServiceTest,preservesLegacyPdfSupportAndMatching,0.159,通过
+文件上传,复用,cn.pandora.hr.HrContractPdfServiceTest,recognizesCrossRunParagraphsAndNormalizesChineseDates,0.006,通过
+文件上传,复用,cn.pandora.hr.HrContractPdfServiceTest,recognizesDeliveredExampleAndRejectsSalaryMismatches,0.021,通过
+访问控制 / 头像输入,复用,cn.pandora.profile.ProfileServiceTest,identityChangesAreRejectedBeforeAnyReadOrPartialProfileWrite,0.0,通过
+访问控制 / 头像输入,复用,cn.pandora.profile.ProfileServiceTest,rejectsPermissionAndIdentityChangesEvenWhenMixedWithValidFields,0.0,通过
+访问控制 / 头像输入,复用,cn.pandora.profile.ProfileServiceTest,usesActorIdentityAndVersionWhileWritingOnlyAllowedFields,0.001,通过
+访问控制 / 头像输入,复用,cn.pandora.profile.ProfileServiceTest,avatarsAllowPresetsOrBoundedImagesAndRejectUrlsSvgAndInvalidData,0.016,通过
+访问控制 / 头像输入,复用,cn.pandora.profile.ProfileServiceTest,updatingAnAvatarPreservesContactsAndUsesTheProfileVersion,0.0,通过
+访问控制 / 头像输入,复用,cn.pandora.profile.ProfileServiceTest,permitsOnlyAvatarAndEmailIncludingClearingEmail,0.001,通过
+访问控制 / 头像输入,复用,cn.pandora.profile.ProfileServiceTest,rejectsInvalidTypesControlsAndMalformedContacts,0.001,通过
+访问控制 / 头像输入,复用,cn.pandora.profile.ProfileServiceTest,staleOrMissingVersionNeverWrites,0.0,通过
