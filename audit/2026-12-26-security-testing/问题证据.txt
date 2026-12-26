@@ -1,0 +1,7 @@
+SEC-01 对应 HTTP-F05，2026-12-26，本地隔离环境
+POST /api/v1/admin/crm/imports/workbook
+单文件大小 10485761 字节，配置上限 10485760 字节
+客户端 HTTP 500，业务码 INTERNAL_ERROR
+服务日志摘录（省略调用栈）
+org.springframework.web.multipart.MaxUploadSizeExceededException: Maximum upload size exceeded
+Caused by: org.apache.tomcat.util.http.fileupload.impl.FileSizeLimitExceededException: The field file exceeds its maximum permitted size of 10485760 bytes.
